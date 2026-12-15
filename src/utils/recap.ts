@@ -1,11 +1,17 @@
 import type { ApiEvent } from '../types/events';
 import { SITE_URL } from './site';
 
+export const RECAP_YEAR = 2026;
+
 const ONLINE_PLACE_LABEL = 'オンライン';
 const WEEKDAY_NIGHT_START_HOUR = 17;
 const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DOMINANT_SHARE = 0.6;
 const TOP_KEYWORDS_LIMIT = 6;
+
+export function isRecapYear(year: number): boolean {
+  return year === RECAP_YEAR;
+}
 
 export function buildRecapPath(year: number): string {
   return `/recap/${year}`;
@@ -17,13 +23,8 @@ export function buildRecapUrl(year: number): string {
 
 export function getRecapSeasonYear(now: Date): number | null {
   const month = now.getMonth() + 1;
-  if (month === 12) {
-    return now.getFullYear();
-  }
-  if (month === 1) {
-    return now.getFullYear() - 1;
-  }
-  return null;
+  const seasonYear = month === 12 ? now.getFullYear() : month === 1 ? now.getFullYear() - 1 : null;
+  return seasonYear !== null && isRecapYear(seasonYear) ? seasonYear : null;
 }
 
 export function isRecapTargetEvent(event: ApiEvent, now: Date): boolean {

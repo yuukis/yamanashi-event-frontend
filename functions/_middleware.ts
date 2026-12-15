@@ -7,6 +7,7 @@ import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
 import { SITE_URL } from '../src/utils/site';
+import { isRecapYear } from '../src/utils/recap';
 import type { ApiEvent, ApiEventsSummary, ApiGroup, ApiGroupDetail, EventWithGroup } from '../src/types/events';
 
 const EVENTS_API_URL = 'https://api.event.yamanashi.dev/events';
@@ -136,7 +137,7 @@ function resolvePage(pathname: string): ResolvedPage | null {
     return { kind: 'groups-index' };
   }
   const recapMatch = pathname.match(/^\/recap\/(\d{4})\/?$/);
-  if (recapMatch) {
+  if (recapMatch && isRecapYear(Number(recapMatch[1]))) {
     return { kind: 'recap', year: Number(recapMatch[1]) };
   }
   const groupMatch = pathname.match(/^\/groups\/([^/]+)\/?$/);

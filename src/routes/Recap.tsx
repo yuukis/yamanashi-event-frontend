@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 import { useToast } from '@chakra-ui/react';
 import { FaXTwitter } from 'react-icons/fa6';
 import { FiShare2, FiArrowDown, FiExternalLink, FiCheck, FiDownload, FiPlus } from 'react-icons/fi';
@@ -15,11 +15,14 @@ import { loadLogoBackground, renderRecapImage } from '../utils/recapImage';
 import { fitLogoInCircle, type LogoSize } from '../utils/recapLogo';
 import { MAX_RECAP_NAME_LENGTH, loadRecapName, normalizeRecapName, saveRecapName } from '../utils/recapNameStore';
 import {
+  RECAP_YEAR,
   buildRecapHashtag,
+  buildRecapPath,
   buildRecapShareText,
   buildRecapStats,
   buildRecapUrl,
   isRecapTargetEvent,
+  isRecapYear,
   type RecapGroupStat,
   type RecapStats,
   type RecapStyle,
@@ -107,20 +110,23 @@ function CountUp({ value }: { value: number }) {
 
 function Recap() {
   const params = useParams();
-  const year = parseInt(params.year ?? '', 10);
+  const year = Number(params.year);
+  if (!isRecapYear(year)) {
+    return <Navigate to={buildRecapPath(RECAP_YEAR)} replace />;
+  }
+  return <RecapPage year={year} />;
+}
+
+function RecapPage({ year }: { year: number }) {
 
   const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
   const [now] = useState(() => new Date());
   const [excluded, setExcluded] = useState<Set<string>>(() => loadRecapExclusions(year));
   const [data, setData] = useState<RecapState>({ isLoading: true, events: [], errorMessage: '' });
 
-  document.title = Number.isNaN(year) ? 'ふりかえり - Yamanashi Developer Hub' : `${year}年のふりかえり - Yamanashi Developer Hub`;
+  document.title = `${year}年のふりかえり - Yamanashi Developer Hub`;
 
   useEffect(() => {
-    if (Number.isNaN(year)) {
-      setData({ isLoading: false, events: [], errorMessage: '年の指定が正しくありません' });
-      return;
-    }
     let cancelled = false;
     setData({ isLoading: true, events: [], errorMessage: '' });
 
@@ -179,7 +185,7 @@ function Recap() {
       <main>
         <section className={'recap-screen recap-hero'}>
           <p className={'recap-eyebrow'}>YEAR IN REVIEW</p>
-          <h1 className={'recap-year'}>{Number.isNaN(year) ? '----' : year}</h1>
+          <h1 className={'recap-year'}>{year}</h1>
           <p className={'recap-hero-lead'}>
             あなたの、<br className={'recap-sp-only'} />山梨のITコミュニティでの1年。
           </p>

@@ -33,6 +33,7 @@ import { subscribeViewMode, getViewModeSnapshot } from '../utils/viewModeStore';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { RecapReturnBar } from '../components/RecapReturnBar';
 import { RECAP_RETURN_PARAM, RECAP_RETURN_VALUE, clearRecapReturnYear, getRecapReturnYear, setRecapReturnYear } from '../utils/recapReturn';
+import { isRecapYear } from '../utils/recap';
 
 type ListState = {
   isLoading: boolean;
@@ -62,14 +63,16 @@ function List({ startYear} : {startYear: number}) {
   });
 
   const [recapReturnYear, setRecapReturnYearState] = useState(getRecapReturnYear);
-  const isRecapReturnActive = recapReturnYear !== null && recapReturnYear === year;
+  const isRecapReturnActive = recapReturnYear !== null && recapReturnYear === year && isRecapYear(year);
 
   useEffect(() => {
     if (searchParams.get(RECAP_RETURN_PARAM) !== RECAP_RETURN_VALUE) {
       return;
     }
-    setRecapReturnYear(year);
-    setRecapReturnYearState(year);
+    if (isRecapYear(year)) {
+      setRecapReturnYear(year);
+      setRecapReturnYearState(year);
+    }
     const next = new URLSearchParams(searchParams);
     next.delete(RECAP_RETURN_PARAM);
     setSearchParams(next, { replace: true });
