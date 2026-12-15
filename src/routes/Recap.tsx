@@ -13,6 +13,7 @@ import { loadRecapExclusions, saveRecapExclusions } from '../utils/recapExclusio
 import { buildRecapMarkingPath } from '../utils/recapReturn';
 import { loadLogoBackground, renderRecapImage } from '../utils/recapImage';
 import { fitLogoInCircle, type LogoSize } from '../utils/recapLogo';
+import { MAX_RECAP_NAME_LENGTH, loadRecapName, normalizeRecapName, saveRecapName } from '../utils/recapNameStore';
 import {
   buildRecapHashtag,
   buildRecapShareText,
@@ -402,7 +403,7 @@ function GroupAvatar({ group }: { group: RecapGroupStat }) {
   );
 }
 
-function useRecapImage(year: number, stats: RecapStats) {
+function useRecapImage(year: number, stats: RecapStats, name: string) {
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
   const [isRendering, setIsRendering] = useState(true);
   const urlRef = useRef<string | null>(null);
@@ -411,7 +412,7 @@ function useRecapImage(year: number, stats: RecapStats) {
     let cancelled = false;
     setIsRendering(true);
     const timer = window.setTimeout(() => {
-      renderRecapImage(year, stats)
+      renderRecapImage(year, stats, name)
         .then((blob) => {
           if (cancelled) {
             return;
@@ -434,7 +435,7 @@ function useRecapImage(year: number, stats: RecapStats) {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [year, stats]);
+  }, [year, stats, name]);
 
   useEffect(() => () => {
     if (urlRef.current) {
@@ -447,7 +448,9 @@ function useRecapImage(year: number, stats: RecapStats) {
 
 function RecapFinale({ year, stats }: { year: number; stats: RecapStats }) {
   const toast = useToast();
-  const { image, isRendering } = useRecapImage(year, stats);
+  const [nameInput, setNameInput] = useState(loadRecapName);
+  const name = normalizeRecapName(nameInput);
+  const { image, isRendering } = useRecapImage(year, stats, name);
   const fileName = `yamanashi-recap-${year}.png`;
   const shareText = buildRecapShareText(year, stats);
   const hashtag = buildRecapHashtag(year);
@@ -476,6 +479,22 @@ function RecapFinale({ year, stats }: { year: number; stats: RecapStats }) {
     <section className={'recap-screen recap-finale'}>
       <Reveal>
         <p className={'recap-label'}>あなたの1年を、画像でシェアしよう</p>
+        <label className={'recap-name-field'}>
+          <span>画像に入れる名前(任意)</span>
+          <input
+            type={'text'}
+            value={nameInput}
+            maxLength={MAX_RECAP_NAME_LENGTH}
+            placeholder={'例: やまなし太郎、@yamanashi'}
+            autoComplete={'nickname'}
+            enterKeyHint={'done'}
+            onChange={(event) => {
+              setNameInput(event.target.value);
+              saveRecapName(event.target.value);
+            }}
+          />
+          <small>名前はこの端末にだけ保存され、送信されません</small>
+        </label>
         <div className={`recap-preview ${isRendering ? 'is-rendering' : ''}`}>
           {image ? (
             <img src={image.url} alt={`${year}年のふりかえり画像`} width={1080} height={1350} />

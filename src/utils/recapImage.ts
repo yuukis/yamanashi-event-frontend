@@ -23,6 +23,10 @@ const MAX_BUBBLE_RADIUS = 230;
 const MAX_BUBBLES = 20;
 const BUBBLE_GAP = 26;
 const HEADER_SUBTITLE = '山梨のITコミュニティでの1年';
+const NAME_JOINER = 'の、';
+const SUBTITLE_SIZE = 40;
+const MIN_SUBTITLE_SIZE = 28;
+const ELLIPSIS = '…';
 const EVENTS_UNIT = '回参加';
 const GROUPS_UNIT = 'コミュニティ';
 const STYLE_LABEL = '参加スタイル';
@@ -116,7 +120,37 @@ function horizontalGradient(ctx: CanvasRenderingContext2D, x: number, width: num
   return gradient;
 }
 
-async function drawHeader(ctx: CanvasRenderingContext2D, year: number) {
+function drawSubtitle(ctx: CanvasRenderingContext2D, name: string, y: number) {
+  const maxWidth = RECAP_IMAGE_WIDTH - PADDING_X * 2;
+  if (!name) {
+    ctx.font = font(ctx, 900, SUBTITLE_SIZE);
+    ctx.fillStyle = TEXT;
+    ctx.fillText(HEADER_SUBTITLE, PADDING_X, y);
+    return;
+  }
+
+  const rest = `${NAME_JOINER}${HEADER_SUBTITLE}`;
+  ctx.font = font(ctx, 900, SUBTITLE_SIZE);
+  const fullWidth = ctx.measureText(name + rest).width;
+  const size = Math.max(MIN_SUBTITLE_SIZE, Math.min(SUBTITLE_SIZE, (SUBTITLE_SIZE * maxWidth) / fullWidth));
+  ctx.font = font(ctx, 900, size);
+
+  const restWidth = ctx.measureText(rest).width;
+  let shownName = name;
+  const chars = Array.from(name);
+  while (chars.length > 1 && ctx.measureText(shownName).width + restWidth > maxWidth) {
+    chars.pop();
+    shownName = `${chars.join('')}${ELLIPSIS}`;
+  }
+
+  const nameWidth = ctx.measureText(shownName).width;
+  ctx.fillStyle = YELLOW;
+  ctx.fillText(shownName, PADDING_X, y);
+  ctx.fillStyle = TEXT;
+  ctx.fillText(rest, PADDING_X + nameWidth, y);
+}
+
+async function drawHeader(ctx: CanvasRenderingContext2D, year: number, name: string) {
   ctx.font = font(ctx, 500, 26);
   ctx.fillStyle = MUTED;
   setLetterSpacing(ctx, '10px');
@@ -128,9 +162,7 @@ async function drawHeader(ctx: CanvasRenderingContext2D, year: number) {
   ctx.fillStyle = horizontalGradient(ctx, PADDING_X, ctx.measureText(yearText).width, [CORAL, YELLOW, GREEN, SKY]);
   ctx.fillText(yearText, PADDING_X - 6, 260);
 
-  ctx.font = font(ctx, 900, 40);
-  ctx.fillStyle = TEXT;
-  ctx.fillText(HEADER_SUBTITLE, PADDING_X, 320);
+  drawSubtitle(ctx, name, 320);
 
   const icon = await loadImage(SITE_ICON_PATH);
   if (icon) {
@@ -270,7 +302,7 @@ function drawFooter(ctx: CanvasRenderingContext2D) {
   ctx.textAlign = 'left';
 }
 
-export async function renderRecapImage(year: number, stats: RecapStats): Promise<Blob> {
+export async function renderRecapImage(year: number, stats: RecapStats, name = ''): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = RECAP_IMAGE_WIDTH;
   canvas.height = RECAP_IMAGE_HEIGHT;
@@ -282,6 +314,7 @@ export async function renderRecapImage(year: number, stats: RecapStats): Promise
   const bubbleItems = buildBubbleItems(stats.groups);
   const japaneseFamily = await loadRecapFonts([
     HEADER_SUBTITLE,
+    name ? `${name}${NAME_JOINER}${ELLIPSIS}` : '',
     ...SUMMARY_LABELS,
     stats.style?.name ?? '',
     ...stats.topKeywords.map((keyword) => `#${keyword}`),
@@ -290,7 +323,7 @@ export async function renderRecapImage(year: number, stats: RecapStats): Promise
   fontStacks.set(ctx, japaneseFamily ? `"Roboto", "${japaneseFamily}", ${FALLBACK_FONTS}` : `"Roboto", ${FALLBACK_FONTS}`);
 
   drawBackground(ctx);
-  await drawHeader(ctx, year);
+  await drawHeader(ctx, year, name);
   if (bubbleItems.length > 0) {
     await drawBubbles(ctx, bubbleItems);
   }
