@@ -95,6 +95,7 @@
   font-weight: 900;
   line-height: 0.9;
   letter-spacing: -0.04em;
+  padding-right: 0.04em;
   margin: 12px 0 20px;
   background: linear-gradient(100deg, var(--recap-coral) 0%, #ffd36e 25%, var(--recap-green) 50%, var(--recap-sky) 75%, var(--recap-coral) 100%);
   background-size: 200% 100%;
