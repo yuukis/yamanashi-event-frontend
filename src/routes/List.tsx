@@ -31,6 +31,8 @@ import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL } from '../utils/site';
 import { subscribeViewMode, getViewModeSnapshot } from '../utils/viewModeStore';
 import type { ApiGroup, EventWithGroup } from '../types/events';
+import { RecapReturnBar } from '../components/RecapReturnBar';
+import { RECAP_RETURN_PARAM, RECAP_RETURN_VALUE, clearRecapReturnYear, getRecapReturnYear, setRecapReturnYear } from '../utils/recapReturn';
 
 type ListState = {
   isLoading: boolean;
@@ -58,6 +60,24 @@ function List({ startYear} : {startYear: number}) {
     lastModified: null,
     errorMessage: ''
   });
+
+  const [isRecapReturnActive, setIsRecapReturnActive] = useState(() => getRecapReturnYear() === year);
+
+  useEffect(() => {
+    if (searchParams.get(RECAP_RETURN_PARAM) !== RECAP_RETURN_VALUE) {
+      return;
+    }
+    setRecapReturnYear(year);
+    setIsRecapReturnActive(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete(RECAP_RETURN_PARAM);
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, year]);
+
+  const closeRecapReturn = () => {
+    clearRecapReturnYear();
+    setIsRecapReturnActive(false);
+  };
 
   useEffect(() => {
     const group = searchParams.get('group');
@@ -313,7 +333,11 @@ function List({ startYear} : {startYear: number}) {
           </Card>
         </Stack>
         <SiteFooter />
+        {isRecapReturnActive && <Box h={'24'} />}
       </Container>
+      {isRecapReturnActive && (
+        <RecapReturnBar year={year} events={data.events} onClose={closeRecapReturn} />
+      )}
     </Box>
   );
 }

@@ -1,52 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildRecapShareText,
-  buildRecapShareUrl,
   buildRecapStats,
-  decodeRecapUids,
-  encodeRecapUids,
+  buildRecapStyle,
+  getRecapPlace,
   getRecapSeasonYear,
+  getRecapTiming,
   isRecapTargetEvent,
-  MAX_RECAP_EVENTS,
 } from './recap';
 import type { ApiEvent } from '../types/events';
-
-const CONNPASS_UID = 'event_399643@connpass.com';
-const ARCHIVE_UID = 'kintone-cafe-yamanashi-2026-09-18-001@yamanashi-event-archive';
-
-describe('encodeRecapUids / decodeRecapUids', () => {
-  it('shortens connpass uids to their numeric id', () => {
-    expect(encodeRecapUids([CONNPASS_UID])).toBe('399643');
-  });
-
-  it('round-trips connpass and non-connpass uids', () => {
-    const uids = [CONNPASS_UID, ARCHIVE_UID];
-
-    expect(decodeRecapUids(decodeURIComponent(encodeRecapUids(uids)))).toEqual(uids);
-  });
-
-  it('returns an empty list for a missing or empty param', () => {
-    expect(decodeRecapUids(null)).toEqual([]);
-    expect(decodeRecapUids('')).toEqual([]);
-    expect(decodeRecapUids(',,')).toEqual([]);
-  });
-
-  it('removes duplicates and caps the number of uids', () => {
-    expect(decodeRecapUids('1,1,2')).toEqual(['event_1@connpass.com', 'event_2@connpass.com']);
-
-    const many = Array.from({ length: MAX_RECAP_EVENTS + 10 }, (_, i) => String(i)).join(',');
-    expect(decodeRecapUids(many)).toHaveLength(MAX_RECAP_EVENTS);
-  });
-});
-
-describe('buildRecapShareUrl', () => {
-  it('builds a recap url that URLSearchParams decodes back to the uids', () => {
-    const url = new URL(buildRecapShareUrl(2026, [CONNPASS_UID, ARCHIVE_UID]));
-
-    expect(url.pathname).toBe('/recap/2026');
-    expect(decodeRecapUids(url.searchParams.get('e'))).toEqual([CONNPASS_UID, ARCHIVE_UID]);
-  });
-});
 
 describe('getRecapSeasonYear', () => {
   it('returns the current year in December', () => {
@@ -77,6 +39,54 @@ describe('isRecapTargetEvent', () => {
   });
 });
 
+describe('getRecapTiming', () => {
+  it('classifies by the day and hour in Japan time', () => {
+    expect(getRecapTiming('2026-12-12T13:00:00+09:00')).toBe('weekend');
+    expect(getRecapTiming('2026-12-14T19:00:00+09:00')).toBe('weekdayNight');
+    expect(getRecapTiming('2026-12-14T10:00:00+09:00')).toBe('weekdayDay');
+  });
+
+  it('uses Japan time even when the timestamp is in UTC', () => {
+    expect(getRecapTiming('2026-12-11T16:00:00Z')).toBe('weekend');
+  });
+});
+
+describe('getRecapPlace', () => {
+  it('treats events with an address as offline', () => {
+    expect(getRecapPlace({ place: '甲府市', address: '山梨県甲府市' })).toBe('offline');
+  });
+
+  it('treats the online label or a missing place as online', () => {
+    expect(getRecapPlace({ place: 'オンライン', address: null })).toBe('online');
+    expect(getRecapPlace({ place: null, address: null })).toBe('online');
+  });
+});
+
+describe('buildRecapStyle', () => {
+  const offlineWeekend = { started_at: '2026-12-12T13:00:00+09:00', place: '会場', address: '甲府市' };
+  const onlineNight = { started_at: '2026-12-14T19:00:00+09:00', place: 'オンライン', address: null };
+
+  it('names the dominant timing and place', () => {
+    expect(buildRecapStyle([offlineWeekend, offlineWeekend, offlineWeekend])?.name).toBe('週末現地派');
+    expect(buildRecapStyle([onlineNight, onlineNight, offlineWeekend])?.name).toBe('平日夜オンライン派');
+  });
+
+  it('falls back to mixed labels without a clear majority', () => {
+    expect(buildRecapStyle([offlineWeekend, onlineNight])?.name).toBe('いつでもハイブリッド派');
+  });
+
+  it('counts each timing and place', () => {
+    const style = buildRecapStyle([offlineWeekend, onlineNight, onlineNight]);
+
+    expect(style?.timingCounts).toEqual({ weekend: 1, weekdayNight: 2, weekdayDay: 0 });
+    expect(style?.placeCounts).toEqual({ offline: 1, online: 2 });
+  });
+
+  it('returns null for an empty list', () => {
+    expect(buildRecapStyle([])).toBeNull();
+  });
+});
+
 describe('buildRecapStats', () => {
   const events = [
     { uid: 'a', started_at: '2026-03-01T10:00:00+09:00', group_key: 'g1', group_name: 'G1', group_image_url: 'g1.png', keywords: ['AI', 'Python'] },
@@ -85,15 +95,14 @@ describe('buildRecapStats', () => {
     { uid: 'd', started_at: '2026-08-01T10:00:00+09:00', group_key: null, group_name: null },
   ];
 
-  it('counts events, groups and months', () => {
+  it('counts events, groups and keywords', () => {
     const stats = buildRecapStats(events);
 
     expect(stats.eventCount).toBe(4);
     expect(stats.groups.map((group) => [group.key, group.count])).toEqual([['g1', 2], ['g2', 1]]);
     expect(stats.groups[0].imageUrl).toBe('g1.png');
-    expect(stats.monthCounts[2]).toBe(2);
-    expect(stats.busiestMonth).toBe(3);
     expect(stats.topKeywords).toEqual(['AI', 'Python']);
+    expect(stats.style).not.toBeNull();
   });
 
   it('handles an empty list', () => {
@@ -101,17 +110,17 @@ describe('buildRecapStats', () => {
 
     expect(stats.eventCount).toBe(0);
     expect(stats.groups).toEqual([]);
-    expect(stats.busiestMonth).toBeNull();
     expect(stats.topKeywords).toEqual([]);
+    expect(stats.style).toBeNull();
   });
 });
 
 describe('buildRecapShareText', () => {
-  it('mentions the event and community counts', () => {
+  it('mentions the counts and the participation style', () => {
     const stats = buildRecapStats([
-      { uid: 'a', started_at: '2026-03-01T10:00:00+09:00', group_key: 'g1', group_name: 'G1' },
+      { uid: 'a', started_at: '2026-03-01T10:00:00+09:00', group_key: 'g1', group_name: 'G1', place: '会場', address: '甲府市' },
     ]);
 
-    expect(buildRecapShareText(2026, stats)).toBe('2026年は山梨のITコミュニティ1つで、1回のイベントに参加しました!');
+    expect(buildRecapShareText(2026, stats)).toBe('2026年は山梨のITコミュニティ1つで、1回のイベントに参加しました!\n参加スタイルは「週末現地派」');
   });
 });

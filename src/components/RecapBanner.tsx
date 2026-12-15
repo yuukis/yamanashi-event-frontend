@@ -1,15 +1,12 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { LinkBox, LinkOverlay, Flex, Box, Text } from '@chakra-ui/react';
 import { FiArrowRight } from 'react-icons/fi';
-import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { buildRecapPath, getRecapSeasonYear } from '../utils/recap';
 
 export function RecapBanner() {
   const [seasonYear] = useState(() => getRecapSeasonYear(new Date()));
-  const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
-  const hasMarkedEvents = Object.keys(markedEventsData.records).length > 0;
 
-  if (seasonYear === null || !hasMarkedEvents) {
+  if (seasonYear === null) {
     return null;
   }
 
@@ -27,9 +24,9 @@ export function RecapBanner() {
         <Text fontSize={{base: '2xl', md: '3xl'}} fontWeight={'100'} lineHeight={1}>{seasonYear}</Text>
         <Box flex={1} minW={0}>
           <LinkOverlay href={buildRecapPath(seasonYear)} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
-            <Text fontWeight={'bold'} fontSize={{base: 'sm', md: 'md'}}>あなたの{seasonYear}年をふりかえる</Text>
+            <Text fontWeight={'bold'} fontSize={{base: 'sm', md: 'md'}}>あなたの{seasonYear}年をふりかえろう</Text>
           </LinkOverlay>
-          <Text fontSize={'xs'} opacity={0.9}>★をつけたイベントから参加記録をまとめて、シェアできます</Text>
+          <Text fontSize={'xs'} opacity={0.9}>参加したイベントに★をつけると、1年の記録を画像にしてシェアできます</Text>
         </Box>
         <FiArrowRight aria-hidden={'true'} />
       </Flex>

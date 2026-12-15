@@ -1,29 +1,28 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useToast } from '@chakra-ui/react';
-import { FaXTwitter, FaLink } from 'react-icons/fa6';
-import { FiShare2, FiArrowDown, FiExternalLink, FiCheck } from 'react-icons/fi';
+import { FaXTwitter } from 'react-icons/fa6';
+import { FiShare2, FiArrowDown, FiExternalLink, FiCheck, FiDownload, FiPlus } from 'react-icons/fi';
 import { People } from '@chakra-icons/bootstrap';
 import '../recap.css';
 import { fetchEventsByYear, fetchGroups } from '../utils/api';
 import { enrichEventsWithGroups } from '../utils/eventGroups';
 import { sortByStartedAtAsc } from '../utils/eventSort';
-import { getBarHeightPercent } from '../utils/eventsSummary';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { loadRecapExclusions, saveRecapExclusions } from '../utils/recapExclusionsStore';
+import { buildRecapMarkingPath } from '../utils/recapReturn';
+import { renderRecapImage } from '../utils/recapImage';
 import {
-  RECAP_UIDS_PARAM,
   buildRecapHashtag,
-  buildRecapPath,
   buildRecapShareText,
-  buildRecapShareUrl,
   buildRecapStats,
-  decodeRecapUids,
+  buildRecapUrl,
   isRecapTargetEvent,
   type RecapGroupStat,
   type RecapStats,
+  type RecapStyle,
 } from '../utils/recap';
-import { buildXShareUrl, isNativeShareSupported, shareViaNativeShare, type ShareContext } from '../utils/share';
+import { buildXShareUrl } from '../utils/share';
 import type { EventWithGroup } from '../types/events';
 
 type RecapState = {
@@ -34,6 +33,7 @@ type RecapState = {
 
 const DATE_FORMAT = new Intl.DateTimeFormat('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' });
 const COUNT_UP_DURATION_MS = 1200;
+const IMAGE_RENDER_DELAY_MS = 300;
 const KEYWORD_COLORS = ['coral', 'green', 'sky'] as const;
 
 function prefersReducedMotion(): boolean {
@@ -66,10 +66,10 @@ function useInView<T extends Element>() {
   return { ref, isInView };
 }
 
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
+function Reveal({ children }: { children: ReactNode }) {
   const { ref, isInView } = useInView<HTMLDivElement>();
   return (
-    <div ref={ref} className={`recap-reveal ${isInView ? 'is-visible' : ''} ${className}`}>
+    <div ref={ref} className={`recap-reveal ${isInView ? 'is-visible' : ''}`}>
       {children}
     </div>
   );
@@ -106,10 +106,6 @@ function CountUp({ value }: { value: number }) {
 function Recap() {
   const params = useParams();
   const year = parseInt(params.year ?? '', 10);
-  const [searchParams] = useSearchParams();
-  const isShared = searchParams.has(RECAP_UIDS_PARAM);
-  const sharedUidsParam = searchParams.get(RECAP_UIDS_PARAM);
-  const sharedUids = useMemo(() => new Set(decodeRecapUids(sharedUidsParam)), [sharedUidsParam]);
 
   const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
   const [now] = useState(() => new Date());
@@ -144,14 +140,14 @@ function Recap() {
     };
   }, [year]);
 
-  const candidates = useMemo(() => data.events.filter((event) => (
-    isShared
-      ? sharedUids.has(event.uid)
-      : event.uid in markedEventsData.records && isRecapTargetEvent(event, now)
-  )), [data.events, isShared, sharedUids, markedEventsData, now]);
-
-  const selected = isShared ? candidates : candidates.filter((event) => !excluded.has(event.uid));
-  const stats = buildRecapStats(selected);
+  const candidates = useMemo(
+    () => data.events.filter((event) => event.uid in markedEventsData.records && isRecapTargetEvent(event, now)),
+    [data.events, markedEventsData, now],
+  );
+  const stats = useMemo(
+    () => buildRecapStats(candidates.filter((event) => !excluded.has(event.uid))),
+    [candidates, excluded],
+  );
 
   const toggleExcluded = (uid: string) => {
     const next = new Set(excluded);
@@ -183,15 +179,15 @@ function Recap() {
           <p className={'recap-eyebrow'}>YEAR IN REVIEW</p>
           <h1 className={'recap-year'}>{Number.isNaN(year) ? '----' : year}</h1>
           <p className={'recap-hero-lead'}>
-            {isShared ? 'ある参加者の、' : 'あなたの、'}<br className={'recap-sp-only'} />山梨のITコミュニティでの1年。
+            あなたの、<br className={'recap-sp-only'} />山梨のITコミュニティでの1年。
           </p>
-          {hasContent && !isShared && (
-            <a href={'#recap-events'} className={'recap-hero-note'}>
-              ★をつけた開催済みイベント{candidates.length}件から集計しています。行っていないものは外せます
-            </a>
-          )}
           {hasContent && (
-            <span className={'recap-scroll-cue'} aria-hidden={'true'}><FiArrowDown /></span>
+            <>
+              <p className={'recap-hero-note'}>
+                ★をつけた開催済みイベント{candidates.length}件から集計しています
+              </p>
+              <span className={'recap-scroll-cue'} aria-hidden={'true'}><FiArrowDown /></span>
+            </>
           )}
         </section>
 
@@ -209,19 +205,16 @@ function Recap() {
         )}
 
         {!data.isLoading && !data.errorMessage && candidates.length === 0 && (
-          <RecapEmpty year={year} isShared={isShared} />
+          <RecapOnboarding year={year} />
         )}
 
         {hasContent && (
           <>
-            <RecapStory year={year} stats={stats} isShared={isShared} />
-            <RecapFinale year={year}
-                         stats={stats}
-                         uids={selected.map((event) => event.uid)}
-                         isShared={isShared}
-                         />
-            <RecapEventList events={candidates}
-                            excluded={isShared ? null : excluded}
+            <RecapStory year={year} stats={stats} />
+            <RecapFinale year={year} stats={stats} />
+            <RecapEventList year={year}
+                            events={candidates}
+                            excluded={excluded}
                             onToggle={toggleExcluded}
                             />
           </>
@@ -236,44 +229,38 @@ function Recap() {
   );
 }
 
-function RecapEmpty({ year, isShared }: { year: number; isShared: boolean }) {
+function RecapOnboarding({ year }: { year: number }) {
   return (
     <section className={'recap-screen'}>
       <Reveal>
-        {isShared ? (
-          <>
-            <p className={'recap-message'}>このふりかえりは表示できません</p>
-            <p className={'recap-sub'}>URLに含まれるイベントが見つかりませんでした。</p>
-          </>
-        ) : (
-          <>
-            <p className={'recap-message'}>まだ★がついていません</p>
-            <p className={'recap-sub'}>
-              {year}年のイベント一覧で、参加したイベントに★をつけるとここに集計されます。
-              別の端末でつけた★は、<a href={'/guide'}>はじめての方へ</a>のページから引き継げます。
-            </p>
-          </>
-        )}
+        <p className={'recap-label'}>はじめる前に</p>
+        <p className={'recap-message'}>参加したイベントに<br className={'recap-sp-only'} />★をつけよう</p>
+        <ol className={'recap-steps'}>
+          <li><b>1</b><span>{year}年のイベント一覧を開く</span></li>
+          <li><b>2</b><span>参加したイベントの★をタップ</span></li>
+          <li><b>3</b><span>画面下のボタンから、ここに戻ってくる</span></li>
+        </ol>
         <div className={'recap-actions'}>
-          <a className={'recap-button recap-button-primary'} href={isShared ? buildRecapPath(year) : `/events/${year}`}>
-            {isShared ? `自分の${year}年をふりかえる` : `${year}年のイベント一覧へ`}
+          <a className={'recap-button recap-button-primary'} href={buildRecapMarkingPath(year)}>
+            {year}年のイベント一覧へ
           </a>
         </div>
+        <p className={'recap-sub recap-note'}>
+          ★はこの端末のブラウザに保存されます。別の端末でつけた★は、<a href={'/guide'}>はじめての方へ</a>のページから引き継げます。
+        </p>
       </Reveal>
     </section>
   );
 }
 
-function RecapStory({ year, stats, isShared }: { year: number; stats: RecapStats; isShared: boolean }) {
+function RecapStory({ year, stats }: { year: number; stats: RecapStats }) {
   const topGroup = stats.groups[0];
-  const subject = isShared ? 'この人' : 'あなた';
-  const maxMonthCount = Math.max(...stats.monthCounts);
 
   return (
     <>
       <section className={'recap-screen'}>
         <Reveal>
-          <p className={'recap-label'}>{year}年、{subject}が参加したイベントは</p>
+          <p className={'recap-label'}>{year}年、あなたが参加したイベントは</p>
           <p className={'recap-big recap-gradient-coral'}><CountUp value={stats.eventCount} /><small>回</small></p>
           <p className={'recap-sub'}>
             {stats.eventCount >= 12 ? '月1回以上のペース。すっかり常連です。' : stats.eventCount >= 4 ? 'しっかり足を運んだ1年でした。' : 'その一歩が、次の出会いにつながります。'}
@@ -314,7 +301,7 @@ function RecapStory({ year, stats, isShared }: { year: number; stats: RecapStats
       {stats.topKeywords.length > 0 && (
         <section className={'recap-screen'}>
           <Reveal>
-            <p className={'recap-label'}>{subject}の{year}年を彩ったキーワード</p>
+            <p className={'recap-label'}>あなたの{year}年を彩ったキーワード</p>
             <ul className={'recap-keywords'}>
               {stats.topKeywords.map((keyword, index) => (
                 <li key={keyword}
@@ -330,24 +317,44 @@ function RecapStory({ year, stats, isShared }: { year: number; stats: RecapStats
         </section>
       )}
 
-      {stats.busiestMonth !== null && (
+      {stats.style && (
         <section className={'recap-screen'}>
           <Reveal>
-            <p className={'recap-label'}>いちばん熱かった月は</p>
-            <p className={'recap-big recap-gradient-green'}>{stats.busiestMonth}<small>月</small></p>
-            <div className={'recap-months'} aria-hidden={'true'}>
-              {stats.monthCounts.map((count, index) => (
-                <div key={index} className={'recap-month'}>
-                  <span className={index + 1 === stats.busiestMonth ? 'is-peak' : count > 0 ? 'is-active' : ''}
-                        style={{ height: `${Math.max(getBarHeightPercent(count, maxMonthCount), 4)}%`, animationDelay: `${index * 50}ms` }}
-                        />
-                  <small>{index + 1}</small>
-                </div>
-              ))}
-            </div>
+            <RecapStyleView style={stats.style} total={stats.eventCount} />
           </Reveal>
         </section>
       )}
+    </>
+  );
+}
+
+function RecapStyleView({ style, total }: { style: RecapStyle; total: number }) {
+  const rows = [
+    { group: 'いつ', items: [['週末', style.timingCounts.weekend], ['平日夜', style.timingCounts.weekdayNight], ['平日昼', style.timingCounts.weekdayDay]] },
+    { group: 'どこで', items: [['現地', style.placeCounts.offline], ['オンライン', style.placeCounts.online]] },
+  ] as const;
+
+  return (
+    <>
+      <p className={'recap-label'}>あなたの参加スタイルは</p>
+      <p className={'recap-style-name'}>{style.name}</p>
+      <p className={'recap-sub'}>{style.description}</p>
+      <div className={'recap-style-breakdown'}>
+        {rows.map((row) => (
+          <div key={row.group}>
+            <p>{row.group}</p>
+            {row.items.map(([label, count], index) => (
+              <div key={label} className={'recap-style-bar'}>
+                <span>{label}</span>
+                <span className={'recap-style-track'}>
+                  <span style={{ width: `${(count / total) * 100}%`, animationDelay: `${index * 120}ms` }} />
+                </span>
+                <span>{count}</span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </>
   );
 }
@@ -361,70 +368,109 @@ function GroupAvatar({ group }: { group: RecapGroupStat }) {
   );
 }
 
-type RecapFinaleProps = {
-  year: number;
-  stats: RecapStats;
-  uids: string[];
-  isShared: boolean;
-};
+function useRecapImage(year: number, stats: RecapStats) {
+  const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
+  const [isRendering, setIsRendering] = useState(true);
+  const urlRef = useRef<string | null>(null);
 
-function RecapFinale({ year, stats, uids, isShared }: RecapFinaleProps) {
+  useEffect(() => {
+    let cancelled = false;
+    setIsRendering(true);
+    const timer = window.setTimeout(() => {
+      renderRecapImage(year, stats)
+        .then((blob) => {
+          if (cancelled) {
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          if (urlRef.current) {
+            URL.revokeObjectURL(urlRef.current);
+          }
+          urlRef.current = url;
+          setImage({ blob, url });
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) {
+            setIsRendering(false);
+          }
+        });
+    }, IMAGE_RENDER_DELAY_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [year, stats]);
+
+  useEffect(() => () => {
+    if (urlRef.current) {
+      URL.revokeObjectURL(urlRef.current);
+    }
+  }, []);
+
+  return { image, isRendering };
+}
+
+function RecapFinale({ year, stats }: { year: number; stats: RecapStats }) {
   const toast = useToast();
-  const isDisabled = uids.length === 0;
-  const ctx: ShareContext = {
-    title: buildRecapShareText(year, stats),
-    url: buildRecapShareUrl(year, uids),
-    hashTag: buildRecapHashtag(year),
+  const { image, isRendering } = useRecapImage(year, stats);
+  const fileName = `yamanashi-recap-${year}.png`;
+  const shareText = buildRecapShareText(year, stats);
+  const hashtag = buildRecapHashtag(year);
+  const file = useMemo(() => (image ? new File([image.blob], fileName, { type: 'image/png' }) : null), [image, fileName]);
+  const canShareFile = Boolean(file && navigator.canShare?.({ files: [file] }));
+  const isDisabled = !image || stats.eventCount === 0;
+
+  const shareImage = async () => {
+    if (!file) {
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], text: `${shareText}\n${buildRecapUrl(year)} #${hashtag}` });
+    } catch (err) {
+      if ((err as Error)?.name !== 'AbortError') {
+        toast({ title: '共有に失敗しました', status: 'error', duration: 2000, isClosable: true });
+      }
+    }
   };
 
-  const copyLink = () => {
-    navigator.clipboard?.writeText(ctx.url)
-      .then(() => toast({ title: 'リンクをコピーしました', status: 'success', duration: 2000, isClosable: true }))
-      .catch(() => toast({ title: 'コピーに失敗しました', status: 'error', duration: 2000, isClosable: true }));
+  const openXIntent = () => {
+    window.open(buildXShareUrl({ title: shareText, url: buildRecapUrl(year), hashTag: hashtag }));
   };
 
   return (
     <section className={'recap-screen recap-finale'}>
       <Reveal>
-        <p className={'recap-label'}>{isShared ? 'この1年のまとめ' : 'あなたの1年をシェアしよう'}</p>
-        <div className={'recap-summary-card'}>
-          <div className={'recap-summary-head'}>
-            <span>YEAR IN REVIEW</span>
-            <strong>{year}</strong>
-          </div>
-          <div className={'recap-summary-stats'}>
-            <div><b>{stats.eventCount}</b><span>イベント</span></div>
-            <div><b>{stats.groups.length}</b><span>コミュニティ</span></div>
-            <div><b>{stats.busiestMonth ?? '-'}{stats.busiestMonth !== null && <small>月</small>}</b><span>熱かった月</span></div>
-          </div>
-          <div className={'recap-summary-avatars'}>
-            {stats.groups.slice(0, 8).map((group) => <GroupAvatar key={group.key} group={group} />)}
-          </div>
-          {stats.topKeywords.length > 0 && (
-            <p className={'recap-summary-keywords'}>{stats.topKeywords.slice(0, 4).map((keyword) => `#${keyword}`).join(' ')}</p>
+        <p className={'recap-label'}>あなたの1年を、画像でシェアしよう</p>
+        <div className={`recap-preview ${isRendering ? 'is-rendering' : ''}`}>
+          {image ? (
+            <img src={image.url} alt={`${year}年のふりかえり画像`} width={1080} height={1350} />
+          ) : (
+            <div className={'recap-loading'} aria-label={'画像を作成中'}><span /><span /><span /></div>
           )}
-          <p className={'recap-summary-foot'}>Yamanashi Developer Hub</p>
         </div>
 
-        {isShared ? (
-          <div className={'recap-actions'}>
-            <a className={'recap-button recap-button-primary'} href={buildRecapPath(year)}>自分の{year}年をふりかえる</a>
-            <a className={'recap-button'} href={'/'}>山梨のITコミュニティを探す</a>
-          </div>
-        ) : (
-          <div className={'recap-actions'}>
-            <button type={'button'} className={'recap-button recap-button-x'} disabled={isDisabled} onClick={() => window.open(buildXShareUrl(ctx))}>
-              <FaXTwitter /> Xでシェア
+        <div className={'recap-actions'}>
+          {canShareFile && (
+            <button type={'button'} className={'recap-button recap-button-primary'} disabled={isDisabled} onClick={shareImage}>
+              <FiShare2 /> 画像をシェア
             </button>
-            {isNativeShareSupported() && (
-              <button type={'button'} className={'recap-button'} disabled={isDisabled} onClick={() => shareViaNativeShare(ctx, toast)}>
-                <FiShare2 /> シェア
-              </button>
-            )}
-            <button type={'button'} className={'recap-button'} disabled={isDisabled} onClick={copyLink}>
-              <FaLink /> リンクをコピー
+          )}
+          {image && !isDisabled ? (
+            <a className={`recap-button ${canShareFile ? '' : 'recap-button-primary'}`} href={image.url} download={fileName}>
+              <FiDownload /> 画像を保存
+            </a>
+          ) : (
+            <button type={'button'} className={'recap-button'} disabled>
+              <FiDownload /> 画像を保存
             </button>
-          </div>
+          )}
+          <button type={'button'} className={'recap-button recap-button-x'} disabled={isDisabled} onClick={openXIntent}>
+            <FaXTwitter /> Xに投稿
+          </button>
+        </div>
+        {!canShareFile && (
+          <p className={'recap-sub recap-note'}>Xに投稿するときは、保存した画像を投稿に添付してください。</p>
         )}
       </Reveal>
     </section>
@@ -432,33 +478,32 @@ function RecapFinale({ year, stats, uids, isShared }: RecapFinaleProps) {
 }
 
 type RecapEventListProps = {
+  year: number;
   events: EventWithGroup[];
-  excluded: Set<string> | null;
+  excluded: Set<string>;
   onToggle: (uid: string) => void;
 };
 
-function RecapEventList({ events, excluded, onToggle }: RecapEventListProps) {
+function RecapEventList({ year, events, excluded, onToggle }: RecapEventListProps) {
   return (
     <section id={'recap-events'} className={'recap-events'}>
-      <h2>{excluded ? '参加したイベントを選び直す' : '参加したイベント'}</h2>
-      {excluded && (
-        <p className={'recap-sub'}>チェックを外したイベントは集計とシェアから除かれます。★と選択状態はこの端末のブラウザにだけ保存され、シェアしたURLには選んだイベントの一覧が含まれます。</p>
-      )}
+      <h2>参加したイベントを選び直す</h2>
+      <p className={'recap-sub'}>
+        チェックを外したイベントは集計と画像から除かれます。★と選択状態はこの端末のブラウザにだけ保存されます。
+      </p>
       <ul>
         {events.map((event) => {
-          const isExcluded = excluded?.has(event.uid) ?? false;
+          const isExcluded = excluded.has(event.uid);
           return (
             <li key={event.uid} className={isExcluded ? 'is-excluded' : ''}>
-              {excluded && (
-                <label className={'recap-check'}>
-                  <input type={'checkbox'}
-                         checked={!isExcluded}
-                         onChange={() => onToggle(event.uid)}
-                         aria-label={`${event.title}に参加した`}
-                         />
-                  <span aria-hidden={'true'}><FiCheck /></span>
-                </label>
-              )}
+              <label className={'recap-check'}>
+                <input type={'checkbox'}
+                       checked={!isExcluded}
+                       onChange={() => onToggle(event.uid)}
+                       aria-label={`${event.title}に参加した`}
+                       />
+                <span aria-hidden={'true'}><FiCheck /></span>
+              </label>
               <div>
                 <small>{DATE_FORMAT.format(new Date(event.started_at))}{event.group_name && ` · ${event.group_name}`}</small>
                 <a href={event.event_url} target={'_blank'} rel={'noopener noreferrer'}>
@@ -469,6 +514,11 @@ function RecapEventList({ events, excluded, onToggle }: RecapEventListProps) {
           );
         })}
       </ul>
+      <div className={'recap-actions recap-actions-start'}>
+        <a className={'recap-button'} href={buildRecapMarkingPath(year)}>
+          <FiPlus /> ★をつけ忘れたイベントを追加する
+        </a>
+      </div>
     </section>
   );
 }
