@@ -75,6 +75,11 @@ function getEdgeColor(image: HTMLImageElement): string {
   return color;
 }
 
+export async function loadLogoBackground(url: string): Promise<string> {
+  const image = await loadImage(toProxiedImageUrl(url));
+  return image ? getEdgeColor(image) : '#ffffff';
+}
+
 const fontStacks = new WeakMap<CanvasRenderingContext2D, string>();
 
 function font(ctx: CanvasRenderingContext2D, weight: number, size: number): string {

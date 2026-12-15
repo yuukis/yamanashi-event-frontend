@@ -11,7 +11,8 @@ import { sortByStartedAtAsc } from '../utils/eventSort';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { loadRecapExclusions, saveRecapExclusions } from '../utils/recapExclusionsStore';
 import { buildRecapMarkingPath } from '../utils/recapReturn';
-import { renderRecapImage } from '../utils/recapImage';
+import { loadLogoBackground, renderRecapImage } from '../utils/recapImage';
+import { fitLogoInCircle, type LogoSize } from '../utils/recapLogo';
 import {
   buildRecapHashtag,
   buildRecapShareText,
@@ -360,9 +361,42 @@ function RecapStyleView({ style, total }: { style: RecapStyle; total: number }) 
 }
 
 function GroupAvatar({ group }: { group: RecapGroupStat }) {
+  const [logoSize, setLogoSize] = useState<LogoSize | null>(null);
+  const [background, setBackground] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!group.imageUrl) {
+      return;
+    }
+    let active = true;
+    loadLogoBackground(group.imageUrl).then((color) => {
+      if (active) {
+        setBackground(color);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [group.imageUrl]);
+
   return (
-    <span className={'recap-avatar'}>
-      {group.imageUrl ? <img src={group.imageUrl} alt={''} loading={'lazy'} /> : <People />}
+    <span className={'recap-avatar'} style={background ? { background } : undefined}>
+      {group.imageUrl ? (
+        <span className={'recap-avatar-logo'}>
+          <img
+            src={group.imageUrl}
+            alt={''}
+            loading={'lazy'}
+            style={logoSize ? { width: `${logoSize.width}%`, height: `${logoSize.height}%` } : undefined}
+            onLoad={(event) => {
+              const { naturalWidth, naturalHeight } = event.currentTarget;
+              setLogoSize(fitLogoInCircle(naturalWidth, naturalHeight, 50));
+            }}
+          />
+        </span>
+      ) : (
+        <People />
+      )}
       {group.count > 1 && <b>{group.count}</b>}
     </span>
   );
