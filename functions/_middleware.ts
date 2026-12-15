@@ -92,13 +92,16 @@ export const onRequest: PagesFunction = async (context) => {
     return next();
   }
 
+  const url = new URL(request.url);
+  const page = resolvePage(url.pathname);
   const ua = request.headers.get('user-agent') ?? '';
   if (!BOT_UA_PATTERN.test(ua)) {
+    if (page?.kind === 'recap') {
+      return injectMetaOnly(await next(), buildRecapPageData(page.year));
+    }
     return next();
   }
 
-  const url = new URL(request.url);
-  const page = resolvePage(url.pathname);
   if (!page) {
     return next();
   }
@@ -168,7 +171,7 @@ async function buildBotPageData(page: ResolvedPage): Promise<BotPageData> {
   }
 }
 
-async function buildRecapPageData(year: number): Promise<BotPageData> {
+function buildRecapPageData(year: number): BotPageData {
   const title = `${year}年のふりかえり - Yamanashi Developer Hub`;
   const description =
     `参加したイベントに★をつけると、山梨のITコミュニティでの${year}年をふりかえれます。` +
@@ -455,22 +458,42 @@ class SetInnerHtmlHandler implements HTMLRewriterElementContentHandlers {
   }
 }
 
-function injectBotContent(response: Response, data: BotPageData): Response {
-  const jsonLdText = JSON.stringify(data.jsonLd).replace(/</g, '\\u003c');
-  const jsonLdScript = `<script type="application/ld+json">${jsonLdText}</script>`;
-
+function buildMetaRewriter(data: BotPageData, headHtml: string): HTMLRewriter {
   const rewriter = new HTMLRewriter()
     .on('title', new TextContentHandler(data.title))
     .on('meta[name="description"]', new AttrContentHandler('content', data.description))
     .on('meta[property="og:title"]', new AttrContentHandler('content', data.title))
     .on('meta[property="og:description"]', new AttrContentHandler('content', data.description))
     .on('meta[property="og:url"]', new AttrContentHandler('content', data.ogUrl))
-    .on('head', new AppendHtmlHandler(jsonLdScript + (data.headExtraHtml ?? '')))
-    .on('#root', new SetInnerHtmlHandler(data.bodyHtml));
+    .on('head', new AppendHtmlHandler(headHtml));
 
   if (data.ogImage) {
     rewriter.on('meta[property="og:image"]', new AttrContentHandler('content', data.ogImage));
   }
+  return rewriter;
+}
+
+function injectMetaOnly(response: Response, data: BotPageData): Response {
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!response.ok || !contentType.includes('text/html')) {
+    return response;
+  }
+  const transformed = buildMetaRewriter(data, data.headExtraHtml ?? '').transform(response);
+  const headers = new Headers(transformed.headers);
+  headers.delete('content-length');
+  return new Response(transformed.body, {
+    status: transformed.status,
+    statusText: transformed.statusText,
+    headers,
+  });
+}
+
+function injectBotContent(response: Response, data: BotPageData): Response {
+  const jsonLdText = JSON.stringify(data.jsonLd).replace(/</g, '\\u003c');
+  const jsonLdScript = `<script type="application/ld+json">${jsonLdText}</script>`;
+
+  const rewriter = buildMetaRewriter(data, jsonLdScript + (data.headExtraHtml ?? ''))
+    .on('#root', new SetInnerHtmlHandler(data.bodyHtml));
 
   const transformed = rewriter.transform(response);
   const headers = new Headers(transformed.headers);
