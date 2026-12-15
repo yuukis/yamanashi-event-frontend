@@ -61,14 +61,15 @@ function List({ startYear} : {startYear: number}) {
     errorMessage: ''
   });
 
-  const [isRecapReturnActive, setIsRecapReturnActive] = useState(() => getRecapReturnYear() === year);
+  const [recapReturnYear, setRecapReturnYearState] = useState(getRecapReturnYear);
+  const isRecapReturnActive = recapReturnYear !== null && recapReturnYear === year;
 
   useEffect(() => {
     if (searchParams.get(RECAP_RETURN_PARAM) !== RECAP_RETURN_VALUE) {
       return;
     }
     setRecapReturnYear(year);
-    setIsRecapReturnActive(true);
+    setRecapReturnYearState(year);
     const next = new URLSearchParams(searchParams);
     next.delete(RECAP_RETURN_PARAM);
     setSearchParams(next, { replace: true });
@@ -76,7 +77,7 @@ function List({ startYear} : {startYear: number}) {
 
   const closeRecapReturn = () => {
     clearRecapReturnYear();
-    setIsRecapReturnActive(false);
+    setRecapReturnYearState(null);
   };
 
   useEffect(() => {

@@ -114,7 +114,7 @@ function Recap() {
   const [excluded, setExcluded] = useState<Set<string>>(() => loadRecapExclusions(year));
   const [data, setData] = useState<RecapState>({ isLoading: true, events: [], errorMessage: '' });
 
-  document.title = `${year}年のふりかえり - Yamanashi Developer Hub`;
+  document.title = Number.isNaN(year) ? 'ふりかえり - Yamanashi Developer Hub' : `${year}年のふりかえり - Yamanashi Developer Hub`;
 
   useEffect(() => {
     if (Number.isNaN(year)) {
@@ -472,7 +472,7 @@ function RecapFinale({ year, stats }: { year: number; stats: RecapStats }) {
   };
 
   const openXIntent = () => {
-    window.open(buildXShareUrl({ title: shareText, url: buildRecapUrl(year), hashTag: hashtag }));
+    window.open(buildXShareUrl({ title: shareText, url: buildRecapUrl(year), hashTag: hashtag }), '_blank', 'noopener,noreferrer');
   };
 
   return (
