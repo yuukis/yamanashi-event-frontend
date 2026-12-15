@@ -1,6 +1,7 @@
 import type { RecapGroupStat, RecapStats } from './recap';
 import { layoutBubbles, type Bubble } from './recapBubbles';
 import { loadRecapFonts } from './recapFonts';
+import { dominantEdgeColor, fitLogoInCircle } from './recapLogo';
 
 export const RECAP_IMAGE_WIDTH = 1080;
 export const RECAP_IMAGE_HEIGHT = 1350;
@@ -26,6 +27,7 @@ const EVENTS_UNIT = '回参加';
 const GROUPS_UNIT = 'コミュニティ';
 const STYLE_LABEL = '参加スタイル';
 const SUMMARY_LABELS = [EVENTS_UNIT, GROUPS_UNIT, STYLE_LABEL];
+const EDGE_SAMPLE_SIZE = 24;
 
 export function toProxiedImageUrl(url: string): string {
   return `${IMAGE_PROXY_PATH}?url=${encodeURIComponent(url)}`;
@@ -47,6 +49,30 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
   imageCache.set(src, promise);
   return promise;
+}
+
+const edgeColors = new WeakMap<HTMLImageElement, string>();
+
+function getEdgeColor(image: HTMLImageElement): string {
+  const cached = edgeColors.get(image);
+  if (cached) {
+    return cached;
+  }
+  let color = '#ffffff';
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = EDGE_SAMPLE_SIZE;
+    canvas.height = EDGE_SAMPLE_SIZE;
+    const sample = canvas.getContext('2d', { willReadFrequently: true });
+    if (sample) {
+      sample.drawImage(image, 0, 0, EDGE_SAMPLE_SIZE, EDGE_SAMPLE_SIZE);
+      color = dominantEdgeColor(sample.getImageData(0, 0, EDGE_SAMPLE_SIZE, EDGE_SAMPLE_SIZE).data, EDGE_SAMPLE_SIZE);
+    }
+  } catch {
+    color = '#ffffff';
+  }
+  edgeColors.set(image, color);
+  return color;
 }
 
 const fontStacks = new WeakMap<CanvasRenderingContext2D, string>();
@@ -129,7 +155,7 @@ function drawBubble(ctx: CanvasRenderingContext2D, bubble: Bubble, item: BubbleI
   ctx.shadowOffsetY = r * 0.08;
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = item.group ? '#ffffff' : 'rgba(255, 255, 255, 0.12)';
+  ctx.fillStyle = image ? getEdgeColor(image) : item.group ? '#ffffff' : 'rgba(255, 255, 255, 0.12)';
   ctx.fill();
   ctx.restore();
 
@@ -138,7 +164,8 @@ function drawBubble(ctx: CanvasRenderingContext2D, bubble: Bubble, item: BubbleI
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.clip();
   if (image) {
-    ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
+    const logo = fitLogoInCircle(image.naturalWidth, image.naturalHeight, r);
+    ctx.drawImage(image, x - logo.width / 2, y - logo.height / 2, logo.width, logo.height);
   } else {
     ctx.fillStyle = item.group ? '#9aa0b4' : TEXT;
     ctx.font = font(ctx, 700, r * (item.group ? 0.8 : 0.6));
