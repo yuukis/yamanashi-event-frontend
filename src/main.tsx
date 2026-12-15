@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import {
   createBrowserRouter,
+  Navigate,
   RouterProvider,
 } from "react-router-dom";
 import Root from './routes/Root.jsx'
@@ -10,6 +11,8 @@ import Events from './routes/Events.jsx'
 import Groups from './routes/Groups.jsx'
 import Group from './routes/Group.jsx'
 import Guide from './routes/Guide.jsx'
+import { RECAP_YEAR, buildRecapPath } from './utils/recap'
+import Recap from './routes/Recap.jsx'
 import WidgetEvents from './routes/WidgetEvents.jsx'
 import WidgetGroupEvents from './routes/WidgetGroupEvents.jsx'
 import WidgetNextEvent from './routes/WidgetNextEvent.jsx'
@@ -35,6 +38,14 @@ const router = createBrowserRouter([
   {
     path: "/events/:year",
     element: <List startYear={START_YEAR}/>,
+  },
+  {
+    path: "/recap",
+    element: <Navigate to={buildRecapPath(RECAP_YEAR)} replace />,
+  },
+  {
+    path: "/recap/:year",
+    element: <Recap />,
   },
   {
     path: "/groups",

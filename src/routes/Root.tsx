@@ -11,6 +11,7 @@ import { ViewModeToggle } from '../components/ViewModeToggle';
 import { EVENT_LIST_SPACING } from '../components/AnimatedEventItem';
 import { EventScrollGutter } from '../components/EventScrollGutter';
 import { StructuredData } from '../components/StructuredData';
+import { RecapBanner } from '../components/RecapBanner';
 import '../style.css';
 import eyecatch from "../assets/images/eyecatch.png"
 import root_bg from "../assets/images/root_bg.png";
@@ -351,6 +352,7 @@ function Root({startYear}: {startYear: number}) {
                  pt={{base: '6', md: '6'}}
                  >
         <Stack>
+          <RecapBanner />
           <EventFilterTabs selectedGroup={selectedGroup}
                            selectedKeyword={selectedKeyword}
                            selectedArea={selectedArea}

@@ -7,6 +7,7 @@ import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
 import { SITE_URL } from '../src/utils/site';
+import { isRecapYear } from '../src/utils/recap';
 import type { ApiEvent, ApiEventsSummary, ApiGroup, ApiGroupDetail, EventWithGroup } from '../src/types/events';
 
 const EVENTS_API_URL = 'https://api.event.yamanashi.dev/events';
@@ -71,7 +72,8 @@ type ResolvedPage =
   | { kind: 'events-archive' }
   | { kind: 'events-year'; year: number }
   | { kind: 'groups-index' }
-  | { kind: 'group'; key: string };
+  | { kind: 'group'; key: string }
+  | { kind: 'recap'; year: number };
 
 type BotPageData = {
   title: string;
@@ -134,6 +136,10 @@ function resolvePage(pathname: string): ResolvedPage | null {
   if (pathname === '/groups' || pathname === '/groups/') {
     return { kind: 'groups-index' };
   }
+  const recapMatch = pathname.match(/^\/recap\/(\d{4})\/?$/);
+  if (recapMatch && isRecapYear(Number(recapMatch[1]))) {
+    return { kind: 'recap', year: Number(recapMatch[1]) };
+  }
   const groupMatch = pathname.match(/^\/groups\/([^/]+)\/?$/);
   if (groupMatch) {
     try {
@@ -157,7 +163,37 @@ async function buildBotPageData(page: ResolvedPage): Promise<BotPageData> {
       return buildGroupsIndexPageData();
     case 'group':
       return buildGroupPageData(page.key);
+    case 'recap':
+      return buildRecapPageData(page.year);
   }
+}
+
+async function buildRecapPageData(year: number): Promise<BotPageData> {
+  const title = `${year}年のふりかえり - Yamanashi Developer Hub`;
+  const description =
+    `参加したイベントに★をつけると、山梨のITコミュニティでの${year}年をふりかえれます。` +
+    '出会ったコミュニティや参加スタイルを1枚の画像にまとめて、シェアできます。';
+  const url = `${SITE_URL}/recap/${year}`;
+
+  return {
+    title,
+    description,
+    ogUrl: url,
+    ogImage: `${SITE_URL}/ogp-recap.png`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'WebPage',
+      name: title,
+      description,
+      url,
+    },
+    bodyHtml: [
+      `<h1>${year}年のふりかえり</h1>`,
+      `<p>${escapeHtml(description)}</p>`,
+      `<p><a href="${SITE_URL}/events/${year}">${year}年のイベント一覧</a></p>`,
+    ].join(''),
+    headExtraHtml: '<meta name="twitter:card" content="summary_large_image" />',
+  };
 }
 
 async function buildRootPageData(): Promise<BotPageData> {

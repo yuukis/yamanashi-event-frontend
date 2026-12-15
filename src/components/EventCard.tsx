@@ -15,6 +15,7 @@ import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { isEventMarked, markEvent, unmarkEvent } from '../utils/markedEvents';
 import { subscribeMarkedEvents, getMarkedEventsSnapshot, updateMarkedEventsData } from '../utils/markedEventsStore';
+import { getRecapReturnYear } from '../utils/recapReturn';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { isArchiveEvent } from '../utils/eventGroups';
 import { buildEventXSearchUrl, getEventXSearchLabel } from '../utils/eventXSearch';
@@ -222,6 +223,9 @@ export function EventCard({ event, anchorId }: EventCardProps) {
     const nowMarked = toggleAttendanceMark();
     if (!nowMarked) {
       onMarkPopoverClose();
+      return;
+    }
+    if (has_ended && getRecapReturnYear() !== null) {
       return;
     }
     if (isDesktopScreenSize) {

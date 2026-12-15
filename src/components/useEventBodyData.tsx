@@ -13,6 +13,7 @@ import { subscribeMarkedEvents, getMarkedEventsSnapshot, updateMarkedEventsData 
 import { buildGroupPagePath } from '../utils/groupPage';
 import { buildEventXSearchUrl, getEventXSearchLabel } from '../utils/eventXSearch';
 import type { EventWithGroup } from '../types/events';
+import { getRecapReturnYear } from '../utils/recapReturn';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -122,6 +123,9 @@ export function useEventBodyData(data: EventBodyProps) {
     const nowMarked = toggleAttendanceMark();
     if (!nowMarked) {
       onMarkPopoverClose();
+      return;
+    }
+    if (has_ended && getRecapReturnYear() !== null) {
       return;
     }
     if (isDesktopScreenSize) {
