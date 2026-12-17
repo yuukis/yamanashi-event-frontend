@@ -1,61 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, ReactNode, SyntheticEvent } from 'react';
+import type { ReactNode, SyntheticEvent } from 'react';
 import {
   Box,
   Button,
+  CloseButton,
   Heading,
   HStack,
   Link,
   ListItem,
   OrderedList,
+  Progress,
+  SkeletonText,
   Stack,
   Text,
   UnorderedList,
-  useMediaQuery,
 } from '@chakra-ui/react';
-import { ChevronDownIcon, ChevronRightIcon } from '@chakra-ui/icons';
+import { LuSparkles } from 'react-icons/lu';
 import { fetchEventDescription } from '../utils/api';
-import { SummarizerUnavailableError, isEventDescriptionSummarizerAvailable, streamEventDescriptionSummary } from '../utils/summarizer';
+import {
+  SummarizerUnavailableError,
+  getEventDescriptionSummarizerStatus,
+  streamEventDescriptionSummary,
+} from '../utils/summarizer';
+
+export const SummaryIcon = LuSparkles;
 
 type EventDescriptionSummaryProps = {
   eventUid: string;
   eventTitle: string;
   eventUrl: string;
-  enabled?: boolean;
   descriptionYear?: number;
+  isOpen: boolean;
+  onClose: () => void;
 };
 
-type SummaryStatus = 'idle' | 'loading' | 'done' | 'error';
+// confirm-download: AIモデルのダウンロードが必要なため、始める前に確認している状態。
+type SummaryStatus = 'idle' | 'confirm-download' | 'loading' | 'done' | 'error';
 
 type MarkdownListItem = {
   text: string;
-  showCursor: boolean;
 };
 
-function renderTerminalCursor() {
-  return (
-    <Text as={'span'}
-          key={'terminal-cursor'}
-          color={'green.300'}
-          data-testid={'summary-terminal-cursor'}
-          aria-hidden={'true'}
-          sx={{
-            '@keyframes terminalCursorBlink': {
-              '0%, 45%': { opacity: 1 },
-              '46%, 100%': { opacity: 0 },
-            },
-            animation: 'terminalCursorBlink 1s steps(1, end) infinite',
-            '@media (prefers-reduced-motion: reduce)': {
-              animation: 'none',
-            },
-          }}
-          >
-      {' '}▌
-    </Text>
-  );
-}
-
-function renderInlineMarkdown(text: string, showCursor = false): ReactNode[] {
+function renderInlineMarkdown(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
   const pattern = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\))/g;
   let lastIndex = 0;
@@ -81,7 +67,7 @@ function renderInlineMarkdown(text: string, showCursor = false): ReactNode[] {
         <Text as={'code'}
               key={`${matchIndex}-code`}
               px={'1'}
-              bg={'whiteAlpha.200'}
+              bg={'gray.100'}
               borderRadius={'sm'}
               fontSize={'0.9em'}
               >
@@ -93,7 +79,7 @@ function renderInlineMarkdown(text: string, showCursor = false): ReactNode[] {
         <Link key={`${matchIndex}-link`}
               href={match[5]}
               isExternal
-              color={'green.200'}
+              color={'teal.700'}
               textDecoration={'underline'}
               >
           {match[4]}
@@ -107,9 +93,6 @@ function renderInlineMarkdown(text: string, showCursor = false): ReactNode[] {
   if (lastIndex < text.length) {
     nodes.push(text.slice(lastIndex));
   }
-  if (showCursor) {
-    nodes.push(renderTerminalCursor());
-  }
 
   return nodes;
 }
@@ -121,21 +104,18 @@ function renderMarkdownList(items: MarkdownListItem[], ordered: boolean, key: st
     <List key={key} spacing={'1'} pl={'4'} m={'0'} fontSize={'sm'}>
       {items.map((item, index) => (
         <ListItem key={index}>
-          {renderInlineMarkdown(item.text, item.showCursor)}
+          {renderInlineMarkdown(item.text)}
         </ListItem>
       ))}
     </List>
   );
 }
 
-function renderSummaryText(summaryText: string, showCursor = false) {
+function renderSummaryText(summaryText: string) {
   const blocks: ReactNode[] = [];
   const pendingListItems: MarkdownListItem[] = [];
   let pendingListOrdered = false;
   const lines = summaryText.split(/\r?\n/);
-  const lastContentLineIndex = lines.reduce<number | null>((lastIndex, rawLine, index) => (
-    rawLine.trim() ? index : lastIndex
-  ), null);
 
   const flushList = () => {
     if (pendingListItems.length === 0) {
@@ -161,10 +141,7 @@ function renderSummaryText(summaryText: string, showCursor = false) {
         flushList();
       }
       pendingListOrdered = isOrdered;
-      pendingListItems.push({
-        text: (unorderedMatch ?? orderedMatch)![1],
-        showCursor: showCursor && index === lastContentLineIndex,
-      });
+      pendingListItems.push({ text: (unorderedMatch ?? orderedMatch)![1] });
       return;
     }
 
@@ -177,9 +154,9 @@ function renderSummaryText(summaryText: string, showCursor = false) {
                  as={'h3'}
                  size={'xs'}
                  mt={blocks.length === 0 ? '0' : '2'}
-                 color={'green.200'}
+                 color={'gray.800'}
                  >
-          {renderInlineMarkdown(headingMatch[2], showCursor && index === lastContentLineIndex)}
+          {renderInlineMarkdown(headingMatch[2])}
         </Heading>,
       );
       return;
@@ -190,12 +167,12 @@ function renderSummaryText(summaryText: string, showCursor = false) {
       blocks.push(
         <Box key={`quote-${index}`}
              borderLeft={'3px solid'}
-             borderColor={'green.500'}
+             borderColor={'gray.300'}
              pl={'2'}
-             color={'gray.300'}
+             color={'gray.600'}
              >
           <Text fontSize={'sm'}>
-            {renderInlineMarkdown(quoteMatch[1], showCursor && index === lastContentLineIndex)}
+            {renderInlineMarkdown(quoteMatch[1])}
           </Text>
         </Box>,
       );
@@ -204,7 +181,7 @@ function renderSummaryText(summaryText: string, showCursor = false) {
 
     blocks.push(
       <Text key={`paragraph-${index}`} fontSize={'sm'} whiteSpace={'pre-wrap'}>
-        {renderInlineMarkdown(line, showCursor && index === lastContentLineIndex)}
+        {renderInlineMarkdown(line)}
       </Text>,
     );
   });
@@ -214,57 +191,20 @@ function renderSummaryText(summaryText: string, showCursor = false) {
   return <Stack spacing={'2'}>{blocks}</Stack>;
 }
 
-function renderTerminalStatusText(label: string, color = 'gray.300', showCursor = true) {
+function SummaryLoading({ downloadProgress }: { downloadProgress: number | null }) {
+  if (downloadProgress != null) {
+    return (
+      <Stack spacing={'2'}>
+        <Text fontSize={'sm'} color={'gray.600'}>AIモデルをダウンロードしています… {downloadProgress}%</Text>
+        <Progress value={downloadProgress} size={'xs'} colorScheme={'teal'} borderRadius={'full'} aria-hidden />
+      </Stack>
+    );
+  }
   return (
-    <Text fontSize={'sm'} fontFamily={'mono'} color={color} whiteSpace={'pre-wrap'}>
-      {label}
-      {showCursor && renderTerminalCursor()}
-    </Text>
-  );
-}
-
-function renderSummaryTerminalPanel(content: ReactNode, eventUrl: string) {
-  return (
-    <Box bg={'#101820'}
-         border={'1px solid'}
-         borderColor={'whiteAlpha.200'}
-         borderRadius={'md'}
-         boxShadow={'inset 0 1px 0 rgba(255,255,255,0.06)'}
-         overflow={'hidden'}
-         w={'100%'}
-         aria-live={'polite'}
-         >
-      <HStack bg={'whiteAlpha.100'}
-              borderBottom={'1px solid'}
-              borderColor={'whiteAlpha.100'}
-              px={'3'}
-              py={'2'}
-              spacing={'0'}
-              >
-        <Text color={'gray.400'}
-              fontSize={'xs'}
-              fontFamily={'mono'}
-              >
-          [ Built-in AI ]
-        </Text>
-      </HStack>
-      <Box px={'3'}
-           py={'3'}
-           color={'gray.100'}
-           fontFamily={'mono'}
-           fontSize={'sm'}
-           lineHeight={'1.7'}
-           >
-        <Text color={'green.300'}
-              mb={'2'}
-              whiteSpace={'pre-wrap'}
-              wordBreak={'break-all'}
-              >
-          {`$ summarize ${eventUrl}`}
-        </Text>
-        {content}
-      </Box>
-    </Box>
+    <Stack spacing={'2'}>
+      <Text fontSize={'sm'} color={'gray.500'}>要約しています…</Text>
+      <SkeletonText noOfLines={3} spacing={'2'} skeletonHeight={'2'} />
+    </Stack>
   );
 }
 
@@ -272,39 +212,15 @@ export function EventDescriptionSummary({
   eventUid,
   eventTitle,
   eventUrl,
-  enabled,
   descriptionYear,
+  isOpen,
+  onClose,
 }: EventDescriptionSummaryProps) {
-  const [isDesktopScreenSize] = useMediaQuery("(min-width: 768px)");
-  const [canUseSummarizer, setCanUseSummarizer] = useState(false);
-  const [isSummaryExpanded, setIsSummaryExpanded] = useState(false);
   const [summaryStatus, setSummaryStatus] = useState<SummaryStatus>('idle');
   const [summaryText, setSummaryText] = useState('');
   const [summaryError, setSummaryError] = useState('');
   const [summaryDownloadProgress, setSummaryDownloadProgress] = useState<number | null>(null);
   const isSummaryMountedRef = useRef(true);
-
-  const stopCardNavigation = (e: SyntheticEvent) => {
-    e.stopPropagation();
-  };
-
-  useEffect(() => {
-    if (!enabled || !isDesktopScreenSize) {
-      setCanUseSummarizer(false);
-      return;
-    }
-
-    let isMounted = true;
-    isEventDescriptionSummarizerAvailable().then((isAvailable) => {
-      if (isMounted) {
-        setCanUseSummarizer(isAvailable);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [enabled, isDesktopScreenSize]);
 
   useEffect(() => {
     isSummaryMountedRef.current = true;
@@ -313,20 +229,7 @@ export function EventDescriptionSummary({
     };
   }, []);
 
-  const handleSummaryButtonClick = async (e: MouseEvent) => {
-    stopCardNavigation(e);
-    if (summaryStatus === 'loading') {
-      return;
-    }
-    if (isSummaryExpanded) {
-      setIsSummaryExpanded(false);
-      return;
-    }
-    setIsSummaryExpanded(true);
-    if (summaryStatus === 'done' && summaryText) {
-      return;
-    }
-
+  const startSummary = async () => {
     setSummaryStatus('loading');
     setSummaryText('');
     setSummaryError('');
@@ -336,6 +239,9 @@ export function EventDescriptionSummary({
       const description = (descriptionYear == null
         ? await fetchEventDescription(eventUid)
         : await fetchEventDescription(eventUid, { year: descriptionYear })).trim();
+      if (!isSummaryMountedRef.current) {
+        return;
+      }
       if (!description) {
         setSummaryError('要約できる説明文がありません');
         setSummaryStatus('error');
@@ -372,40 +278,107 @@ export function EventDescriptionSummary({
     }
   };
 
-  if (!enabled || !isDesktopScreenSize || !canUseSummarizer) {
+  // 開かれたときに一度だけ始める。生成済み・生成中の要約は、閉じて開き
+  // 直してもそのまま見せる。失敗したときは開き直すとやり直す。
+  useEffect(() => {
+    if (!isOpen || (summaryStatus !== 'idle' && summaryStatus !== 'error')) {
+      return;
+    }
+
+    let isCancelled = false;
+    getEventDescriptionSummarizerStatus().then((status) => {
+      if (isCancelled || !isSummaryMountedRef.current) {
+        return;
+      }
+      if (status === 'needs-download') {
+        setSummaryStatus('confirm-download');
+        return;
+      }
+      void startSummary();
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+    // startSummary は描画ごとに作り直されるため依存に含めない。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+
+  const handleClose = () => {
+    if (summaryStatus === 'confirm-download') {
+      setSummaryStatus('idle');
+    }
+    onClose();
+  };
+
+  // カード全体がリンクになっているため、パネル内の操作でカードの遷移が
+  // 起きないよう止める。
+  const stopCardNavigation = (e: SyntheticEvent) => {
+    e.stopPropagation();
+  };
+
+  if (!isOpen) {
     return null;
   }
 
+  let content: ReactNode;
+  if (summaryStatus === 'confirm-download') {
+    content = (
+      <Stack spacing={'3'}>
+        <Text fontSize={'sm'} color={'gray.700'}>
+          {'要約には、ブラウザに内蔵されたAIモデルのダウンロードが必要です。初回だけ数GB程度の通信が発生します。'}
+        </Text>
+        <HStack spacing={'2'}>
+          <Button size={'sm'} colorScheme={'teal'} onClick={() => void startSummary()}>
+            ダウンロードして要約する
+          </Button>
+          <Button size={'sm'} variant={'ghost'} onClick={handleClose}>
+            やめる
+          </Button>
+        </HStack>
+      </Stack>
+    );
+  } else if (summaryText) {
+    content = renderSummaryText(summaryText);
+  } else if (summaryStatus === 'error') {
+    content = <Text fontSize={'sm'} color={'red.600'}>{summaryError}</Text>;
+  } else {
+    content = <SummaryLoading downloadProgress={summaryDownloadProgress} />;
+  }
+
   return (
-    <Stack mt={'2'} pr={{md: '140px'}} spacing={'2'} alignItems={'flex-start'}>
-      <Button size={'sm'}
-              variant={'ghost'}
-              color={'gray.600'}
-              fontWeight={'normal'}
-              leftIcon={isSummaryExpanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
-              px={'1'}
-              h={'auto'}
-              minH={'1.5rem'}
-              _hover={{ bg: 'blackAlpha.50', color: 'gray.700' }}
-              _active={{ bg: 'blackAlpha.100' }}
-              onClick={handleSummaryButtonClick}
-              onTouchStart={stopCardNavigation}
-              onTouchMove={stopCardNavigation}
-              onTouchEnd={stopCardNavigation}
-              >
-        どんなイベント？（AI要約）
-      </Button>
-      {isSummaryExpanded && (
-        renderSummaryTerminalPanel(summaryText ? (
-            renderSummaryText(summaryText, summaryStatus === 'loading')
-          ) : summaryStatus === 'error' ? (
-            renderTerminalStatusText(`error: ${summaryError}`, 'red.200', false)
-          ) : (
-            renderTerminalStatusText(summaryDownloadProgress == null
-              ? '確認中...'
-              : `AIモデルをダウンロード中... ${summaryDownloadProgress}%`)
-          ), eventUrl)
+    <Box as={'section'}
+         aria-label={'AIによる要約'}
+         mt={'3'}
+         p={'3'}
+         bg={'gray.50'}
+         border={'1px solid'}
+         borderColor={'gray.200'}
+         borderRadius={'lg'}
+         color={'gray.700'}
+         lineHeight={'1.7'}
+         onClick={stopCardNavigation}
+         onTouchStart={stopCardNavigation}
+         onTouchMove={stopCardNavigation}
+         onTouchEnd={stopCardNavigation}
+         >
+      <HStack justifyContent={'space-between'} mb={'2'}>
+        <HStack spacing={'1.5'} color={'gray.600'}>
+          <Box as={SummaryIcon} aria-hidden />
+          <Text fontSize={'xs'} fontWeight={'bold'}>AI要約</Text>
+        </HStack>
+        <CloseButton size={'sm'} aria-label={'要約を閉じる'} onClick={handleClose} />
+      </HStack>
+      <Box aria-live={'polite'} aria-busy={summaryStatus === 'loading'}>
+        {content}
+      </Box>
+      {summaryStatus !== 'confirm-download' && (
+        <Text mt={'3'} fontSize={'xs'} color={'gray.500'}>
+          {'ブラウザ内蔵のAIによる要約で、誤りを含むことがあります。日時・会場・参加費などは'}
+          <Link href={eventUrl} isExternal color={'teal.700'} textDecoration={'underline'}>元のページ</Link>
+          でご確認ください。
+        </Text>
       )}
-    </Stack>
+    </Box>
   );
 }

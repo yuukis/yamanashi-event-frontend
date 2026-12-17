@@ -74,6 +74,23 @@ async function getSummarizerAvailability(): Promise<SummarizerAvailability> {
   return availabilityRequest;
 }
 
+export type EventDescriptionSummarizerStatus = 'unavailable' | 'needs-download' | 'ready';
+
+// 要約を始める前に、AIモデルのダウンロードが必要かどうかを確かめる。
+// ダウンロード中('downloading')のものも、始めるには待つ必要があるので
+// 'needs-download' として扱う。
+export async function getEventDescriptionSummarizerStatus(): Promise<EventDescriptionSummarizerStatus> {
+  try {
+    const availability = await getSummarizerAvailability();
+    if (availability === 'unavailable') {
+      return 'unavailable';
+    }
+    return availability === 'available' ? 'ready' : 'needs-download';
+  } catch {
+    return 'unavailable';
+  }
+}
+
 export async function isEventDescriptionSummarizerAvailable(): Promise<boolean> {
   try {
     return await getSummarizerAvailability() !== 'unavailable';
@@ -135,6 +152,10 @@ export async function streamEventDescriptionSummary(
       },
     }),
   });
+  if (availability !== 'available') {
+    // モデルの用意が済んだので、次回からはダウンロードの確認を出さない。
+    availabilityRequest = null;
+  }
   try {
     const stream = summarizer.summarizeStreaming(description, {
       context: `要約対象は技術イベントの説明文です。イベント名は「${title}」ですが、要約文には原則として含めないでください。`,

@@ -15,6 +15,7 @@ import {
   MenuDivider,
   MenuItem,
   MenuList,
+  Portal,
   Popover,
   PopoverAnchor,
   PopoverArrow,
@@ -35,7 +36,8 @@ import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
 import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { buildEventShareUrl, buildXShareUrl, toEventShareContext } from '../utils/share';
-import { EventDescriptionSummary } from './EventDescriptionSummary';
+import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
+import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import { EventActionsDrawer } from './EventActionsDrawer';
 import { ShareButton, XShareButton } from './ShareButtons';
 import { copyEventLink } from '../utils/copyEventLink';
@@ -139,7 +141,8 @@ function getPlace(d: EventCardData) {
   return { isOnline, placeText };
 }
 
-function CardActions({ d, isOnline, ...rest }: { d: EventCardData; isOnline: boolean } & StackProps) {
+// onSummarize は要約が使える環境のときだけ渡され、メニューに項目が出る。
+function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; isOnline: boolean; onSummarize?: () => void } & StackProps) {
   const toast = useToast();
   return (
     <HStack spacing={'0'} position={'relative'} zIndex={1} flexShrink={0} {...rest}>
@@ -183,10 +186,17 @@ function CardActions({ d, isOnline, ...rest }: { d: EventCardData; isOnline: boo
                       variant={'ghost'}
                       color={'gray.600'}
                       />
+          {/* 後ろに並ぶカードのボタン類(zIndex 1)に隠れないよう、body 直下に出す。 */}
+          <Portal>
           <MenuList fontSize={'sm'} zIndex={'popover'}>
             <MenuItem icon={<FiExternalLink />} onClick={() => window.open(d.event_url)}>
               情報提供元のページを開く
             </MenuItem>
+            {onSummarize && (
+              <MenuItem icon={<SummaryIcon />} onClick={onSummarize}>
+                どんなイベント？（AIで要約）
+              </MenuItem>
+            )}
             {d.has_group_page && (
               <MenuItem icon={<People />} onClick={() => window.open(buildGroupPagePath(d.group_key!), '_self')}>
                 コミュニティページを見る
@@ -213,6 +223,7 @@ function CardActions({ d, isOnline, ...rest }: { d: EventCardData; isOnline: boo
               リンクをコピー
             </MenuItem>
           </MenuList>
+          </Portal>
         </Menu>
       ) : (
         <IconButton aria-label={'イベントのメニュー'}
@@ -254,6 +265,8 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
   const d = useEventBodyData(data);
   const [isImageFailed, setIsImageFailed] = useState(false);
   const [isKeywordsExpanded, setIsKeywordsExpanded] = useState(false);
+  const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
 
   const imageUrl = !isImageFailed ? d.event.image_url : null;
   const hasImage = Boolean(imageUrl);
@@ -367,14 +380,17 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
               <Text noOfLines={1}>{placeText}</Text>
             </HStack>
           )}
-          <Box position={'relative'} zIndex={1}>
-            <EventDescriptionSummary eventUid={d.event.uid}
-                                     eventTitle={d.title}
-                                     eventUrl={d.event_url}
-                                     enabled={d.enableSummarizer}
-                                     descriptionYear={d.summaryDescriptionYear}
-                                     />
-          </Box>
+          {canSummarize && (
+            <Box position={'relative'} zIndex={1}>
+              <EventDescriptionSummary eventUid={d.event.uid}
+                                       eventTitle={d.title}
+                                       eventUrl={d.event_url}
+                                       descriptionYear={d.summaryDescriptionYear}
+                                       isOpen={isSummaryOpen}
+                                       onClose={() => setIsSummaryOpen(false)}
+                                       />
+            </Box>
+          )}
         </Box>
 
         {hasImage ? (
@@ -482,7 +498,11 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
               )}
             </HStack>
           )}
-          <CardActions d={d} isOnline={isOnline} ml={'auto'} />
+          <CardActions d={d}
+                       isOnline={isOnline}
+                       onSummarize={canSummarize ? () => setIsSummaryOpen(true) : undefined}
+                       ml={'auto'}
+                       />
         </HStack>
       </LinkBox>
 
