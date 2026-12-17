@@ -26,8 +26,8 @@ Event data is sourced from [connpass](https://connpass.com) and community-provid
 
 ### Prerequisites
 
-- Node.js 21.4.0
-- Yarn 1.22.21
+- Node.js 22.x (22.13.0 or later), 24.x, or 26 or later
+- npm (use the committed `package-lock.json` for reproducible installs)
 
 ### Installation
 
@@ -37,11 +37,11 @@ Event data is sourced from [connpass](https://connpass.com) and community-provid
     ```
 2. Install packages
     ```sh
-    $ yarn install
+    $ npm ci
     ```
 3. Run the app
     ```sh
-    $ yarn dev
+    $ npm run dev
     ```
 4. Open http://localhost:5173
 
@@ -50,8 +50,8 @@ Event data is sourced from [connpass](https://connpass.com) and community-provid
 This project uses [Vitest](https://vitest.dev) and [React Testing Library](https://testing-library.com/react).
 
 ```sh
-$ yarn test        # watch mode
-$ yarn test:run     # run once (CI)
+$ npm test          # watch mode
+$ npm run test:run  # run once (CI)
 ```
 
 ## License
