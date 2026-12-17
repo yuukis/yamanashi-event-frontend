@@ -13,7 +13,7 @@ import {
   DrawerBody,
   useDisclosure,
 } from '@chakra-ui/react';
-import type { BoxProps } from '@chakra-ui/react';
+import type { BoxProps, SimpleGridProps } from '@chakra-ui/react';
 import { WidgetPickerCard } from './WidgetPickerCard';
 import { WidgetPreviewCard } from './WidgetPreviewCard';
 
@@ -31,6 +31,7 @@ export type WidgetDefinition = {
 
 type WidgetPartsSectionProps = BoxProps & {
   widgets: WidgetDefinition[];
+  columns?: SimpleGridProps['columns'];
   heading?: string;
   description?: string;
 };
@@ -39,6 +40,7 @@ export function WidgetPartsSection({
   widgets,
   heading = 'ブログパーツ',
   description = 'イベント情報をブログやサイトに埋め込めます。ウィジェットを選ぶと、プレビューと埋め込み用スニペットを確認できます。',
+  columns = {base: 1, sm: 2, md: 3},
   ...boxProps
 }: WidgetPartsSectionProps) {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -53,7 +55,7 @@ export function WidgetPartsSection({
       <Text className={'widget-parts-description'} fontSize={'sm'} color={'gray.600'} mb={'4'} lineHeight={'1.8'}>
         { description }
       </Text>
-      <SimpleGrid className={'widget-parts-grid'} columns={{base: 1, sm: 2, md: 3}} spacing={'4'}>
+      <SimpleGrid className={'widget-parts-grid'} columns={columns} spacing={'4'}>
         {widgets.map((widget) => (
           <WidgetPickerCard key={widget.key}
                             title={widget.title}

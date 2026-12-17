@@ -534,7 +534,7 @@ function Group() {
               <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
                 <GroupLogoBox imageUrl={group.image_url} title={group.title} />
                 <Box minW={'0'} flex={'1'}>
-                  <Heading as={'h1'} size={{base: 'md', md: 'lg'}} color={'gray.800'} lineHeight={'short'}>
+                  <Heading as={'h1'} size={'lg'} color={'gray.800'} lineHeight={'short'}>
                     {group.title}
                   </Heading>
                   {group.sub_title && (
@@ -679,7 +679,7 @@ function Group() {
               <Box as={'main'} gridArea={'main'} minW={0}>
                 <Box as={'section'} aria-labelledby={UPCOMING_TITLE_ID}>
                   <SectionToolbar ref={upcomingHeadingRef} isStuck={isUpcomingHeadingStuck}>
-                    <SectionHeading id={UPCOMING_TITLE_ID} count={upcomingEvents.length}>
+                    <SectionHeading id={UPCOMING_TITLE_ID} size={'md'} count={upcomingEvents.length}>
                       今後の開催予定
                     </SectionHeading>
                     <Spacer />
@@ -708,7 +708,7 @@ function Group() {
 
                 <Box as={'section'} aria-labelledby={PAST_TITLE_ID} mt={'8'}>
                   <SectionToolbar ref={pastHeadingRef} isStuck={isPastHeadingStuck}>
-                    <SectionHeading id={PAST_TITLE_ID} size={'md'} color={'gray.700'}>
+                    <SectionHeading id={PAST_TITLE_ID} size={'md'}>
                       過去のイベント
                     </SectionHeading>
                   </SectionToolbar>
@@ -761,7 +761,7 @@ function Group() {
                              mt={'8'}
                              scrollMarginTop={ANCHOR_SCROLL_MARGIN_TOP}
                              >
-                  <WidgetPartsSection widgets={groupWidgetDefinitions} />
+                  <WidgetPartsSection widgets={groupWidgetDefinitions} columns={{base: 1, sm: 2}} />
                 </SurfaceCard>
               </Box>
             </Grid>

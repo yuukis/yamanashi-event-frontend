@@ -234,7 +234,7 @@ function List({ startYear} : {startYear: number}) {
                               ref={yearHeadingRef}
                               isStuck={isYearHeadingStuck}
                               >
-                <SectionHeading id={YEAR_EVENTS_TITLE_ID} count={isLoaded ? events.length : null}>
+                <SectionHeading id={YEAR_EVENTS_TITLE_ID} size={'md'} count={isLoaded ? events.length : null}>
                   イベント一覧
                 </SectionHeading>
                 <Spacer />

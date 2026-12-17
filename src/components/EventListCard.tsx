@@ -295,7 +295,6 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
                  onTouchMove: d.handleTouchMove,
                  onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
-                 WebkitUserSelect: 'none',
                  _active: { bg: 'gray.50' },
                })}
                >
@@ -420,45 +419,47 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
 
         <HStack gridArea={'foot'} mt={'3'} spacing={'2'} align={'center'} minW={0}>
           {d.keywords.length > 0 && (
-            <HStack spacing={'1.5'}
-                    flexWrap={isKeywordsExpanded ? 'wrap' : { base: 'nowrap', md: 'wrap' }}
-                    overflow={isKeywordsExpanded ? undefined : { base: 'hidden', md: 'visible' }}
-                    sx={isKeywordsExpanded ? undefined : {
-                      '@media screen and (max-width: 47.99em)': {
-                        maskImage: 'linear-gradient(to right, black calc(100% - 1.5rem), transparent)',
-                      },
-                    }}
-                    rowGap={'1.5'}
-                    position={'relative'}
-                    zIndex={1}
-                    minW={0}
-                    >
-              {visibleKeywords.map((keyword) => {
-                const isSelected = d.selectedKeyword === keyword;
-                const isClickable = d.isDesktopScreenSize && Boolean(d.onKeywordClick);
-                return (
-                  <Tag key={keyword}
-                       size={'sm'}
-                       flexShrink={0}
-                       borderRadius={'full'}
-                       fontWeight={'normal'}
-                       variant={'outline'}
-                       color={isSelected ? 'white' : 'gray.700'}
-                       bg={isSelected ? 'gray.700' : 'white'}
-                       boxShadow={'none'}
-                       border={'1px solid'}
-                       borderColor={isSelected ? 'gray.700' : 'gray.200'}
-                       {...(isClickable && {
-                         as: 'button' as const,
-                         cursor: 'pointer',
-                         _hover: { borderColor: 'gray.500' },
-                         onClick: () => d.onKeywordClick?.(keyword),
-                       })}
-                       >
-                    {keyword}
-                  </Tag>
-                );
-              })}
+            // スマホではタグを1行に収め、はみ出しをフェードで隠す。「+N」は
+            // その外側に置き、フェードに巻き込まれず常に押せるようにする。
+            <HStack spacing={'1.5'} minW={0} position={'relative'} zIndex={1}>
+              <HStack spacing={'1.5'}
+                      flexWrap={isKeywordsExpanded ? 'wrap' : { base: 'nowrap', md: 'wrap' }}
+                      overflow={isKeywordsExpanded ? undefined : { base: 'hidden', md: 'visible' }}
+                      sx={isKeywordsExpanded ? undefined : {
+                        '@media screen and (max-width: 47.99em)': {
+                          maskImage: 'linear-gradient(to right, black calc(100% - 1.5rem), transparent)',
+                        },
+                      }}
+                      rowGap={'1.5'}
+                      minW={0}
+                      >
+                {visibleKeywords.map((keyword) => {
+                  const isSelected = d.selectedKeyword === keyword;
+                  const isClickable = d.isDesktopScreenSize && Boolean(d.onKeywordClick);
+                  return (
+                    <Tag key={keyword}
+                         size={'sm'}
+                         flexShrink={0}
+                         borderRadius={'full'}
+                         fontWeight={'normal'}
+                         variant={'outline'}
+                         color={isSelected ? 'white' : 'gray.700'}
+                         bg={isSelected ? 'gray.700' : 'white'}
+                         boxShadow={'none'}
+                         border={'1px solid'}
+                         borderColor={isSelected ? 'gray.700' : 'gray.200'}
+                         {...(isClickable && {
+                           as: 'button' as const,
+                           cursor: 'pointer',
+                           _hover: { borderColor: 'gray.500' },
+                           onClick: () => d.onKeywordClick?.(keyword),
+                         })}
+                         >
+                      {keyword}
+                    </Tag>
+                  );
+                })}
+              </HStack>
               {hiddenKeywordCount > 0 && (
                 <Tag as={'button'}
                      size={'sm'}
@@ -544,7 +545,6 @@ export function EventListRow(data: EventBodyProps) {
                  onTouchMove: d.handleTouchMove,
                  onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
-                 WebkitUserSelect: 'none',
                  _active: { bg: 'gray.50' },
                })}
                >
@@ -559,7 +559,7 @@ export function EventListRow(data: EventBodyProps) {
 
         <Stack gridArea={'date'} spacing={'0.5'} color={'gray.800'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {d.now_year !== d.start_year && (
-            <Text fontSize={'2xs'} color={'gray.600'} lineHeight={'1'}>{d.start_year}年</Text>
+            <Text fontSize={'xs'} color={'gray.600'} lineHeight={'1'}>{d.start_year}年</Text>
           )}
           <Text fontSize={{ base: 'lg', md: 'xl' }} fontWeight={'bold'} lineHeight={'1.1'} letterSpacing={'tight'}>
             {d.start_month}
