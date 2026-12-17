@@ -73,19 +73,24 @@ function getDayLabel(d: EventCardData): DayLabel | null {
   return null;
 }
 
+// 360px 未満ではタイトルの列が細くなりすぎるため、タイトルを写真の下に置く。
+const NARROW_SCREEN_MEDIA = '@media screen and (max-width: 359px)';
+
 function getLayout(variant: EventListCardVariant, hasImage: boolean) {
   if (variant === 'grid') {
     return hasImage
       ? { areas: `"thumb" "date" "body" "foot"`, columns: 'minmax(0, 1fr)', rows: 'auto auto 1fr auto' }
       : { areas: `"date logo" "body body" "foot foot"`, columns: 'minmax(0, 1fr) 2.5rem', rows: 'auto 1fr auto' };
   }
+  // スマホではタイトルを写真の左(日付の下)まで上げ、写真の横に空きが
+  // 出ないようにする。PC は本文(body)を1つの領域として扱う。
   return hasImage
     ? {
-        areas: { base: `"date thumb" "body body" "foot foot"`, md: `"date body thumb" "date foot thumb"` },
-        columns: { base: 'minmax(0, 1fr) 7rem', md: '5.5rem minmax(0, 1fr) 12.5rem' },
+        areas: { base: `"date thumb" "title thumb" "meta meta" "foot foot"`, md: `"date body thumb" "date foot thumb"` },
+        columns: { base: 'minmax(0, 1fr) 6rem', md: '5.5rem minmax(0, 1fr) 12.5rem' },
       }
     : {
-        areas: { base: `"date logo" "body body" "foot foot"`, md: `"date body logo" "date foot logo"` },
+        areas: { base: `"date logo" "title title" "meta meta" "foot foot"`, md: `"date body logo" "date foot logo"` },
         columns: { base: 'minmax(0, 1fr) 2.75rem', md: '5.5rem minmax(0, 1fr) 3rem' },
       };
 }
@@ -292,6 +297,13 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
                gridTemplateAreas={layout.areas}
                gridTemplateColumns={layout.columns}
                gridTemplateRows={'rows' in layout ? layout.rows : undefined}
+               sx={isGrid ? undefined : {
+                 [NARROW_SCREEN_MEDIA]: {
+                   gridTemplateAreas: hasImage
+                     ? `"date thumb" "title title" "meta meta" "foot foot"`
+                     : `"date logo" "title title" "meta meta" "foot foot"`,
+                 },
+               }}
                columnGap={{ base: '3', md: '4' }}
                bg={'white'}
                border={'1px solid'}
@@ -322,10 +334,10 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
 
         <Stack gridArea={'date'}
                direction={dateRow}
-               spacing={isGrid ? '2' : { base: '2', md: '1' }}
+               spacing={isGrid ? '2' : { base: '1.5', md: '1' }}
                align={isGrid ? 'baseline' : { base: 'baseline', md: 'flex-start' }}
                wrap={'wrap'}
-               mb={isGrid ? '2' : { base: '2', md: '0' }}
+               mb={isGrid ? '2' : { base: '1.5', md: '0' }}
                color={'gray.800'}
                sx={{ fontVariantNumeric: 'tabular-nums' }}
                >
@@ -350,9 +362,20 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
           )}
         </Stack>
 
-        <Box gridArea={'body'} minW={0}>
-          <HStack align={'flex-start'} spacing={'2'}>
+        {/* スマホ標準表示ではこの箱を display: contents にし、タイトルと
+            その下の情報をそれぞれグリッドの title / meta 領域に置く。 */}
+        <Box gridArea={'body'} minW={0} display={isGrid ? 'block' : { base: 'contents', md: 'block' }}>
+          {/* スマホではバッジをタイトルの文末に続け、タイトルの幅を削らない。 */}
+          <HStack gridArea={'title'}
+                  minW={0}
+                  align={'flex-start'}
+                  spacing={'2'}
+                  display={isGrid ? 'flex' : { base: 'block', md: 'flex' }}
+                  lineHeight={'short'}
+                  sx={isGrid ? undefined : { '& > .chakra-badge': { ml: { base: '1.5', md: '0' }, verticalAlign: 'text-bottom' } }}
+                  >
             <Heading as={'h3'}
+                     display={isGrid ? 'block' : { base: 'inline', md: 'block' }}
                      fontSize={{ base: 'md', md: 'lg' }}
                      lineHeight={'short'}
                      color={'gray.800'}
@@ -371,6 +394,7 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
               <Badge flexShrink={0} mt={'1'} colorScheme={'secondary'} variant={'subtle'}>アーカイブ</Badge>
             )}
           </HStack>
+          <Box gridArea={'meta'} minW={0}>
           {d.sub_title && !isGrid && (
             <Text fontSize={'sm'} color={'gray.600'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
           )}
@@ -391,6 +415,7 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
                                        />
             </Box>
           )}
+          </Box>
         </Box>
 
         {hasImage ? (
