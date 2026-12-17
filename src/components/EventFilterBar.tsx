@@ -32,6 +32,9 @@ import { AREA_LABELS, type AreaKey } from '../utils/eventAreas';
 
 type FilterType = 'group' | 'keyword' | 'area';
 
+const FILTER_MENUS_DISPLAY = { base: 'none', md: 'flex', lg: 'none', xl: 'flex' };
+const FILTER_BUTTON_DISPLAY = { base: 'inline-flex', md: 'none', lg: 'inline-flex', xl: 'none' };
+
 type EventFilterBarProps = {
   selectedGroup: string | null;
   selectedKeyword: string | null;
@@ -192,7 +195,9 @@ export function EventFilterBar({
 
   return (
     <>
-      <HStack spacing={'2'} display={{ base: 'none', md: 'flex' }}>
+      {/* 3つのメニューを並べるのは、本文の列に余裕がある幅だけ。lg 以上は
+          右にサイドバーが出て列が狭くなるため、xl までは1つのボタンにまとめる。 */}
+      <HStack spacing={'2'} display={FILTER_MENUS_DISPLAY}>
         <FilterMenu label={'コミュニティ'} icon={<FiUsers />} selectedLabel={selectedGroupLabel}>
           <>{clearItem('group')}</>
           <>
@@ -249,7 +254,7 @@ export function EventFilterBar({
         </FilterMenu>
       </HStack>
 
-      <Button display={{ base: 'inline-flex', md: 'none' }}
+      <Button display={FILTER_BUTTON_DISPLAY}
               size={'sm'}
               borderRadius={'full'}
               variant={activeType ? 'solid' : 'outline'}
@@ -258,9 +263,18 @@ export function EventFilterBar({
               borderColor={'gray.300'}
               fontWeight={'normal'}
               leftIcon={<FiFilter />}
+              flexShrink={0}
+              aria-label={'絞り込み'}
+              // 360px 未満は見出しバーに収まらないため、アイコンだけにする。
+              sx={{
+                '@media screen and (max-width: 359px)': {
+                  '& .chakra-button__icon': { marginEnd: 0 },
+                  '& .filter-button-label': { display: 'none' },
+                },
+              }}
               onClick={onOpen}
               >
-        絞り込み
+        <span className={'filter-button-label'}>絞り込み</span>
       </Button>
       <Drawer placement={'bottom'} isOpen={isOpen} onClose={onClose}>
         <DrawerOverlay />

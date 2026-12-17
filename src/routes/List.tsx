@@ -10,7 +10,7 @@ import { ViewModeToggle } from '../components/ViewModeToggle';
 import { EventScrollGutter } from '../components/EventScrollGutter';
 import { StructuredData } from '../components/StructuredData';
 import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
-import { MonthIndexPanel } from '../components/MonthIndexPanel';
+import { MonthIndexButton, MonthIndexPanel } from '../components/MonthIndexPanel';
 import { YearArchiveNav, YearStepper } from '../components/YearArchiveNav';
 import '../style.css';
 import {
@@ -20,6 +20,7 @@ import {
   Stack,
   Text,
   Spacer,
+  visuallyHiddenStyle,
 } from '@chakra-ui/react';
 import { sortByStartedAtAsc } from '../utils/eventSort';
 import { enrichEventsWithGroups, isVisibleEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
@@ -203,6 +204,7 @@ function List({ startYear} : {startYear: number}) {
 
   const isLoaded = !data.isLoading && !data.errorMessage;
   const listItems = buildDateAnchoredItems(events);
+  const jumpToMonth = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
 
   return (
     <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
@@ -234,8 +236,14 @@ function List({ startYear} : {startYear: number}) {
                               ref={yearHeadingRef}
                               isStuck={isYearHeadingStuck}
                               >
+                {/* スクロール中も何年の一覧かが分かるよう、見出しに年を入れる。
+                    見出しバーは絞り込みと並んで幅に余裕がないため年だけを
+                    見せ、残りは読み上げ用に残す。 */}
                 <SectionHeading id={YEAR_EVENTS_TITLE_ID} size={'md'} count={isLoaded ? events.length : null}>
-                  イベント一覧
+                  {year}年
+                  <Text as={'span'} style={visuallyHiddenStyle}>
+                    のイベント一覧
+                  </Text>
                 </SectionHeading>
                 <Spacer />
                 <EventFilterBar selectedGroup={selectedGroup}
@@ -250,6 +258,13 @@ function List({ startYear} : {startYear: number}) {
                                 isLoading={data.isLoading}
                                 errorMessage={data.errorMessage}
                                 />
+                <MonthIndexButton year={year}
+                                  events={events}
+                                  isLoading={data.isLoading}
+                                  onMonthActivate={jumpToMonth}
+                                  display={{ base: 'inline-flex', lg: 'none' }}
+                                  flexShrink={0}
+                                  />
                 <Box flexShrink={0}>
                   <ViewModeToggle />
                 </Box>
@@ -303,7 +318,7 @@ function List({ startYear} : {startYear: number}) {
               <MonthIndexPanel year={year}
                                events={events}
                                isLoading={data.isLoading}
-                               onMonthActivate={(dateKey) => jumpToAnchorInPage(getEventDateAnchorId(dateKey))}
+                               onMonthActivate={jumpToMonth}
                                />
             </Box>
             <YearArchiveNav startYear={startYear} selectedYear={year} />
