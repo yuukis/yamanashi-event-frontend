@@ -7,7 +7,6 @@ import { ErrorEventBody } from '../components/EventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { ViewModeToggle } from '../components/ViewModeToggle';
-import { EventScrollGutter } from '../components/EventScrollGutter';
 import { StructuredData } from '../components/StructuredData';
 import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { MonthIndexButton, MonthIndexPanel } from '../components/MonthIndexPanel';
@@ -210,7 +209,6 @@ function List({ startYear} : {startYear: number}) {
     <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <EventScrollGutter />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
                       items={[
                         { label: 'イベントアーカイブ', href: '/events' },

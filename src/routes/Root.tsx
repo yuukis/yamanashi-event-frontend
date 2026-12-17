@@ -8,7 +8,6 @@ import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '
 import { GroupMoreEventsLink } from '../components/GroupMoreEventsLink';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { ViewModeToggle } from '../components/ViewModeToggle';
-import { EventScrollGutter } from '../components/EventScrollGutter';
 import { EventCalendarPanel } from '../components/EventCalendarPanel';
 import { StructuredData } from '../components/StructuredData';
 import { RecapBanner } from '../components/RecapBanner';
@@ -242,7 +241,6 @@ function Root() {
     <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <EventScrollGutter />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }}>
         <Wrap spacingX={'4'} spacingY={'1'} align={'baseline'}>
           <WrapItem>
@@ -323,7 +321,6 @@ function Root() {
               ) : (
                 <EventListView items={futureListItems}
                                viewMode={viewMode}
-                               section={'future'}
                                selectedKeyword={selectedKeyword}
                                onKeywordClick={handleKeywordClick}
                                enableSummarizer
@@ -351,7 +348,6 @@ function Root() {
               ) : (
                 <EventListView items={pastListItems}
                                viewMode={pastViewMode}
-                               section={'past'}
                                selectedKeyword={selectedKeyword}
                                onKeywordClick={handleKeywordClick}
                                enableSummarizer

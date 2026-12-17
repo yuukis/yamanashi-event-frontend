@@ -5,7 +5,6 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/EventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { ViewModeToggle } from '../components/ViewModeToggle';
-import { EventScrollGutter } from '../components/EventScrollGutter';
 import { ShareContextIconRow } from '../components/ShareButtons';
 import { WidgetPartsSection } from '../components/WidgetPartsSection';
 import type { WidgetDefinition } from '../components/WidgetPartsSection';
@@ -500,7 +499,6 @@ function Group() {
     <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
       <StructuredData id={'structured-data-group'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <EventScrollGutter />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
                       items={
                         group
@@ -699,7 +697,6 @@ function Group() {
                                      summaryDescriptionYear: new Date(event.started_at).getFullYear(),
                                    }))}
                                    viewMode={viewMode}
-                                   section={'upcoming'}
                                    enableSummarizer
                                    cardStyle={'card'}
                                    />
@@ -722,7 +719,6 @@ function Group() {
                                      summaryDescriptionYear: new Date(event.started_at).getFullYear(),
                                    }))}
                                    viewMode={pastViewMode}
-                                   section={'past'}
                                    enableSummarizer
                                    cardStyle={'card'}
                                    />

@@ -19,7 +19,6 @@ export type EventListItem = {
 type EventListViewProps = {
   items: EventListItem[];
   viewMode: ViewMode;
-  section?: string;
   selectedKeyword?: string | null;
   onKeywordClick?: (keyword: string) => void;
   enableSummarizer?: boolean;
@@ -32,7 +31,6 @@ export type EventCardStyle = 'classic' | 'card';
 export function EventListView({
   items,
   viewMode,
-  section,
   selectedKeyword,
   onKeywordClick,
   enableSummarizer,
@@ -52,7 +50,7 @@ export function EventListView({
            >
         <AnimatePresence initial={false}>
           {items.map(({ event, anchorId, summaryDescriptionYear: itemSummaryDescriptionYear }) => (
-            <AnimatedEventItem key={event.uid} date={event.started_at} section={section} variant={'card'}>
+            <AnimatedEventItem key={event.uid} variant={'card'}>
               <EventListRow event={event}
                             anchorId={anchorId}
                             selectedKeyword={selectedKeyword}
@@ -76,7 +74,7 @@ export function EventListView({
                   >
         <AnimatePresence initial={false}>
           {items.map(({ event, anchorId, summaryDescriptionYear: itemSummaryDescriptionYear }) => (
-            <AnimatedEventItem key={event.uid} date={event.started_at} section={section} variant={isGrid ? 'grid' : 'card'}>
+            <AnimatedEventItem key={event.uid} variant={isGrid ? 'grid' : 'card'}>
               <EventListCard event={event}
                              anchorId={anchorId}
                              variant={isGrid ? 'grid' : 'list'}
@@ -102,7 +100,7 @@ export function EventListView({
                   >
         <AnimatePresence initial={false}>
           {items.map(({ event, anchorId }) => (
-            <AnimatedEventItem key={event.uid} date={event.started_at} section={section} variant={'grid'}>
+            <AnimatedEventItem key={event.uid} variant={'grid'}>
               <EventCard event={event} anchorId={anchorId} />
             </AnimatedEventItem>
           ))}
@@ -121,7 +119,7 @@ export function EventListView({
            >
       <AnimatePresence initial={false}>
         {items.map(({ event, anchorId, summaryDescriptionYear: itemSummaryDescriptionYear }) => (
-          <AnimatedEventItem key={event.uid} date={event.started_at} section={section} variant={compact ? 'compact' : 'list'}>
+          <AnimatedEventItem key={event.uid} variant={compact ? 'compact' : 'list'}>
             <EventBodyComponent event={event}
                                 anchorId={anchorId}
                                 selectedKeyword={selectedKeyword}
