@@ -1,9 +1,10 @@
-import { Stack, SimpleGrid } from '@chakra-ui/react';
+import { Box, Stack, SimpleGrid } from '@chakra-ui/react';
 import { AnimatePresence } from 'framer-motion';
 import { AnimatedEventItem, EVENT_LIST_SPACING, EVENT_LIST_SPACING_COMPACT } from './AnimatedEventItem';
 import { EventBody, SkeletonEventBody } from './EventBody';
 import { EventBodyCompact, SkeletonEventBodyCompact } from './EventBodyCompact';
 import { EventCard, SkeletonEventCard } from './EventCard';
+import { EventListCard, EventListRow, SkeletonEventListCard, SkeletonEventListRows } from './EventListCard';
 import type { ViewMode } from '../utils/viewMode';
 import type { EventWithGroup } from '../types/events';
 
@@ -23,7 +24,10 @@ type EventListViewProps = {
   onKeywordClick?: (keyword: string) => void;
   enableSummarizer?: boolean;
   summaryDescriptionYear?: number;
+  cardStyle?: EventCardStyle;
 };
+
+export type EventCardStyle = 'classic' | 'card';
 
 export function EventListView({
   items,
@@ -33,7 +37,61 @@ export function EventListView({
   onKeywordClick,
   enableSummarizer,
   summaryDescriptionYear,
+  cardStyle = 'classic',
 }: EventListViewProps) {
+  if (cardStyle === 'card' && viewMode === 'compact') {
+    return (
+      <Box mx={{ base: '4', md: '0' }}
+           bg={'white'}
+           border={'1px solid'}
+           borderColor={'gray.200'}
+           borderRadius={'xl'}
+           boxShadow={'xs'}
+           overflow={'hidden'}
+           sx={{ '& > *:not(:last-child)': { borderBottom: '1px solid', borderColor: 'gray.100' } }}
+           >
+        <AnimatePresence initial={false}>
+          {items.map(({ event, anchorId, summaryDescriptionYear: itemSummaryDescriptionYear }) => (
+            <AnimatedEventItem key={event.uid} date={event.started_at} section={section} variant={'card'}>
+              <EventListRow event={event}
+                            anchorId={anchorId}
+                            selectedKeyword={selectedKeyword}
+                            onKeywordClick={onKeywordClick}
+                            enableSummarizer={enableSummarizer}
+                            summaryDescriptionYear={itemSummaryDescriptionYear ?? summaryDescriptionYear}
+                            />
+            </AnimatedEventItem>
+          ))}
+        </AnimatePresence>
+      </Box>
+    );
+  }
+
+  if (cardStyle === 'card') {
+    const isGrid = viewMode === 'grid';
+    return (
+      <SimpleGrid {...(isGrid ? { minChildWidth: '17rem' } : { columns: 1 })}
+                  spacing={'3'}
+                  px={{ base: '4', md: '0' }}
+                  >
+        <AnimatePresence initial={false}>
+          {items.map(({ event, anchorId, summaryDescriptionYear: itemSummaryDescriptionYear }) => (
+            <AnimatedEventItem key={event.uid} date={event.started_at} section={section} variant={isGrid ? 'grid' : 'card'}>
+              <EventListCard event={event}
+                             anchorId={anchorId}
+                             variant={isGrid ? 'grid' : 'list'}
+                             selectedKeyword={selectedKeyword}
+                             onKeywordClick={onKeywordClick}
+                             enableSummarizer={enableSummarizer}
+                             summaryDescriptionYear={itemSummaryDescriptionYear ?? summaryDescriptionYear}
+                             />
+            </AnimatedEventItem>
+          ))}
+        </AnimatePresence>
+      </SimpleGrid>
+    );
+  }
+
   if (viewMode === 'grid') {
     return (
       <SimpleGrid columns={{ base: 2, md: 3 }}
@@ -78,7 +136,23 @@ export function EventListView({
   );
 }
 
-export function SkeletonEventListView({ viewMode }: { viewMode: ViewMode }) {
+export function SkeletonEventListView({ viewMode, cardStyle = 'classic' }: { viewMode: ViewMode; cardStyle?: EventCardStyle }) {
+  if (cardStyle === 'card' && viewMode === 'compact') {
+    return (
+      <Box mx={{ base: '4', md: '0' }}>
+        <SkeletonEventListRows />
+      </Box>
+    );
+  }
+  if (cardStyle === 'card') {
+    return (
+      <Stack spacing={'3'} px={{ base: '4', md: '0' }}>
+        <SkeletonEventListCard />
+        <SkeletonEventListCard />
+      </Stack>
+    );
+  }
+
   if (viewMode === 'grid') {
     return (
       <SimpleGrid columns={{ base: 2, md: 3 }}

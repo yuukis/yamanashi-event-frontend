@@ -111,10 +111,16 @@ export function useIsHeadingStuck<T extends HTMLElement>() {
 
 export const STICKY_HEADING_STUCK_SHADOW = '0 6px 6px -6px rgba(0, 0, 0, 0.2)';
 
-function SiteHeaderContent() {
+const HEADER_NAV_LINKS = [
+  { href: '/groups', label: 'コミュニティ' },
+  { href: '/events', label: 'アーカイブ' },
+  { href: '/guide', label: 'はじめての方へ' },
+];
+
+function SiteHeaderContent({ maxW }: { maxW: string }) {
   return (
     <>
-      <Stack maxW={'980px'}
+      <Stack maxW={maxW}
              m={'auto'}
              px={'4'}
              py={{base: '1', md: '3'}}
@@ -146,10 +152,27 @@ function SiteHeaderContent() {
             </Stack>
           </Stack>
         </Link>
+        <HStack as={'nav'}
+                aria-label={'サイト内'}
+                spacing={'5'}
+                pl={'6'}
+                display={{base: 'none', lg: 'flex'}}
+                >
+          {HEADER_NAV_LINKS.map((link) => (
+            <Link key={link.href}
+                  href={link.href}
+                  fontSize={'sm'}
+                  color={'gray.600'}
+                  textDecoration={'none'}
+                  _hover={{color: 'gray.900', textDecoration: 'none'}}
+                  >
+              {link.label}
+            </Link>
+          ))}
+        </HStack>
         <Spacer />
         <ICalendarButton />
         <NotificationButton />
-        <GithubButton />
       </Stack>
       <Stack spacing={'2px'}>
         <Box h={'1px'} bg={'impact.500'} />
@@ -166,7 +189,7 @@ function SiteHeaderContent() {
 // アニメーションなしでその場で非表示にして入れ替えを悟らせない。translateY
 // で画面外へ逃がすと、ヘッダー内のふきだし(Popover)だけが自身の
 // visibility 指定で見え続けたまま一緒にずれてしまう。
-export function SiteHeader() {
+export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } = {}) {
   useSyncCodeFromUrl();
   const isFixedHeaderVisible = useSyncExternalStore(subscribeHeaderVisibility, getHeaderVisible);
   const isNearPageTop = useSyncExternalStore(subscribeHeaderVisibility, getNearPageTop);
@@ -203,7 +226,7 @@ export function SiteHeader() {
            zIndex={isNearPageTop ? 'banner' : undefined}
            aria-hidden={isFixedHeaderVisible ? true : undefined}
            >
-        <SiteHeaderContent />
+        <SiteHeaderContent maxW={contentMaxW} />
       </Box>
       <Box w={'100%'}
            bg={'white'}
@@ -216,7 +239,7 @@ export function SiteHeader() {
            visibility={isFixedHeaderVisible ? 'visible' : 'hidden'}
            transition={isNearPageTop ? 'none' : 'transform 180ms ease-out, visibility 180ms ease-out'}
            >
-        <SiteHeaderContent />
+        <SiteHeaderContent maxW={contentMaxW} />
       </Box>
     </>
   );
@@ -260,17 +283,7 @@ export function SiteFooter() {
                   >
             Follow
           </Button>
-          <Button as={'a'}
-                  href={'https://github.com/yuukis/yamanashi-event-frontend'}
-                  target={'_blank'}
-                  rel={'noopener'}
-                  size={'xs'}
-                  variant={'outline'}
-                  fontWeight={'normal'}
-                  leftIcon={<Github />}
-                  >
-            GitHub
-          </Button>
+          <GithubButton label={'GitHub'} />
         </HStack>
         <HStack as={'button'}
                 type={'button'}
@@ -300,10 +313,6 @@ export function ICalendarButton() {
   const [errorMessage, setErrorMessage] = useState('');
   const [monthOffset, setMonthOffset] = useState(0);
   const [isIcalExpanded, setIsIcalExpanded] = useState(false);
-  const [isUrlCopied, setIsUrlCopied] = useState(false);
-  const icalUrlInputRef = useRef<HTMLInputElement>(null);
-  const copyFeedbackTimeoutRef = useRef<number | null>(null);
-  const firstServiceLinkRef = useRef<HTMLAnchorElement>(null);
   const today = useTodayDate();
   const monthStart = useMemo(
     () => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1),
@@ -349,20 +358,6 @@ export function ICalendarButton() {
     };
   }, []);
 
-  useEffect(() => {
-    return () => {
-      if (copyFeedbackTimeoutRef.current !== null) {
-        window.clearTimeout(copyFeedbackTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
-    if (isIcalExpanded) {
-      firstServiceLinkRef.current?.focus();
-    }
-  }, [isIcalExpanded]);
-
   const openCalendar = () => {
     if (errorMessage) {
       loadEvents();
@@ -395,39 +390,7 @@ export function ICalendarButton() {
   const closePopover = () => {
     setMonthOffset(0);
     setIsIcalExpanded(false);
-    setIsUrlCopied(false);
-    if (copyFeedbackTimeoutRef.current !== null) {
-      window.clearTimeout(copyFeedbackTimeoutRef.current);
-      copyFeedbackTimeoutRef.current = null;
-    }
     onClose();
-  };
-
-  const handleCopyIcalUrl = () => {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(ICAL_URL)
-        .then(() => {
-          setIsUrlCopied(true);
-          if (copyFeedbackTimeoutRef.current !== null) {
-            window.clearTimeout(copyFeedbackTimeoutRef.current);
-          }
-          copyFeedbackTimeoutRef.current = window.setTimeout(() => {
-            setIsUrlCopied(false);
-            copyFeedbackTimeoutRef.current = null;
-          }, 1500);
-        })
-        .catch(() => {
-          if (copyFeedbackTimeoutRef.current !== null) {
-            window.clearTimeout(copyFeedbackTimeoutRef.current);
-            copyFeedbackTimeoutRef.current = null;
-          }
-          setIsUrlCopied(false);
-          icalUrlInputRef.current?.select();
-        });
-    } else {
-      setIsUrlCopied(false);
-      icalUrlInputRef.current?.select();
-    }
   };
 
   return (
@@ -504,116 +467,7 @@ export function ICalendarButton() {
                 closePopover();
               }}
             />
-            {!isIcalExpanded ? (
-              <Box borderTop={'1px solid'} borderColor={'gray.100'} pt={'2'}>
-                <Button variant={'link'}
-                        size={'xs'}
-                        fontWeight={'normal'}
-                        color={'gray.500'}
-                        leftIcon={<FiCalendar />}
-                        _hover={{color: 'gray.700'}}
-                        onClick={() => setIsIcalExpanded(true)}
-                        >
-                  お使いのカレンダーアプリでも見られます
-                </Button>
-              </Box>
-            ) : (
-              <Stack borderTop={'1px solid'} borderColor={'gray.100'} pt={'3'} spacing={'3'}>
-                <Stack spacing={'2'}>
-                  <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>
-                    外部カレンダーに登録
-                  </Text>
-                  <HStack spacing={'2'} align={'stretch'}>
-                    <Link ref={firstServiceLinkRef}
-                          href={GOOGLE_CALENDAR_ADD_URL}
-                          isExternal
-                          flex={'1'}
-                          aria-label={'Google カレンダーに登録する'}
-                          style={{textDecoration: 'none'}}
-                          >
-                      <Stack align={'center'}
-                             spacing={'1'}
-                             border={'1px solid'}
-                             borderColor={'gray.200'}
-                             borderRadius={'md'}
-                             py={'2'}
-                             _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
-                             >
-                        <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(66,133,244,.12)'}>
-                          <SiGoogle color={'#4285F4'} size={13} />
-                        </Center>
-                        <Text fontSize={'10px'} color={'gray.600'}>Google</Text>
-                      </Stack>
-                    </Link>
-                    <Link href={OUTLOOK_CALENDAR_ADD_URL}
-                          isExternal
-                          flex={'1'}
-                          aria-label={'Outlook に登録する'}
-                          style={{textDecoration: 'none'}}
-                          >
-                      <Stack align={'center'}
-                             spacing={'1'}
-                             border={'1px solid'}
-                             borderColor={'gray.200'}
-                             borderRadius={'md'}
-                             py={'2'}
-                             _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
-                             >
-                        <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(0,120,212,.12)'}>
-                          <PiMicrosoftOutlookLogoFill color={'#0078D4'} size={15} />
-                        </Center>
-                        <Text fontSize={'10px'} color={'gray.600'}>Outlook</Text>
-                      </Stack>
-                    </Link>
-                    <Link href={APPLE_CALENDAR_URL}
-                          flex={'1'}
-                          aria-label={'Apple カレンダーに登録する'}
-                          style={{textDecoration: 'none'}}
-                          >
-                      <Stack align={'center'}
-                             spacing={'1'}
-                             border={'1px solid'}
-                             borderColor={'gray.200'}
-                             borderRadius={'md'}
-                             py={'2'}
-                             _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
-                             >
-                        <Center boxSize={'26px'} borderRadius={'md'} bg={'gray.800'}>
-                          <SiApple color={'white'} size={13} />
-                        </Center>
-                        <Text fontSize={'10px'} color={'gray.600'}>Apple</Text>
-                      </Stack>
-                    </Link>
-                  </HStack>
-                </Stack>
-                <Stack spacing={'2'} borderTop={'1px solid'} borderColor={'gray.100'} pt={'3'}>
-                  <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>
-                    iCalendar URL
-                  </Text>
-                  <Text fontSize={'xs'} color={'gray.500'}>
-                    URLを直接お使いになりたい方はこちらをご利用ください。
-                  </Text>
-                  <HStack spacing={'2'}>
-                    <Input ref={icalUrlInputRef}
-                          value={ICAL_URL}
-                          size={'sm'}
-                          isReadOnly
-                          onSelect={(e) => {
-                            const inputElement = e.target as HTMLInputElement;
-                            inputElement.select();
-                          }}
-                          />
-                    <IconButton aria-label={'iCalendar URLをコピー'}
-                                icon={isUrlCopied ? <FiCheck /> : <FiCopy />}
-                                size={'sm'}
-                                variant={isUrlCopied ? 'solid' : 'outline'}
-                                colorScheme={isUrlCopied ? 'green' : undefined}
-                                onClick={handleCopyIcalUrl}
-                                />
-                  </HStack>
-                </Stack>
-              </Stack>
-            )}
+            <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />
           </Stack>
         </PopoverBody>
       </PopoverContent>
@@ -621,12 +475,186 @@ export function ICalendarButton() {
   )
 }
 
-export function GithubButton() {
+export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boolean; onExpand: () => void }) {
+  const [isUrlCopied, setIsUrlCopied] = useState(false);
+  const icalUrlInputRef = useRef<HTMLInputElement>(null);
+  const copyFeedbackTimeoutRef = useRef<number | null>(null);
+  const firstServiceLinkRef = useRef<HTMLAnchorElement>(null);
+  const wasExpandedRef = useRef(isExpanded);
+
+  useEffect(() => {
+    return () => {
+      if (copyFeedbackTimeoutRef.current !== null) {
+        window.clearTimeout(copyFeedbackTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isExpanded && !wasExpandedRef.current) {
+      firstServiceLinkRef.current?.focus();
+    }
+    if (!isExpanded) {
+      setIsUrlCopied(false);
+    }
+    wasExpandedRef.current = isExpanded;
+  }, [isExpanded]);
+
+  const handleCopyIcalUrl = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(ICAL_URL)
+        .then(() => {
+          setIsUrlCopied(true);
+          if (copyFeedbackTimeoutRef.current !== null) {
+            window.clearTimeout(copyFeedbackTimeoutRef.current);
+          }
+          copyFeedbackTimeoutRef.current = window.setTimeout(() => {
+            setIsUrlCopied(false);
+            copyFeedbackTimeoutRef.current = null;
+          }, 1500);
+        })
+        .catch(() => {
+          if (copyFeedbackTimeoutRef.current !== null) {
+            window.clearTimeout(copyFeedbackTimeoutRef.current);
+            copyFeedbackTimeoutRef.current = null;
+          }
+          setIsUrlCopied(false);
+          icalUrlInputRef.current?.select();
+        });
+    } else {
+      setIsUrlCopied(false);
+      icalUrlInputRef.current?.select();
+    }
+  };
 
   return (
-    <Popover placement='bottom-end'>
+    <>
+    {!isExpanded ? (
+      <Box borderTop={'1px solid'} borderColor={'gray.100'} pt={'2'}>
+        <Button variant={'link'}
+                size={'xs'}
+                fontWeight={'normal'}
+                color={'gray.500'}
+                leftIcon={<FiCalendar />}
+                _hover={{color: 'gray.700'}}
+                onClick={onExpand}
+                >
+          お使いのカレンダーアプリでも見られます
+        </Button>
+      </Box>
+    ) : (
+      <Stack borderTop={'1px solid'} borderColor={'gray.100'} pt={'3'} spacing={'3'}>
+        <Stack spacing={'2'}>
+          <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>
+            外部カレンダーに登録
+          </Text>
+          <HStack spacing={'2'} align={'stretch'}>
+            <Link ref={firstServiceLinkRef}
+                  href={GOOGLE_CALENDAR_ADD_URL}
+                  isExternal
+                  flex={'1'}
+                  aria-label={'Google カレンダーに登録する'}
+                  style={{textDecoration: 'none'}}
+                  >
+              <Stack align={'center'}
+                     spacing={'1'}
+                     border={'1px solid'}
+                     borderColor={'gray.200'}
+                     borderRadius={'md'}
+                     py={'2'}
+                     _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
+                     >
+                <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(66,133,244,.12)'}>
+                  <SiGoogle color={'#4285F4'} size={13} />
+                </Center>
+                <Text fontSize={'10px'} color={'gray.600'}>Google</Text>
+              </Stack>
+            </Link>
+            <Link href={OUTLOOK_CALENDAR_ADD_URL}
+                  isExternal
+                  flex={'1'}
+                  aria-label={'Outlook に登録する'}
+                  style={{textDecoration: 'none'}}
+                  >
+              <Stack align={'center'}
+                     spacing={'1'}
+                     border={'1px solid'}
+                     borderColor={'gray.200'}
+                     borderRadius={'md'}
+                     py={'2'}
+                     _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
+                     >
+                <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(0,120,212,.12)'}>
+                  <PiMicrosoftOutlookLogoFill color={'#0078D4'} size={15} />
+                </Center>
+                <Text fontSize={'10px'} color={'gray.600'}>Outlook</Text>
+              </Stack>
+            </Link>
+            <Link href={APPLE_CALENDAR_URL}
+                  flex={'1'}
+                  aria-label={'Apple カレンダーに登録する'}
+                  style={{textDecoration: 'none'}}
+                  >
+              <Stack align={'center'}
+                     spacing={'1'}
+                     border={'1px solid'}
+                     borderColor={'gray.200'}
+                     borderRadius={'md'}
+                     py={'2'}
+                     _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
+                     >
+                <Center boxSize={'26px'} borderRadius={'md'} bg={'gray.800'}>
+                  <SiApple color={'white'} size={13} />
+                </Center>
+                <Text fontSize={'10px'} color={'gray.600'}>Apple</Text>
+              </Stack>
+            </Link>
+          </HStack>
+        </Stack>
+        <Stack spacing={'2'} borderTop={'1px solid'} borderColor={'gray.100'} pt={'3'}>
+          <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>
+            iCalendar URL
+          </Text>
+          <Text fontSize={'xs'} color={'gray.500'}>
+            URLを直接お使いになりたい方はこちらをご利用ください。
+          </Text>
+          <HStack spacing={'2'}>
+            <Input ref={icalUrlInputRef}
+                  value={ICAL_URL}
+                  size={'sm'}
+                  isReadOnly
+                  onSelect={(e) => {
+                    const inputElement = e.target as HTMLInputElement;
+                    inputElement.select();
+                  }}
+                  />
+            <IconButton aria-label={'iCalendar URLをコピー'}
+                        icon={isUrlCopied ? <FiCheck /> : <FiCopy />}
+                        size={'sm'}
+                        variant={isUrlCopied ? 'solid' : 'outline'}
+                        colorScheme={isUrlCopied ? 'green' : undefined}
+                        onClick={handleCopyIcalUrl}
+                        />
+          </HStack>
+        </Stack>
+      </Stack>
+    )}
+    </>
+  );
+}
+
+export function GithubButton({ label }: { label?: string } = {}) {
+
+  return (
+    <Popover placement={label ? 'top' : 'bottom-end'}>
       <PopoverTrigger>
-        <IconButton aria-label='Git repo' variant={'ghost'} icon={<Github />} />
+        {label ? (
+          <Button size={'xs'} variant={'outline'} fontWeight={'normal'} leftIcon={<Github />}>
+            {label}
+          </Button>
+        ) : (
+          <IconButton aria-label='Git repo' variant={'ghost'} icon={<Github />} />
+        )}
       </PopoverTrigger>
       <PopoverContent>
         <PopoverArrow />
@@ -695,36 +723,6 @@ export function GithubButton() {
       </PopoverContent>
     </Popover>
   )
-}
-
-export function SelectYearButtons({startYear} : { startYear: number }) {
-
-  const currentYear = new Date().getFullYear();
-  const years = [];
-
-  for (let y = startYear; y <= currentYear; y++) {
-    years.push(y);
-  }
-
-  return (
-    <>
-      <Box w={'100%'}>
-        <Button size={'sm'} m={'1'}
-                variant={'outline'}
-                colorScheme={'primary'}
-                rightIcon={<ChevronRightIcon />}
-                onClick={() => { window.open('/events', '_self'); }}
-                >
-          イベントアーカイブを見る
-        </Button>
-      </Box>
-      {years.map((year) => (
-        <Button key={year} size={'sm'} m={'1'}
-                onClick={() => { window.open(`/events/${year}`, '_self'); }}
-                >{`${year}年`}</Button>
-      ))}
-    </>
-  );
 }
 
 export function FooterLastModified(prop: any) {

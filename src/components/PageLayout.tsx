@@ -1,0 +1,126 @@
+import { forwardRef, type ReactNode } from 'react';
+import { Box, HStack, Heading, Stack, Text, type BoxProps, type HeadingProps, type StackProps } from '@chakra-ui/react';
+import { STICKY_HEADING_TOP, STICKY_HEADING_STUCK_SHADOW } from './Site';
+import { ActiveFilterBadge } from './ActiveFilterBadge';
+import { ANCHOR_SCROLL_MARGIN_TOP } from '../utils/layout';
+
+type SectionToolbarProps = StackProps & {
+  isStuck: boolean;
+};
+
+// 一覧セクションの見出しバー。スクロールすると上端に貼り付き、貼り付いて
+// いる間だけ影を付ける(isStuck は useIsHeadingStuck から渡す)。
+export const SectionToolbar = forwardRef<HTMLDivElement, SectionToolbarProps>(function SectionToolbar(
+  { isStuck, children, ...rest },
+  ref,
+) {
+  return (
+    <Stack ref={ref}
+           direction={'row'}
+           spacing={'2'}
+           position={'sticky'}
+           top={STICKY_HEADING_TOP}
+           zIndex={'docked'}
+           bg={'gray.100'}
+           px={{ base: '4', md: '0' }}
+           py={'3'}
+           align={'center'}
+           minH={'3.5rem'}
+           scrollMarginTop={ANCHOR_SCROLL_MARGIN_TOP}
+           boxShadow={isStuck ? STICKY_HEADING_STUCK_SHADOW : 'none'}
+           transition={'box-shadow 150ms ease-out'}
+           {...rest}
+           >
+      {children}
+    </Stack>
+  );
+});
+
+type SectionHeadingProps = HeadingProps & {
+  count?: number | null;
+  countUnit?: string;
+};
+
+// 件数は見出しの外に並べる。見出しのアクセシブルネームを
+// 「これから」のような短い名前のまま保つため。
+export function SectionHeading({ count, countUnit = '件', children, ...rest }: SectionHeadingProps) {
+  return (
+    <HStack spacing={'2'} align={'baseline'} flexShrink={0}>
+      <Heading as={'h2'} size={{ base: 'md', md: 'lg' }} color={'gray.800'} {...rest}>
+        {children}
+      </Heading>
+      {count !== undefined && count !== null && (
+        <Text fontSize={'sm'} color={'gray.600'} whiteSpace={'nowrap'}>
+          {count}{countUnit}
+        </Text>
+      )}
+    </HStack>
+  );
+}
+
+// 白地・角丸・薄い枠のパネル。サイドバーやプロフィール欄に使う。
+export function SurfaceCard({ children, ...rest }: BoxProps) {
+  return (
+    <Box bg={'white'}
+         border={'1px solid'}
+         borderColor={'gray.200'}
+         borderRadius={'xl'}
+         p={{ base: '4', md: '5' }}
+         {...rest}
+         >
+      {children}
+    </Box>
+  );
+}
+
+export function EmptyStateBox({ children, ...rest }: BoxProps) {
+  return (
+    <Box bg={'white'}
+         border={'1px dashed'}
+         borderColor={'gray.300'}
+         borderRadius={{ base: 'none', md: 'xl' }}
+         p={'6'}
+         textAlign={'center'}
+         {...rest}
+         >
+      {children}
+    </Box>
+  );
+}
+
+type ActiveFilterRowProps = {
+  selectedKeyword: string | null;
+  selectedGroupName: string | null;
+  selectedAreaName: string | null;
+  onClearKeyword: () => void;
+  onClearGroup: () => void;
+  onClearArea: () => void;
+};
+
+export function ActiveFilterRow(props: ActiveFilterRowProps) {
+  return (
+    <HStack px={{ base: '4', md: '0' }} pb={'3'} spacing={'2'}>
+      <Text fontSize={'sm'} color={'gray.600'}>絞り込み中:</Text>
+      <ActiveFilterBadge {...props} />
+    </HStack>
+  );
+}
+
+export function PageIntro({ title, description, actions }: { title: ReactNode; description?: ReactNode; actions?: ReactNode }) {
+  return (
+    <Stack direction={{ base: 'column', md: 'row' }}
+           align={{ base: 'stretch', md: 'flex-end' }}
+           spacing={'3'}
+           >
+      <Box flex={'1'} minW={0}>
+        <Heading as={'h1'} size={{ base: 'lg', md: 'xl' }} color={'gray.800'} lineHeight={'short'}>
+          {title}
+        </Heading>
+        {description && (
+          <Text fontSize={'sm'} color={'gray.600'} mt={'1'}>{description}</Text>
+        )}
+      </Box>
+      {actions}
+    </Stack>
+  );
+}

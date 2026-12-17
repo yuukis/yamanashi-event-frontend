@@ -25,7 +25,7 @@ const START_YEAR = 2010;
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <Root startYear={START_YEAR} />,
+    element: <Root />,
   },
   {
     path: "/guide",

@@ -1,0 +1,655 @@
+import { useState } from 'react';
+import {
+  AspectRatio,
+  Badge,
+  Box,
+  Grid,
+  HStack,
+  Heading,
+  IconButton,
+  Image,
+  LinkBox,
+  LinkOverlay,
+  Menu,
+  MenuButton,
+  MenuDivider,
+  MenuItem,
+  MenuList,
+  Popover,
+  PopoverAnchor,
+  PopoverArrow,
+  PopoverBody,
+  PopoverContent,
+  Skeleton,
+  Stack,
+  type StackProps,
+  Tag,
+  Text,
+  Tooltip,
+  useToast,
+} from '@chakra-ui/react';
+import { FaXTwitter } from 'react-icons/fa6';
+import { FiArchive, FiExternalLink, FiGlobe, FiLink, FiMap, FiMapPin, FiMoreHorizontal } from 'react-icons/fi';
+import { People, Star, StarFill } from '@chakra-icons/bootstrap';
+import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
+import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
+import { buildGroupPagePath } from '../utils/groupPage';
+import { buildEventShareUrl, buildXShareUrl, toEventShareContext } from '../utils/share';
+import { EventDescriptionSummary } from './EventDescriptionSummary';
+import { EventActionsDrawer } from './EventActionsDrawer';
+import { ShareButton, XShareButton } from './ShareButtons';
+import { copyEventLink } from '../utils/copyEventLink';
+import { useEventBodyData, type EventBodyProps } from './useEventBodyData';
+
+const VISIBLE_KEYWORD_COUNT = 3;
+const SOON_DAYS = 14;
+
+type EventListCardVariant = 'list' | 'grid';
+
+type EventListCardProps = EventBodyProps & {
+  variant?: EventListCardVariant;
+};
+
+type DayLabel = { text: string; emphasis: boolean };
+
+function getDayLabel(d: EventCardData): DayLabel | null {
+  if (d.has_ended) {
+    return null;
+  }
+  if (d.is_ongoing) {
+    return { text: '開催中', emphasis: true };
+  }
+  if (d.is_today) {
+    return { text: '本日開催', emphasis: true };
+  }
+  if (d.days_until === 1) {
+    return { text: '明日', emphasis: true };
+  }
+  if (d.days_until > 1 && d.days_until <= SOON_DAYS) {
+    return { text: `あと${d.days_until}日`, emphasis: false };
+  }
+  return null;
+}
+
+function getLayout(variant: EventListCardVariant, hasImage: boolean) {
+  if (variant === 'grid') {
+    return hasImage
+      ? { areas: `"thumb" "date" "body" "foot"`, columns: 'minmax(0, 1fr)', rows: 'auto auto 1fr auto' }
+      : { areas: `"date logo" "body body" "foot foot"`, columns: 'minmax(0, 1fr) 2.5rem', rows: 'auto 1fr auto' };
+  }
+  return hasImage
+    ? {
+        areas: { base: `"date thumb" "body body" "foot foot"`, md: `"date body thumb" "date foot thumb"` },
+        columns: { base: 'minmax(0, 1fr) 7rem', md: '5.5rem minmax(0, 1fr) 12.5rem' },
+      }
+    : {
+        areas: { base: `"date logo" "body body" "foot foot"`, md: `"date body logo" "date foot logo"` },
+        columns: { base: 'minmax(0, 1fr) 2.75rem', md: '5.5rem minmax(0, 1fr) 3rem' },
+      };
+}
+
+function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string }) {
+  if (!d.group_image_url) {
+    return null;
+  }
+  const logo = (
+    <Box boxSize={boxSize}
+         bg={'white'}
+         border={'1px solid'}
+         borderColor={'gray.200'}
+         borderRadius={'lg'}
+         overflow={'hidden'}
+         p={'0.5'}
+         >
+      <Image src={d.group_image_url} alt={''} w={'100%'} h={'100%'} fit={'contain'} />
+    </Box>
+  );
+  const label = `${d.group_name ?? 'コミュニティ'}のページを見る`;
+
+  if (d.has_group_page) {
+    return (
+      <Tooltip label={d.group_name} hasArrow fontSize={'xs'} isDisabled={!d.isDesktopScreenSize}>
+        <Box as={'a'}
+             href={buildGroupPagePath(d.group_key!)}
+             aria-label={label}
+             display={'block'}
+             position={'relative'}
+             zIndex={1}
+             _hover={{ opacity: 0.8 }}
+             onTouchStart={d.handleGroupLogoTouch}
+             onTouchMove={d.handleGroupLogoTouch}
+             onTouchEnd={d.handleGroupLogoTouch}
+             >
+          {logo}
+        </Box>
+      </Tooltip>
+    );
+  }
+  return logo;
+}
+
+type EventCardData = ReturnType<typeof useEventBodyData>;
+
+function getPlace(d: EventCardData) {
+  const isOnline = getEventArea(d.event) === 'online';
+  const municipality = getEventMunicipality(d.event);
+  const placeText = isOnline
+    ? (d.event.place || 'オンライン')
+    : [municipality, d.event.place || d.event.address].filter(Boolean).join(' · ');
+  return { isOnline, placeText };
+}
+
+function CardActions({ d, isOnline, ...rest }: { d: EventCardData; isOnline: boolean } & StackProps) {
+  const toast = useToast();
+  return (
+    <HStack spacing={'0'} position={'relative'} zIndex={1} flexShrink={0} {...rest}>
+      <Popover isOpen={d.isMarkPopoverOpen} onClose={d.onMarkPopoverClose} placement={'top-end'} isLazy>
+        <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
+          <PopoverAnchor>
+            <IconButton aria-label={d.attendanceMarkLabel}
+                        aria-pressed={d.isMarked}
+                        icon={d.isMarked ? <StarFill /> : <Star />}
+                        size={'sm'}
+                        variant={d.isMarked ? 'solid' : 'ghost'}
+                        colorScheme={d.isMarked ? 'yellow' : 'gray'}
+                        color={d.isMarked ? undefined : 'gray.600'}
+                        onClick={d.handleCardMarkClick}
+                        onTouchStart={d.handleMarkButtonTouch}
+                        onTouchMove={d.handleMarkButtonTouch}
+                        onTouchEnd={d.handleMarkButtonTouch}
+                        />
+          </PopoverAnchor>
+        </Tooltip>
+        <PopoverContent w={'auto'}>
+          <PopoverArrow />
+          <PopoverBody>
+            <Stack spacing={'2'}>
+              <Stack spacing={'0'}>
+                <Text fontSize={'sm'} fontWeight={'bold'}>{d.attendanceMarkConfirmationText}</Text>
+                <Text fontSize={'xs'} color={'gray.500'}>{d.attendanceInviteSubtext}</Text>
+              </Stack>
+              <XShareButton event={d.event} />
+              <ShareButton event={d.event} label={d.nativeShareLabel} />
+            </Stack>
+          </PopoverBody>
+        </PopoverContent>
+      </Popover>
+      {d.isDesktopScreenSize ? (
+        <Menu placement={'bottom-end'} isLazy>
+          <MenuButton as={IconButton}
+                      aria-label={'イベントのメニュー'}
+                      icon={<FiMoreHorizontal />}
+                      size={'sm'}
+                      variant={'ghost'}
+                      color={'gray.600'}
+                      />
+          <MenuList fontSize={'sm'} zIndex={'popover'}>
+            <MenuItem icon={<FiExternalLink />} onClick={() => window.open(d.event_url)}>
+              情報提供元のページを開く
+            </MenuItem>
+            {d.has_group_page && (
+              <MenuItem icon={<People />} onClick={() => window.open(buildGroupPagePath(d.group_key!), '_self')}>
+                コミュニティページを見る
+              </MenuItem>
+            )}
+            {d.address_array.length > 0 && !isOnline && (
+              <MenuItem icon={<FiMap />} onClick={() => window.open(d.event_map_url)}>
+                地図で見る
+              </MenuItem>
+            )}
+            <MenuItem icon={<FaXTwitter />} onClick={() => window.open(d.event_x_search_url)}>
+              {d.x_search_label}
+            </MenuItem>
+            {d.is_archive_event && d.archive_url && (
+              <MenuItem icon={<FiArchive />} onClick={() => window.open(d.archive_url!)}>
+                アーカイブ元を開く
+              </MenuItem>
+            )}
+            <MenuDivider />
+            <MenuItem icon={<FaXTwitter />} onClick={() => window.open(buildXShareUrl(toEventShareContext(d.event)))}>
+              X(Twitter)でシェア
+            </MenuItem>
+            <MenuItem icon={<FiLink />} onClick={() => copyEventLink(buildEventShareUrl(d.event.uid), toast)}>
+              リンクをコピー
+            </MenuItem>
+          </MenuList>
+        </Menu>
+      ) : (
+        <IconButton aria-label={'イベントのメニュー'}
+                    icon={<FiMoreHorizontal />}
+                    size={'sm'}
+                    variant={'ghost'}
+                    color={'gray.600'}
+                    onClick={d.handleMenuButtonClick}
+                    onTouchStart={d.handleMenuButtonTouch}
+                    onTouchMove={d.handleMenuButtonTouch}
+                    onTouchEnd={d.handleMenuButtonTouch}
+                    />
+      )}
+    </HStack>
+  );
+}
+
+function CardDrawer({ d }: { d: EventCardData }) {
+  return (
+    <EventActionsDrawer event={d.event}
+                        isOpen={d.isOpen}
+                        onClose={d.onClose}
+                        resetState={d.resetState}
+                        isMarked={d.isMarked}
+                        attendanceMarkLabel={d.attendanceMarkLabel}
+                        onMarkClick={d.handleDrawerMarkClick}
+                        nativeShareLabel={d.nativeShareLabel}
+                        hasGroupPage={d.has_group_page}
+                        hasAddress={d.address_array.length > 0}
+                        eventMapUrl={d.event_map_url}
+                        eventXSearchUrl={d.event_x_search_url}
+                        xSearchLabel={d.x_search_label}
+                        isArchiveEvent={d.is_archive_event}
+                        />
+  );
+}
+
+export function EventListCard({ variant = 'list', ...data }: EventListCardProps) {
+  const d = useEventBodyData(data);
+  const [isImageFailed, setIsImageFailed] = useState(false);
+  const [isKeywordsExpanded, setIsKeywordsExpanded] = useState(false);
+
+  const imageUrl = !isImageFailed ? d.event.image_url : null;
+  const hasImage = Boolean(imageUrl);
+  const layout = getLayout(variant, hasImage);
+  const isGrid = variant === 'grid';
+  const dayLabel = getDayLabel(d);
+  const { isOnline, placeText } = getPlace(d);
+  const visibleKeywords = isKeywordsExpanded ? d.keywords : d.keywords.slice(0, VISIBLE_KEYWORD_COUNT);
+  const hiddenKeywordCount = d.keywords.length - visibleKeywords.length;
+  const dateRow = isGrid ? 'row' : { base: 'row', md: 'column' } as const;
+
+  return (
+    <>
+      <LinkBox as={'article'}
+               ref={d.cardRef}
+               id={d.anchorId}
+               role={'group'}
+               data-event-card
+               data-event-date={formatEventDateKey(d.start_date).replace(/-/g, '')}
+               className={d.isHighlighted ? 'event-card-highlight' : undefined}
+               scrollMarginTop={{ base: '4.5rem', md: '5.5rem' }}
+               display={'grid'}
+               gridTemplateAreas={layout.areas}
+               gridTemplateColumns={layout.columns}
+               gridTemplateRows={'rows' in layout ? layout.rows : undefined}
+               columnGap={{ base: '3', md: '4' }}
+               bg={'white'}
+               border={'1px solid'}
+               borderColor={'gray.200'}
+               borderRadius={'xl'}
+               boxShadow={'xs'}
+               overflow={isGrid ? 'hidden' : undefined}
+               p={isGrid ? '4' : { base: '4', md: '5' }}
+               h={isGrid ? '100%' : undefined}
+               transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
+               _hover={{ md: { boxShadow: 'md', borderColor: 'gray.300' } }}
+               {...(!d.isDesktopScreenSize && {
+                 onTouchStart: d.handleTouchStart,
+                 onTouchMove: d.handleTouchMove,
+                 onTouchEnd: d.handleTouchEnd,
+                 userSelect: 'none',
+                 WebkitUserSelect: 'none',
+                 _active: { bg: 'gray.50' },
+               })}
+               >
+        <Box id={getEventAnchorId(d.event.uid)}
+             position={'absolute'}
+             top={'0'} left={'0'}
+             w={'0'} h={'0'}
+             overflow={'hidden'}
+             scrollMarginTop={{ base: '4.5rem', md: '5.5rem' }}
+             aria-hidden
+             />
+
+        <Stack gridArea={'date'}
+               direction={dateRow}
+               spacing={isGrid ? '2' : { base: '2', md: '1' }}
+               align={isGrid ? 'baseline' : { base: 'baseline', md: 'flex-start' }}
+               wrap={'wrap'}
+               mb={isGrid ? '2' : { base: '2', md: '0' }}
+               color={'gray.800'}
+               sx={{ fontVariantNumeric: 'tabular-nums' }}
+               >
+          {d.now_year !== d.start_year && (
+            <Text fontSize={'xs'} color={'gray.600'}>{d.start_year}年</Text>
+          )}
+          <Text fontSize={isGrid ? '2xl' : { base: '2xl', md: '3xl' }} fontWeight={'bold'} lineHeight={'1'} letterSpacing={'tight'}>
+            {d.start_month}
+            <Text as={'span'} fontWeight={'normal'} color={'gray.400'} mx={'0.5'}>/</Text>
+            {d.start_day}
+          </Text>
+          <Text fontSize={'sm'} color={'gray.600'}>{d.start_dow} {d.start_time}〜</Text>
+          {dayLabel && (
+            <Badge borderRadius={'full'}
+                   px={'2'}
+                   fontSize={'xs'}
+                   bg={dayLabel.emphasis ? 'impact.700' : 'gray.100'}
+                   color={dayLabel.emphasis ? 'white' : 'gray.700'}
+                   >
+              {dayLabel.text}
+            </Badge>
+          )}
+        </Stack>
+
+        <Box gridArea={'body'} minW={0}>
+          <HStack align={'flex-start'} spacing={'2'}>
+            <Heading as={'h3'}
+                     fontSize={{ base: 'md', md: 'lg' }}
+                     lineHeight={'short'}
+                     color={'gray.800'}
+                     _groupHover={{ color: 'primary.900' }}
+                     >
+              {d.isDesktopScreenSize ? (
+                <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+                  {d.title}
+                </LinkOverlay>
+              ) : d.title}
+            </Heading>
+            {d.is_new && !d.has_ended && (
+              <Badge flexShrink={0} mt={'1'} bg={'impact.100'} color={'impact.900'} fontSize={'xs'}>NEW</Badge>
+            )}
+            {d.is_archive_event && (
+              <Badge flexShrink={0} mt={'1'} colorScheme={'secondary'} variant={'subtle'}>アーカイブ</Badge>
+            )}
+          </HStack>
+          {d.sub_title && !isGrid && (
+            <Text fontSize={'sm'} color={'gray.600'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
+          )}
+          {placeText && (
+            <HStack spacing={'1.5'} mt={'2'} color={'gray.600'} fontSize={'sm'} minW={0}>
+              <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
+              <Text noOfLines={1}>{placeText}</Text>
+            </HStack>
+          )}
+          <Box position={'relative'} zIndex={1}>
+            <EventDescriptionSummary eventUid={d.event.uid}
+                                     eventTitle={d.title}
+                                     eventUrl={d.event_url}
+                                     enabled={d.enableSummarizer}
+                                     descriptionYear={d.summaryDescriptionYear}
+                                     />
+          </Box>
+        </Box>
+
+        {hasImage ? (
+          <Box gridArea={'thumb'}
+               position={'relative'}
+               alignSelf={'start'}
+               mx={isGrid ? '-4' : undefined}
+               mt={isGrid ? '-4' : undefined}
+               mb={isGrid ? '3' : undefined}
+               >
+            <AspectRatio ratio={16 / 9} borderRadius={isGrid ? 'none' : 'md'} overflow={'hidden'} bg={'gray.100'}>
+              <Box>
+                <Box position={'absolute'}
+                     inset={'-4'}
+                     bgImage={`url(${JSON.stringify(imageUrl)})`}
+                     bgSize={'cover'}
+                     bgPosition={'center'}
+                     filter={'blur(16px)'}
+                     opacity={0.5}
+                     aria-hidden
+                     />
+                <Image src={imageUrl!}
+                       alt={''}
+                       loading={'lazy'}
+                       position={'relative'}
+                       w={'100%'}
+                       h={'100%'}
+                       fit={'contain'}
+                       onError={() => setIsImageFailed(true)}
+                       />
+              </Box>
+            </AspectRatio>
+            <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'}>
+              <GroupLogo d={d} boxSize={isGrid ? '12' : { base: '8', md: '10' }} />
+            </Box>
+          </Box>
+        ) : (
+          <Box gridArea={'logo'} justifySelf={'end'}>
+            <GroupLogo d={d} boxSize={isGrid ? '10' : { base: '10', md: '12' }} />
+          </Box>
+        )}
+
+        <HStack gridArea={'foot'} mt={'3'} spacing={'2'} align={'center'} minW={0}>
+          {d.keywords.length > 0 && (
+            <HStack spacing={'1.5'}
+                    flexWrap={isKeywordsExpanded ? 'wrap' : { base: 'nowrap', md: 'wrap' }}
+                    overflow={isKeywordsExpanded ? undefined : { base: 'hidden', md: 'visible' }}
+                    sx={isKeywordsExpanded ? undefined : {
+                      '@media screen and (max-width: 47.99em)': {
+                        maskImage: 'linear-gradient(to right, black calc(100% - 1.5rem), transparent)',
+                      },
+                    }}
+                    rowGap={'1.5'}
+                    position={'relative'}
+                    zIndex={1}
+                    minW={0}
+                    >
+              {visibleKeywords.map((keyword) => {
+                const isSelected = d.selectedKeyword === keyword;
+                const isClickable = d.isDesktopScreenSize && Boolean(d.onKeywordClick);
+                return (
+                  <Tag key={keyword}
+                       size={'sm'}
+                       flexShrink={0}
+                       borderRadius={'full'}
+                       fontWeight={'normal'}
+                       variant={'outline'}
+                       color={isSelected ? 'white' : 'gray.700'}
+                       bg={isSelected ? 'gray.700' : 'white'}
+                       boxShadow={'none'}
+                       border={'1px solid'}
+                       borderColor={isSelected ? 'gray.700' : 'gray.200'}
+                       {...(isClickable && {
+                         as: 'button' as const,
+                         cursor: 'pointer',
+                         _hover: { borderColor: 'gray.500' },
+                         onClick: () => d.onKeywordClick?.(keyword),
+                       })}
+                       >
+                    {keyword}
+                  </Tag>
+                );
+              })}
+              {hiddenKeywordCount > 0 && (
+                <Tag as={'button'}
+                     size={'sm'}
+                     flexShrink={0}
+                     borderRadius={'full'}
+                     variant={'outline'}
+                     boxShadow={'none'}
+                     border={'1px dashed'}
+                     borderColor={'gray.300'}
+                     color={'gray.600'}
+                     cursor={'pointer'}
+                     aria-label={`キーワードをあと${hiddenKeywordCount}件表示`}
+                     onClick={(e: React.MouseEvent) => { e.stopPropagation(); setIsKeywordsExpanded(true); }}
+                     onTouchStart={d.handleMarkButtonTouch}
+                     onTouchMove={d.handleMarkButtonTouch}
+                     onTouchEnd={d.handleMarkButtonTouch}
+                     >
+                  +{hiddenKeywordCount}
+                </Tag>
+              )}
+            </HStack>
+          )}
+          <CardActions d={d} isOnline={isOnline} ml={'auto'} />
+        </HStack>
+      </LinkBox>
+
+      <CardDrawer d={d} />
+    </>
+  );
+}
+
+export function SkeletonEventListCard() {
+  return (
+    <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: '5.5rem minmax(0, 1fr) 12.5rem' }}
+          columnGap={'4'}
+          rowGap={'2'}
+          bg={'white'}
+          border={'1px solid'}
+          borderColor={'gray.200'}
+          borderRadius={'xl'}
+          p={{ base: '4', md: '5' }}
+          >
+      <Stack spacing={'2'}>
+        <Skeleton h={'7'} w={'16'} />
+        <Skeleton h={'4'} w={'14'} />
+      </Stack>
+      <Stack spacing={'2'}>
+        <Skeleton h={'5'} w={'80%'} />
+        <Skeleton h={'4'} w={'60%'} />
+        <Skeleton h={'4'} w={'40%'} />
+      </Stack>
+      <Skeleton display={{ base: 'none', md: 'block' }} borderRadius={'md'} sx={{ aspectRatio: '16 / 9' }} />
+    </Grid>
+  );
+}
+
+export function EventListRow(data: EventBodyProps) {
+  const d = useEventBodyData(data);
+  const dayLabel = getDayLabel(d);
+  const { isOnline, placeText } = getPlace(d);
+
+  return (
+    <>
+      <LinkBox as={'article'}
+               ref={d.cardRef}
+               id={d.anchorId}
+               role={'group'}
+               data-event-card
+               data-event-date={formatEventDateKey(d.start_date).replace(/-/g, '')}
+               className={d.isHighlighted ? 'event-card-highlight' : undefined}
+               scrollMarginTop={{ base: '4.5rem', md: '5.5rem' }}
+               display={'grid'}
+               gridTemplateColumns={{ base: '3.75rem minmax(0, 1fr) auto', md: '5.5rem minmax(0, 1fr) auto auto' }}
+               gridTemplateAreas={{ base: `"date body actions"`, md: `"date body logo actions"` }}
+               columnGap={{ base: '3', md: '4' }}
+               alignItems={'center'}
+               px={{ base: '3', md: '5' }}
+               py={'3'}
+               transition={'background-color 150ms ease-out'}
+               _hover={{ md: { bg: 'gray.50' } }}
+               {...(!d.isDesktopScreenSize && {
+                 onTouchStart: d.handleTouchStart,
+                 onTouchMove: d.handleTouchMove,
+                 onTouchEnd: d.handleTouchEnd,
+                 userSelect: 'none',
+                 WebkitUserSelect: 'none',
+                 _active: { bg: 'gray.50' },
+               })}
+               >
+        <Box id={getEventAnchorId(d.event.uid)}
+             position={'absolute'}
+             top={'0'} left={'0'}
+             w={'0'} h={'0'}
+             overflow={'hidden'}
+             scrollMarginTop={{ base: '4.5rem', md: '5.5rem' }}
+             aria-hidden
+             />
+
+        <Stack gridArea={'date'} spacing={'0.5'} color={'gray.800'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          {d.now_year !== d.start_year && (
+            <Text fontSize={'2xs'} color={'gray.600'} lineHeight={'1'}>{d.start_year}年</Text>
+          )}
+          <Text fontSize={{ base: 'lg', md: 'xl' }} fontWeight={'bold'} lineHeight={'1.1'} letterSpacing={'tight'}>
+            {d.start_month}
+            <Text as={'span'} fontWeight={'normal'} color={'gray.400'} mx={'0.5'}>/</Text>
+            {d.start_day}
+          </Text>
+          <Text fontSize={'xs'} color={'gray.600'} whiteSpace={'nowrap'}>
+            {d.start_dow} {d.start_time}〜
+          </Text>
+        </Stack>
+
+        <Box gridArea={'body'} minW={0}>
+          <HStack spacing={'2'} align={'center'} minW={0}>
+            <Heading as={'h3'}
+                     fontSize={{ base: 'sm', md: 'md' }}
+                     lineHeight={'short'}
+                     color={'gray.800'}
+                     noOfLines={2}
+                     _groupHover={{ color: 'primary.900' }}
+                     >
+              {d.isDesktopScreenSize ? (
+                <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+                  {d.title}
+                </LinkOverlay>
+              ) : d.title}
+            </Heading>
+            {dayLabel && (
+              <Badge flexShrink={0}
+                     borderRadius={'full'}
+                     px={'2'}
+                     fontSize={'2xs'}
+                     bg={dayLabel.emphasis ? 'impact.700' : 'gray.100'}
+                     color={dayLabel.emphasis ? 'white' : 'gray.700'}
+                     >
+                {dayLabel.text}
+              </Badge>
+            )}
+            {d.is_new && !d.has_ended && (
+              <Badge flexShrink={0} bg={'impact.100'} color={'impact.900'} fontSize={'2xs'}>NEW</Badge>
+            )}
+            {d.is_archive_event && (
+              <Badge flexShrink={0} colorScheme={'secondary'} variant={'subtle'} fontSize={'2xs'}>アーカイブ</Badge>
+            )}
+          </HStack>
+          {placeText && (
+            <HStack spacing={'1.5'} mt={'1'} color={'gray.600'} fontSize={'xs'} minW={0}>
+              <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
+              <Text noOfLines={1}>{placeText}</Text>
+              {d.group_name && (
+                <Text display={{ base: 'none', md: 'block' }} flexShrink={0} color={'gray.500'}>
+                  · {d.group_name}
+                </Text>
+              )}
+            </HStack>
+          )}
+        </Box>
+
+        <Box gridArea={'logo'} display={{ base: 'none', md: 'block' }}>
+          <GroupLogo d={d} boxSize={'9'} />
+        </Box>
+
+        <CardActions d={d} isOnline={isOnline} gridArea={'actions'} />
+      </LinkBox>
+
+      <CardDrawer d={d} />
+    </>
+  );
+}
+
+export function SkeletonEventListRows({ count = 5 }: { count?: number }) {
+  return (
+    <Stack spacing={'0'}
+           bg={'white'}
+           border={'1px solid'}
+           borderColor={'gray.200'}
+           borderRadius={'xl'}
+           divider={<Box borderColor={'gray.100'} borderBottomWidth={'1px'} />}
+           >
+      {Array.from({ length: count }, (_, index) => (
+        <HStack key={index} spacing={'4'} px={{ base: '3', md: '5' }} py={'3'}>
+          <Stack spacing={'1.5'} w={{ base: '3.75rem', md: '5.5rem' }} flexShrink={0}>
+            <Skeleton h={'5'} w={'12'} />
+            <Skeleton h={'3'} w={'14'} />
+          </Stack>
+          <Stack spacing={'1.5'} flex={'1'}>
+            <Skeleton h={'4'} w={'70%'} />
+            <Skeleton h={'3'} w={'40%'} />
+          </Stack>
+        </HStack>
+      ))}
+    </Stack>
+  );
+}
