@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { MouseEvent } from 'react';
 import {
   AspectRatio, Badge, Box, Button, HStack, Heading, IconButton, Image, Link, Skeleton, SkeletonCircle, SkeletonText, Stack, Text,
   Popover, PopoverAnchor, PopoverContent, PopoverArrow, PopoverBody,
@@ -287,7 +288,7 @@ export function EventCard({ event, anchorId }: EventCardProps) {
          onTouchStart={handleCardTouchStart}
          onTouchMove={handleCardTouchMove}
          onTouchEnd={handleCardTouchEnd}
-         onContextMenu={(e) => {
+         onContextMenu={(e: MouseEvent<HTMLDivElement>) => {
            if (!isDesktopScreenSize) {
              e.preventDefault();
            }
