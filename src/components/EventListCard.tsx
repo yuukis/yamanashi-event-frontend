@@ -199,19 +199,23 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
                         />
           </PopoverAnchor>
         </Tooltip>
-        <PopoverContent w={'auto'}>
-          <PopoverArrow />
-          <PopoverBody>
-            <Stack spacing={'2'}>
-              <Stack spacing={'0'}>
-                <Text fontSize={'sm'} fontWeight={'bold'}>{d.attendanceMarkConfirmationText}</Text>
-                <Text fontSize={'xs'} color={'fg.subtle'}>{d.attendanceInviteSubtext}</Text>
+        {/* カードの中に置くと、親の重なり順(zIndex 1)と一覧の枠(overflow: hidden)に
+            閉じ込められ、次のカードに隠れたり枠の外で切れたりするため、body 直下に出す。 */}
+        <Portal>
+          <PopoverContent w={'auto'}>
+            <PopoverArrow />
+            <PopoverBody>
+              <Stack spacing={'2'}>
+                <Stack spacing={'0'}>
+                  <Text fontSize={'sm'} fontWeight={'bold'}>{d.attendanceMarkConfirmationText}</Text>
+                  <Text fontSize={'xs'} color={'fg.subtle'}>{d.attendanceInviteSubtext}</Text>
+                </Stack>
+                <XShareButton event={d.event} />
+                <ShareButton event={d.event} label={d.nativeShareLabel} />
               </Stack>
-              <XShareButton event={d.event} />
-              <ShareButton event={d.event} label={d.nativeShareLabel} />
-            </Stack>
-          </PopoverBody>
-        </PopoverContent>
+            </PopoverBody>
+          </PopoverContent>
+        </Portal>
       </Popover>
       {d.isDesktopScreenSize ? (
         <Menu placement={'bottom-end'} isLazy>

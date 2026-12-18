@@ -103,7 +103,11 @@ describe('Group', () => {
     fireEvent.click(readMoreButton);
     expect(readMoreButton).toHaveAttribute('aria-expanded', 'true');
     expect(description).toHaveStyle({ maxHeight: '240px' });
-    expect(description).toHaveStyle({ transition: 'max-height 360ms cubic-bezier(0.22, 1, 0.36, 1)' });
+    // 色モードを当てる間、Chakra が一時的に全要素の transition を止める(disableTransitionOnChange)。
+    // その指定が外れるのを待ってから確かめる。
+    await waitFor(() => {
+      expect(description).toHaveStyle({ transition: 'max-height 360ms cubic-bezier(0.22, 1, 0.36, 1)' });
+    });
     expect(screen.getByTestId('group-stat-events')).toHaveTextContent('開催イベント2件');
     expect(screen.getByTestId('group-stat-since')).toHaveTextContent('活動開始2025年');
     expect(screen.getByTestId('group-stat-members')).toHaveTextContent('メンバー44人');
