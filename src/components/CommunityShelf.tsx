@@ -23,6 +23,7 @@ import { buildGroupPagePath } from '../utils/groupPage';
 import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
 import type { ApiEvent, ApiGroup } from '../types/events';
+import { useLogoBackground } from '../utils/logoBackground';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -33,10 +34,12 @@ function formatShortDate(startedAt: string, now: Date): string {
 }
 
 function GroupLogo({ group, size }: { group: ApiGroup; size: string }) {
+  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
+  const logoBackground = useLogoBackground(group.image_url);
   return (
     <Box boxSize={size}
          flexShrink={0}
-         bg={'bg.surface'}
+         bg={group.image_url ? logoBackground : 'bg.surface'}
          border={'1px solid'}
          borderColor={'border.default'}
          borderRadius={'lg'}

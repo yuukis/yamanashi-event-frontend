@@ -37,6 +37,7 @@ import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { buildEventShareUrl, buildXShareUrl, toEventShareContext } from '../utils/share';
 import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
+import { useLogoBackground } from '../utils/logoBackground';
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import { EventActionsDrawer } from './EventActionsDrawer';
 import { ShareButton, XShareButton } from './ShareButtons';
@@ -85,12 +86,14 @@ function getLayout(hasImage: boolean) {
 }
 
 function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string }) {
+  // ロゴの外周の色で枠を塗り伸ばし、正方形でないロゴでも枠いっぱいに見せる
+  const logoBackground = useLogoBackground(d.group_image_url);
   if (!d.group_image_url) {
     return null;
   }
   const logo = (
     <Box boxSize={boxSize}
-         bg={'bg.surface'}
+         bg={logoBackground}
          border={'1px solid'}
          borderColor={'border.default'}
          borderRadius={'lg'}

@@ -42,6 +42,7 @@ import { sanitizeDescriptionHtml } from '../utils/descriptionHtml';
 import { scrollToCurrentHash } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
+import { useLogoBackground } from '../utils/logoBackground';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
 // 未来のイベントは通常この件数を大きく下回るため、1ページ目だけで
@@ -95,10 +96,12 @@ const GROUP_GRID_AREAS = {
 };
 
 function GroupLogoBox({ imageUrl, title }: { imageUrl?: string | null; title: string }) {
+  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
+  const logoBackground = useLogoBackground(imageUrl);
   return (
     <Center boxSize={{base: '16', md: '24'}}
             flexShrink={0}
-            bg={'bg.surface'}
+            bg={imageUrl ? logoBackground : 'bg.surface'}
             border={'1px solid'}
             borderColor={'border.default'}
             borderRadius={'xl'}
