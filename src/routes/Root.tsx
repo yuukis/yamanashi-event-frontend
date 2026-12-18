@@ -274,9 +274,10 @@ function Root() {
                               isStuck={isFutureHeadingStuck}
                               >
                 <SectionHeading id={FUTURE_EVENTS_TITLE_ID}
+                                size={'md'}
                                 count={!data.isLoading && !data.errorMessage ? upcomingCount : null}
                                 >
-                  これから
+                  今後の開催予定
                 </SectionHeading>
                 <Spacer />
                 <EventFilterBar selectedGroup={selectedGroup}

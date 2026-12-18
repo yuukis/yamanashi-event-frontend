@@ -42,7 +42,7 @@ type SectionHeadingProps = HeadingProps & {
 };
 
 // 件数は見出しの外に並べる。見出しのアクセシブルネームを
-// 「これから」のような短い名前のまま保つため。
+// 「今後の開催予定」のような短い名前のまま保つため。
 export function SectionHeading({ count, countUnit = '件', children, ...rest }: SectionHeadingProps) {
   return (
     <HStack spacing={'2'} align={'baseline'} flexShrink={0}>
