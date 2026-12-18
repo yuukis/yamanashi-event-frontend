@@ -496,7 +496,7 @@ function Group() {
   const pastViewMode = viewMode === 'grid' ? 'grid' : 'compact';
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-group'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W}

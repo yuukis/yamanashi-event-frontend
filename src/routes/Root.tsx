@@ -238,7 +238,7 @@ function Root() {
   };
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }}>

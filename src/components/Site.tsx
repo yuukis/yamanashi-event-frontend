@@ -1,6 +1,7 @@
 import icon from "../assets/images/icon.png"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { NotificationButton } from '../components/Notification';
+import { FujiBackdrop } from './FujiBackdrop';
 import { useSyncCodeFromUrl } from '../utils/sync';
 import { MiniEventCalendar } from '../components/MiniEventCalendar';
 import {
@@ -248,6 +249,7 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
 export function SiteFooter() {
   return (
     <Box as={'footer'} borderTop={'1px solid'} borderColor={'gray.100'} mt={'8'}>
+      <FujiBackdrop />
       <Stack maxW={'980px'} m={'auto'} px={'4'} py={'6'} spacing={'4'} align={'center'}>
         <Wrap justify={'center'} spacing={'4'}>
           <WrapItem>

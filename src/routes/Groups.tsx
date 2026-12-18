@@ -135,7 +135,7 @@ function Groups() {
   const hasNoMatch = isLoaded && visibleShelves.length === 0 && visibleOtherGroups.length === 0;
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-groups'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'コミュニティ一覧', href: '/groups' }]} />

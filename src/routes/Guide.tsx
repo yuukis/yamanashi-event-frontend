@@ -161,7 +161,7 @@ function Guide() {
   }, []);
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'はじめての方へ', href: '/guide' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>

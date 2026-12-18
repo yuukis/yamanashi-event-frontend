@@ -206,7 +206,7 @@ function List({ startYear} : {startYear: number}) {
   const jumpToMonth = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
