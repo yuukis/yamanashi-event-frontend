@@ -4,16 +4,17 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { YearSummaryCard, YearSummaryCardSkeleton } from '../components/YearSummaryCard';
 import { ErrorEventBody } from '../components/EventBody';
 import { StructuredData } from '../components/StructuredData';
+import { PageIntro } from '../components/PageLayout';
 import '../style.css';
-import { Container, Box, Stack, Heading, Text, Flex } from '@chakra-ui/react';
+import { Container, Box, Stack, Text } from '@chakra-ui/react';
 import { fetchEventsSummary } from '../utils/api';
 import { sortYearsAscending, buildHeatmapGrid, getMaxHeatmapCount } from '../utils/eventsSummary';
 import { buildYearArchiveJsonLd } from '../utils/structuredData';
+import { CONTENT_MAX_W } from '../utils/layout';
 import type { ApiEventsSummary, ApiHeatmapBucket } from '../types/events';
 
 const SKELETON_ROW_COUNT = 8;
 const SLOW_LOADING_HINT_DELAY_MS = 5000;
-const ARCHIVE_HERO_BAR_HEIGHTS = [24, 42, 30, 64, 48, 78, 58, 86, 52, 70, 38, 60];
 
 type EventsState = {
   isLoading: boolean;
@@ -31,7 +32,7 @@ function Events() {
   });
   const [isSlowLoading, setIsSlowLoading] = useState(false);
 
-  const headerBoundaryRef = useFixedHeaderBoundary<HTMLHeadingElement>();
+  const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
 
   document.title = `イベントアーカイブ - Yamanashi Developer Hub`;
 
@@ -78,58 +79,24 @@ function Events() {
     : null;
 
   return (
-    <Box className={'section-bg-pattern events-archive-page'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
-      <SiteHeader />
-      <PageBreadcrumb items={[{ label: 'イベントアーカイブ', href: '/events' }]} />
-      <Container maxW={'980px'} w={'100%'}
-                 mt={'4'}
-                 p={{base: '0', md: '4'}}
-                 >
-        <Stack spacing={'8'}>
-          <Box className={'events-archive-hero'}>
-            <Box className={'events-archive-hero-copy'}>
-              <Text className={'events-archive-eyebrow'}>EVENT ARCHIVE</Text>
-              <Heading ref={headerBoundaryRef}
-                       as={'h1'}
-                       className={'events-archive-title'}
-                       >
-                山梨のITイベントを、<br />年ごとにたどる。
-              </Heading>
-              <Text className={'events-archive-description'}>
-                2010年から現在まで、山梨県内で開催されたIT勉強会の記録を振り返れます。気になる年を選んで、その頃のイベントやコミュニティをのぞいてみましょう。
-              </Text>
-              <Text className={'events-archive-hint'}>年のカードを選ぶと、その年のイベント一覧へ移動します。</Text>
-            </Box>
-            <Box className={'events-archive-hero-visual'} aria-hidden={'true'}>
-              <Flex className={'events-archive-range'} align={'baseline'} justify={'space-between'}>
-                <Text>2010</Text>
-                <Text>→</Text>
-                <Text>NOW</Text>
-              </Flex>
-              <Flex className={'events-archive-hero-bars'} align={'flex-end'}>
-                {ARCHIVE_HERO_BAR_HEIGHTS.map((height, index) => (
-                  <Box key={index} h={`${height}%`} />
-                ))}
-              </Flex>
-              <Flex className={'events-archive-hero-communities'}>
-                <Box /><Box /><Box /><Box /><Box />
-              </Flex>
-            </Box>
-          </Box>
-
-          <Box as={'section'} className={'events-archive-legend'} aria-label={'カードの見方'}>
-            <Box><Text>YEAR</Text><Text>年を選ぶ</Text></Box>
-            <Box><Text>COMMUNITIES</Text><Text>その年に活動したコミュニティ</Text></Box>
-            <Box><Text>MONTHLY ACTIVITY</Text><Text>月ごとの開催傾向</Text></Box>
-          </Box>
-
+      <SiteHeader contentMaxW={CONTENT_MAX_W} />
+      <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'イベントアーカイブ', href: '/events' }]} />
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
+        <PageIntro title={'イベントアーカイブ'}
+                   description={'山梨県内で開かれたITイベントの記録を年ごとにまとめています。ロゴはその年に活動したコミュニティ、右のグラフは月ごとの開催数です。'}
+                   />
+      </Container>
+      <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '4', md: '4' }}>
+        <Box ref={headerBoundaryRef} />
+        <Stack as={'main'} spacing={'8'}>
           {data.errorMessage ? (
             <Box ml={{base: '4', md: '0'}} mr={{base: '4', md: '0'}}>
               <ErrorEventBody message={data.errorMessage} />
             </Box>
           ) : (
-            <Stack spacing={'3'} className={'events-archive-results'}>
+            <Stack spacing={'3'}>
               {data.isLoading && isSlowLoading && (
                 <Text fontSize={'xs'}
                       color={'gray.500'}
@@ -140,8 +107,7 @@ function Events() {
                   読み込みに時間がかかっています。もうしばらくお待ちください。
                 </Text>
               )}
-              <Stack spacing={'3'}
-                     className={'events-archive-list'}
+              <Stack spacing={'2'}
                      ml={{base: '4', md: '0'}}
                      mr={{base: '4', md: '0'}}
                      >
