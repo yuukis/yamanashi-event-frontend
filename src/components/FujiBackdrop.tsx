@@ -17,7 +17,7 @@ export function FujiBackdrop(props: BoxProps) {
          data-testid={'fuji-backdrop'}
          {...props}
          >
-      <svg viewBox={'0 0 600 210'} width={'100%'} height={'auto'} style={{ display: 'block' }} focusable={'false'}>
+      <svg viewBox={'0 0 600 210'} width={'100%'} style={{ display: 'block', height: 'auto' }} focusable={'false'}>
         <defs>
           <clipPath id={'fuji-backdrop-mountain'}>
             <path d={FUJI_PATH} />

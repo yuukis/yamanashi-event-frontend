@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { FUTURE_EVENTS_ANCHOR_ID } from '../components/YearSwitcher';
-import { ErrorEventBody } from '../components/EventBody';
+import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { GroupMoreEventsLink } from '../components/GroupMoreEventsLink';

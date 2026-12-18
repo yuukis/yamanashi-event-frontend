@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { YEAR_HEADING_ANCHOR_ID } from '../components/YearSwitcher';
-import { ErrorEventBody } from '../components/EventBody';
+import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { StructuredData } from '../components/StructuredData';

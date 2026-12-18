@@ -70,15 +70,6 @@ export function ShareContextIconRow({ ctx, nativeShareLabel = NATIVE_SHARE_LABEL
   );
 }
 
-type ShareIconRowProps = {
-  event: EventWithGroup;
-  nativeShareLabel?: string;
-};
-
-export function ShareIconRow({ event, nativeShareLabel = NATIVE_SHARE_LABEL }: ShareIconRowProps) {
-  return <ShareContextIconRow ctx={toEventShareContext(event)} nativeShareLabel={nativeShareLabel} />;
-}
-
 export function XShareButton({ event }: { event: EventWithGroup }) {
   const ctx = toEventShareContext(event);
 

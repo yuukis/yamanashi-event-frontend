@@ -34,7 +34,6 @@ describe('headerVisibility', () => {
 
   it('keeps the fixed header hidden by default (the static header covers the top)', () => {
     expect(mod.getHeaderVisible()).toBe(false);
-    expect(mod.getHeaderAreaOccupied()).toBe(true);
     expect(mod.getNearPageTop()).toBe(true);
   });
 
@@ -117,75 +116,6 @@ describe('headerVisibility', () => {
     setScrollY(5);
     window.dispatchEvent(new Event('scroll'));
     expect(mod.getHeaderVisible()).toBe(false);
-
-    unsub();
-  });
-
-  it('reports the header area occupied while the static header is on screen', () => {
-    setScrollY(0);
-    const unsub = mod.subscribeHeaderVisibility(() => {});
-
-    setScrollY(40);
-    window.dispatchEvent(new Event('scroll'));
-    expect(mod.getHeaderVisible()).toBe(false);
-    expect(mod.getHeaderAreaOccupied()).toBe(true);
-
-    setScrollY(200);
-    window.dispatchEvent(new Event('scroll'));
-    expect(mod.getHeaderVisible()).toBe(false);
-    expect(mod.getHeaderAreaOccupied()).toBe(false);
-
-    unsub();
-  });
-
-  it('uses the base header height for the occupied range on narrow screens', () => {
-    // setup.ts の matchMedia モックは matches: false(base ブレークポイント扱い)
-    setScrollY(70);
-    const unsub = mod.subscribeHeaderVisibility(() => {});
-
-    expect(mod.getHeaderAreaOccupied()).toBe(false);
-    unsub();
-  });
-
-  it('uses the taller md header height for the occupied range on wide screens', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
-    setScrollY(60);
-    const unsub = mod.subscribeHeaderVisibility(() => {});
-
-    expect(mod.getHeaderAreaOccupied()).toBe(true);
-
-    setScrollY(80);
-    window.dispatchEvent(new Event('scroll'));
-    expect(mod.getHeaderAreaOccupied()).toBe(false);
-
-    unsub();
-  });
-
-  it('scales the occupied range with the root font size', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
-    document.documentElement.style.fontSize = '20px';
-
-    // md のヘッダー高 = 4rem + 7px = 87px なので、80px はまだヘッダー内
-    setScrollY(80);
-    const unsub = mod.subscribeHeaderVisibility(() => {});
-    expect(mod.getHeaderAreaOccupied()).toBe(true);
-
-    setScrollY(100);
-    window.dispatchEvent(new Event('scroll'));
-    expect(mod.getHeaderAreaOccupied()).toBe(false);
-
-    document.documentElement.style.fontSize = '';
-    unsub();
-  });
-
-  it('reports the header area occupied while the fixed header is visible', () => {
-    setScrollY(300);
-    const unsub = mod.subscribeHeaderVisibility(() => {});
-
-    setScrollY(270);
-    window.dispatchEvent(new Event('scroll'));
-    expect(mod.getHeaderVisible()).toBe(true);
-    expect(mod.getHeaderAreaOccupied()).toBe(true);
 
     unsub();
   });

@@ -10,7 +10,6 @@ import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEven
 import { isEventMarked, markEvent, unmarkEvent } from '../utils/markedEvents';
 import { isArchiveEvent } from '../utils/eventGroups';
 import { subscribeMarkedEvents, getMarkedEventsSnapshot, updateMarkedEventsData } from '../utils/markedEventsStore';
-import { buildGroupPagePath } from '../utils/groupPage';
 import { buildEventXSearchUrl, getEventXSearchLabel } from '../utils/eventXSearch';
 import type { EventWithGroup } from '../types/events';
 import { getRecapReturnYear } from '../utils/recapReturn';
@@ -51,15 +50,11 @@ export function useEventBodyData(data: EventBodyProps) {
 
   const title = event.title;
   const sub_title = event.catch;
-  const hash_tag = event.hash_tag;
-  const hash_tag_url = hash_tag ? "https://x.com/hashtag/" + encodeURIComponent(hash_tag) : "";
   const address = event.address;
   const place = event.place;
   const event_url = event.event_url;
-  const owner_name = event.owner_name;
   const group_key = event.group_key;
   const group_name = event.group_name;
-  const group_url = event.group_url;
   const group_image_url = event.group_image_url;
   const is_registered_group = event.is_registered_group;
   const archive_url = event.archive_url;
@@ -166,12 +161,6 @@ export function useEventBodyData(data: EventBodyProps) {
     toggleAttendanceMark();
   };
 
-  const handleGroupLogoClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (group_key) {
-      window.open(buildGroupPagePath(group_key), '_self');
-    }
-  };
   const handleGroupLogoTouch = (e: React.TouchEvent) => {
     e.stopPropagation();
   };
@@ -303,13 +292,9 @@ export function useEventBodyData(data: EventBodyProps) {
 
     title,
     sub_title,
-    hash_tag,
-    hash_tag_url,
     event_url,
-    owner_name,
     group_key,
     group_name,
-    group_url,
     group_image_url,
     has_group_page,
     is_archive_event,
@@ -339,7 +324,6 @@ export function useEventBodyData(data: EventBodyProps) {
     handleCardMarkClick,
     handleMarkButtonTouch,
     handleDrawerMarkClick,
-    handleGroupLogoClick,
     handleGroupLogoTouch,
     handleMenuButtonClick,
     handleMenuButtonTouch,
