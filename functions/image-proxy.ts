@@ -1,19 +1,12 @@
-const ALLOWED_HOSTS = new Set(['media.connpass.com', 'dl.qloba.info', 'yuukis.github.io']);
-const CACHE_TTL_SECONDS = 86400;
+import { IMAGE_PROXY_CACHE_TTL_SECONDS as CACHE_TTL_SECONDS, resolveImageProxyTarget } from '../shared/imageProxy';
 
 export const onRequestGet: PagesFunction = async ({ request }) => {
-  let target: URL;
-  try {
-    target = new URL(new URL(request.url).searchParams.get('url') ?? '');
-  } catch {
-    return new Response('Bad Request', { status: 400 });
+  const target = resolveImageProxyTarget(request.url);
+  if (!target.ok) {
+    return new Response(target.status === 400 ? 'Bad Request' : 'Forbidden', { status: target.status });
   }
 
-  if (target.protocol !== 'https:' || !ALLOWED_HOSTS.has(target.hostname)) {
-    return new Response('Forbidden', { status: 403 });
-  }
-
-  const upstream = await fetch(target.toString(), {
+  const upstream = await fetch(target.url.toString(), {
     cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true },
   });
   const contentType = upstream.headers.get('content-type') ?? '';
