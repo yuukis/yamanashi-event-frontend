@@ -154,7 +154,8 @@ export function SyncButton() {
                 </Collapse>
                 <Collapse in={!!issued} animateOpacity unmountOnExit>
                   <Stack spacing={'3'} align={'center'} pt={'1'}>
-                    <Box bg={'bg.surface'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'border.default'}>
+                    {/* 読み取りに要る明るい余白(クワイエットゾーン)を兼ねるので、ダークモードでも白のままにする */}
+                    <Box bg={'white'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'border.default'}>
                       <QRCodeSVG value={syncUrl} size={160} />
                     </Box>
                     <HStack>

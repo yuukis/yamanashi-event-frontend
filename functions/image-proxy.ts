@@ -6,7 +6,9 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
     return new Response(target.status === 400 ? 'Bad Request' : 'Forbidden', { status: target.status });
   }
 
+  // 許可した置き場所からほかの場所へ転送されないよう、リダイレクトはたどらずに断る
   const upstream = await fetch(target.url.toString(), {
+    redirect: 'manual',
     cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true },
   });
   const contentType = upstream.headers.get('content-type') ?? '';

@@ -16,7 +16,8 @@ function imageProxyForDev(): Plugin {
       return
     }
     try {
-      const upstream = await fetch(target.url)
+      // 許可した置き場所からほかの場所へ転送されないよう、リダイレクトはたどらずに断る
+      const upstream = await fetch(target.url, { redirect: 'manual' })
       const contentType = upstream.headers.get('content-type') ?? ''
       if (!upstream.ok || !contentType.startsWith('image/')) {
         res.statusCode = 502
