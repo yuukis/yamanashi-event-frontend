@@ -49,12 +49,16 @@ export function WidgetPartsSection({
 
   return (
     <Box {...boxProps}>
-      <Heading className={'widget-parts-heading'} size={{base: 'sm', md: 'md'}} mb={'4'} color={'gray.600'}>
-        { heading }
-      </Heading>
-      <Text className={'widget-parts-description'} fontSize={'sm'} color={'gray.600'} mb={'4'} lineHeight={'1.8'}>
-        { description }
-      </Text>
+      {heading && (
+        <Heading className={'widget-parts-heading'} size={{base: 'sm', md: 'md'}} mb={'4'} color={'gray.600'}>
+          { heading }
+        </Heading>
+      )}
+      {description && (
+        <Text className={'widget-parts-description'} fontSize={'sm'} color={'gray.600'} mb={'4'} lineHeight={'1.8'}>
+          { description }
+        </Text>
+      )}
       <SimpleGrid className={'widget-parts-grid'} columns={columns} spacing={'4'}>
         {widgets.map((widget) => (
           <WidgetPickerCard key={widget.key}

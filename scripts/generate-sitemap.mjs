@@ -26,7 +26,7 @@ async function fetchGroupKeys() {
 }
 
 const currentYear = new Date().getFullYear();
-const paths = ['/', '/guide', '/events', '/groups'];
+const paths = ['/', '/guide', '/widgets', '/events', '/groups'];
 for (let year = START_YEAR; year <= currentYear; year++) {
   paths.push(`/events/${year}`);
 }

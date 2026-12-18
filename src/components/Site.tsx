@@ -270,6 +270,11 @@ export function SiteFooter() {
               コミュニティ一覧
             </Link>
           </WrapItem>
+          <WrapItem>
+            <Link href={'/widgets'} fontSize={'sm'} color={'gray.600'} _hover={{color: 'gray.800'}}>
+              ブログパーツ
+            </Link>
+          </WrapItem>
         </Wrap>
         <HStack spacing={'3'}>
           <Button as={'a'}
