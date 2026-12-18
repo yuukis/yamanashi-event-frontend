@@ -429,7 +429,11 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
           <Box gridArea={'thumb'}
                position={'relative'}
                alignSelf={'start'}
+               pointerEvents={'none'}
                >
+            {/* 写真はクリックを奥のカード全体のリンク(LinkOverlay)へ通し、押すと
+                イベントページを開く。position: relative の箱はリンクの層より手前に
+                重なるため、そのままだとクリックを受け止めてしまう。 */}
             <AspectRatio ratio={16 / 9} borderRadius={'md'} overflow={'hidden'} bg={'gray.100'}>
               <Box>
                 <Box position={'absolute'}
@@ -452,7 +456,8 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                        />
               </Box>
             </AspectRatio>
-            <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'}>
+            {/* ロゴはコミュニティのページへの別のリンクなので、押せるように戻す */}
+            <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'} pointerEvents={'auto'}>
               <GroupLogo d={d} boxSize={{ base: '8', md: '10' }} />
             </Box>
           </Box>
