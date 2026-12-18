@@ -234,26 +234,26 @@ function Root() {
   };
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }}>
         <Wrap spacingX={'4'} spacingY={'1'} align={'baseline'}>
           <WrapItem>
-            <Text fontSize={'sm'} color={'gray.700'}>
+            <Text fontSize={'sm'} color={'fg.secondary'}>
               山梨県内で開かれるIT勉強会・コミュニティイベントをまとめています。
             </Text>
           </WrapItem>
           <WrapItem display={{ base: 'none', lg: 'flex' }}>
-            <Link href={'/guide'} fontSize={'sm'} fontWeight={'bold'} color={'primary.900'} textDecoration={'none'}>
+            <Link href={'/guide'} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
               はじめての方へ →
             </Link>
           </WrapItem>
           <WrapItem display={{ base: 'flex', lg: 'none' }}>
             <HStack spacing={'4'} fontSize={'sm'} fontWeight={'bold'}>
-              <Link href={'/guide'} color={'primary.900'} textDecoration={'none'}>はじめての方へ</Link>
-              <Link href={'/groups'} color={'primary.900'} textDecoration={'none'}>コミュニティ</Link>
-              <Link href={'/events'} color={'primary.900'} textDecoration={'none'}>アーカイブ</Link>
+              <Link href={'/guide'} color={'fg.primary'} textDecoration={'none'}>はじめての方へ</Link>
+              <Link href={'/groups'} color={'fg.primary'} textDecoration={'none'}>コミュニティ</Link>
+              <Link href={'/events'} color={'fg.primary'} textDecoration={'none'}>アーカイブ</Link>
             </HStack>
           </WrapItem>
         </Wrap>
@@ -308,7 +308,7 @@ function Root() {
                 <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
               ) : futureEvents.length === 0 ? (
                 <EmptyStateBox>
-                  <Text fontSize={'sm'} color={'gray.600'}>
+                  <Text fontSize={'sm'} color={'fg.muted'}>
                     {hasActiveFilter ? '条件に合う開催予定のイベントはありません' : '開催予定のイベントはまだありません'}
                   </Text>
                 </EmptyStateBox>
@@ -326,7 +326,7 @@ function Root() {
               <SectionToolbar ref={pastHeadingRef} isStuck={isPastHeadingStuck}>
                 <SectionHeading id={PAST_EVENTS_TITLE_ID}
                                 size={'md'}
-                                color={'gray.700'}
+                                color={'fg.secondary'}
                                 count={hasActiveFilter && !data.isLoading && !data.errorMessage ? pastEvents.length : null}
                                 >
                   {hasActiveFilter ? '終了したイベント' : '最近開催されたイベント'}
@@ -337,7 +337,7 @@ function Root() {
               ) : data.errorMessage ? (
                 <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
               ) : pastEvents.length === 0 ? (
-                <EmptyStateBox><Text fontSize={'sm'} color={'gray.600'}>イベントはありません</Text></EmptyStateBox>
+                <EmptyStateBox><Text fontSize={'sm'} color={'fg.muted'}>イベントはありません</Text></EmptyStateBox>
               ) : (
                 <EventListView items={pastListItems}
                                layout={'row'}
@@ -358,7 +358,7 @@ function Root() {
                     {!isPastFullyShown ? (
                       <Button size={'sm'}
                               variant={'outline'}
-                              bg={'white'}
+                              bg={'bg.surface'}
                               borderRadius={'full'}
                               fontWeight={'normal'}
                               onClick={() => setIsPastExpanded(true)}
@@ -366,7 +366,7 @@ function Root() {
                         さらに表示
                       </Button>
                     ) : <Box />}
-                    <Link href={'/events'} fontSize={'sm'} fontWeight={'bold'} color={'primary.900'} textDecoration={'none'}>
+                    <Link href={'/events'} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
                       年別アーカイブを見る →
                     </Link>
                   </HStack>
@@ -376,9 +376,9 @@ function Root() {
 
             <Stack spacing={'1'} mt={'8'} px={{ base: '4', md: '0' }}>
               {data.lastModified && <FooterLastModified lastModified={data.lastModified} />}
-              <Text fontSize={'xs'} color={'gray.600'}>
+              <Text fontSize={'xs'} color={'fg.muted'}>
                 イベント情報は、
-                <Link href={'https://connpass.com'} isExternal color={'primary.900'}>
+                <Link href={'https://connpass.com'} isExternal color={'fg.primary'}>
                   connpass<ExternalLinkIcon mx={'2px'} />
                 </Link>
                 、コミュニティが提供するイベントカレンダー、過去イベントアーカイブから取得しています。
@@ -400,8 +400,8 @@ function Root() {
                                 onDayActivate={handleDayActivate}
                                 />
             <RecapBanner />
-            <Stack bg={'white'} border={'1px solid'} borderColor={'gray.200'} borderRadius={'xl'} p={'4'} spacing={'3'}>
-              <Heading as={'h2'} size={'xs'} color={'gray.700'}>新着イベントを受け取る</Heading>
+            <Stack bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={'4'} spacing={'3'}>
+              <Heading as={'h2'} size={'xs'} color={'fg.secondary'}>新着イベントを受け取る</Heading>
               <Button as={'a'}
                       href={X_ACCOUNT_URL}
                       target={'_blank'}
@@ -414,7 +414,7 @@ function Root() {
                       >
                 X で @ymns_tech_event をフォロー
               </Button>
-              <Text fontSize={'xs'} color={'gray.600'}>
+              <Text fontSize={'xs'} color={'fg.muted'}>
                 ブラウザへの通知は、画面右上のベルから設定できます。
               </Text>
             </Stack>

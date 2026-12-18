@@ -23,8 +23,8 @@ export function FujiBackdrop(props: BoxProps) {
             <path d={FUJI_PATH} />
           </clipPath>
         </defs>
-        <path d={FUJI_PATH} fill={'#E2E8F0'} />
-        <path d={SNOW_PATH} fill={'#F7FAFC'} clipPath={'url(#fuji-backdrop-mountain)'} />
+        <path d={FUJI_PATH} style={{ fill: 'var(--chakra-colors-fuji-mountain)' }} />
+        <path d={SNOW_PATH} style={{ fill: 'var(--chakra-colors-fuji-snow)' }} clipPath={'url(#fuji-backdrop-mountain)'} />
       </svg>
     </Box>
   );

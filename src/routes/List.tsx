@@ -203,7 +203,7 @@ function List({ startYear} : {startYear: number}) {
   const jumpToMonth = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
@@ -276,7 +276,7 @@ function List({ startYear} : {startYear: number}) {
                 <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
               ) : events.length === 0 ? (
                 <EmptyStateBox>
-                  <Text fontSize={'sm'} color={'gray.600'}>
+                  <Text fontSize={'sm'} color={'fg.muted'}>
                     {hasActiveFilter ? '条件に合うイベントはありません' : `${year}年のイベントはありません`}
                   </Text>
                 </EmptyStateBox>

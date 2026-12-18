@@ -66,9 +66,9 @@ function GroupBlock({ group, badge, isSelected, onSelect, width }: GroupBlockPro
               px={'2'}
               borderRadius={'md'}
               border={'1px solid'}
-              borderColor={isSelected ? 'gray.600' : 'gray.300'}
-              bg={isSelected ? 'gray.600' : 'white'}
-              _hover={{ bg: isSelected ? 'gray.700' : 'gray.50' }}
+              borderColor={isSelected ? 'bg.invertedSoft' : 'border.strong'}
+              bg={isSelected ? 'bg.invertedSoft' : 'bg.surface'}
+              _hover={{ bg: isSelected ? 'bg.invertedSoftHover' : 'bg.subtle' }}
               onClick={onSelect}
               >
         {badge && (
@@ -76,8 +76,8 @@ function GroupBlock({ group, badge, isSelected, onSelect, width }: GroupBlockPro
                  top={'0'}
                  left={'2'}
                  transform={'translate(0, -50%)'}
-                 bg={badge === 'new' ? '#f3e8fb' : '#f9f1e8'}
-                 color={badge === 'new' ? 'purple.700' : 'impact.700'}
+                 bg={badge === 'new' ? 'bg.purpleSubtle' : 'bg.impactSubtle'}
+                 color={badge === 'new' ? 'fg.purple' : 'fg.impact'}
                  border={'1px solid'}
                  borderColor={badge === 'new' ? 'purple.500' : 'impact.500'}
                  fontSize={'xs'}
@@ -89,7 +89,7 @@ function GroupBlock({ group, badge, isSelected, onSelect, width }: GroupBlockPro
           </Badge>
         )}
         <Box boxSize={IMAGE_SIZE}
-             bg={'#ffffff'}
+             bg={'bg.surface'}
              borderRadius={'md'}
              display={'flex'}
              alignItems={'center'}
@@ -99,7 +99,7 @@ function GroupBlock({ group, badge, isSelected, onSelect, width }: GroupBlockPro
           {group.imageUrl ? (
             <Image src={group.imageUrl} boxSize={'100%'} fit={'contain'} alt={group.name} />
           ) : (
-            <People color={'gray.400'} />
+            <People color={'fg.faint'} />
           )}
         </Box>
         <Text fontSize={'xs'}
@@ -111,7 +111,7 @@ function GroupBlock({ group, badge, isSelected, onSelect, width }: GroupBlockPro
               flex={'1'}
               minW={0}
               wordBreak={'break-word'}
-              color={isSelected ? 'white' : 'gray.600'}
+              color={isSelected ? 'fg.inverted' : 'fg.muted'}
               >
           {group.name}
         </Text>
@@ -210,7 +210,7 @@ export function GroupSelector({ groups, selected, onSelect, isLoading, showBadge
              px={'2'}
              borderRadius={'md'}
              border={'1px solid'}
-             borderColor={'gray.100'}
+             borderColor={'border.subtle'}
              >
           <Skeleton boxSize={IMAGE_SIZE} flexShrink={0} />
           <Box flex={'1'}>
@@ -254,7 +254,7 @@ export function GroupSelector({ groups, selected, onSelect, isLoading, showBadge
                top={'0'} bottom={'0'} left={'0'}
                w={'10'}
                pointerEvents={'none'}
-               bgGradient={'linear(to-l, rgba(255, 255, 255, 0), #ffffff)'}
+               bgGradient={'linear(to-l, transparent, bg.surface)'}
                />
         )}
         {hasOverflow && !isScrolledToEnd && (
@@ -262,7 +262,7 @@ export function GroupSelector({ groups, selected, onSelect, isLoading, showBadge
                top={'0'} bottom={'0'} right={'0'}
                w={'10'}
                pointerEvents={'none'}
-               bgGradient={'linear(to-r, rgba(255, 255, 255, 0), #ffffff)'}
+               bgGradient={'linear(to-r, transparent, bg.surface)'}
                />
         )}
       </Box>

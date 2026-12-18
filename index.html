@@ -19,6 +19,19 @@
           title="Yamanashi Developer Hub - 新着・更新イベント"
           href="https://feed.event.yamanashi.dev/feed.xml" />
     <title>Yamanashi Developer Hub</title>
+    <script>
+      // React の描画前に色モードを決め、ダークモードの端末で一瞬白く光らないようにする。
+      // 判定は src/utils/colorMode.ts の isLightOnlyPath と合わせること。
+      (function () {
+        try {
+          var lightOnly = /^\/(widget|recap)(\/|$)/.test(location.pathname);
+          var dark = !lightOnly && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var mode = dark ? 'dark' : 'light';
+          document.documentElement.dataset.theme = mode;
+          document.documentElement.style.colorScheme = mode;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

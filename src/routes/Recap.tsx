@@ -11,7 +11,8 @@ import { sortByStartedAtAsc } from '../utils/eventSort';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { loadRecapExclusions, saveRecapExclusions } from '../utils/recapExclusionsStore';
 import { buildRecapMarkingPath } from '../utils/recapReturn';
-import { loadLogoBackground, renderRecapImage } from '../utils/recapImage';
+import { renderRecapImage } from '../utils/recapImage';
+import { loadLogoBackground } from '../utils/logoBackground';
 import { fitLogoInCircle, type LogoSize } from '../utils/recapLogo';
 import { MAX_RECAP_NAME_LENGTH, loadRecapName, normalizeRecapName, saveRecapName } from '../utils/recapNameStore';
 import {

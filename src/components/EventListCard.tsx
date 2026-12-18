@@ -37,6 +37,7 @@ import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { buildEventShareUrl, buildXShareUrl, toEventShareContext } from '../utils/share';
 import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
+import { useLogoBackground } from '../utils/logoBackground';
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import { EventActionsDrawer } from './EventActionsDrawer';
 import { ShareButton, XShareButton } from './ShareButtons';
@@ -85,14 +86,16 @@ function getLayout(hasImage: boolean) {
 }
 
 function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string }) {
+  // ロゴの外周の色で枠を塗り伸ばし、正方形でないロゴでも枠いっぱいに見せる
+  const logoBackground = useLogoBackground(d.group_image_url);
   if (!d.group_image_url) {
     return null;
   }
   const logo = (
     <Box boxSize={boxSize}
-         bg={'white'}
+         bg={logoBackground}
          border={'1px solid'}
-         borderColor={'gray.200'}
+         borderColor={'border.default'}
          borderRadius={'lg'}
          overflow={'hidden'}
          p={'0.5'}
@@ -154,7 +157,7 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
     return null;
   }
   return (
-    <HStack spacing={'1.5'} color={'gray.600'} minW={0} {...rest}>
+    <HStack spacing={'1.5'} color={'fg.muted'} minW={0} {...rest}>
       {placeText && (
         <>
           <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
@@ -165,7 +168,7 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
         // display の切り替えは外側の箱で行う。Text に display を渡すと、
         // noOfLines(1行で省略)の指定が上書きされて折り返してしまう。
         <Box display={groupNameDisplay} minW={0} maxW={'50%'} flexShrink={0}>
-          <Text noOfLines={1} color={'gray.500'}>
+          <Text noOfLines={1} color={'fg.subtle'}>
             {placeText && '· '}{groupName}
           </Text>
         </Box>
@@ -188,7 +191,7 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
                         size={'sm'}
                         variant={d.isMarked ? 'solid' : 'ghost'}
                         colorScheme={d.isMarked ? 'yellow' : 'gray'}
-                        color={d.isMarked ? undefined : 'gray.600'}
+                        color={d.isMarked ? undefined : 'fg.muted'}
                         onClick={d.handleCardMarkClick}
                         onTouchStart={d.handleMarkButtonTouch}
                         onTouchMove={d.handleMarkButtonTouch}
@@ -202,7 +205,7 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
             <Stack spacing={'2'}>
               <Stack spacing={'0'}>
                 <Text fontSize={'sm'} fontWeight={'bold'}>{d.attendanceMarkConfirmationText}</Text>
-                <Text fontSize={'xs'} color={'gray.500'}>{d.attendanceInviteSubtext}</Text>
+                <Text fontSize={'xs'} color={'fg.subtle'}>{d.attendanceInviteSubtext}</Text>
               </Stack>
               <XShareButton event={d.event} />
               <ShareButton event={d.event} label={d.nativeShareLabel} />
@@ -217,7 +220,7 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
                       icon={<FiMoreHorizontal />}
                       size={'sm'}
                       variant={'ghost'}
-                      color={'gray.600'}
+                      color={'fg.muted'}
                       />
           {/* 後ろに並ぶカードのボタン類(zIndex 1)に隠れないよう、body 直下に出す。 */}
           <Portal>
@@ -263,7 +266,7 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
                     icon={<FiMoreHorizontal />}
                     size={'sm'}
                     variant={'ghost'}
-                    color={'gray.600'}
+                    color={'fg.muted'}
                     onClick={d.handleMenuButtonClick}
                     onTouchStart={d.handleMenuButtonTouch}
                     onTouchMove={d.handleMenuButtonTouch}
@@ -330,20 +333,20 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                  },
                }}
                columnGap={{ base: '3', md: '4' }}
-               bg={'white'}
+               bg={'bg.surface'}
                border={'1px solid'}
-               borderColor={'gray.200'}
+               borderColor={'border.default'}
                borderRadius={'xl'}
                boxShadow={'xs'}
                p={{ base: '4', md: '5' }}
                transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
-               _hover={{ md: { boxShadow: 'md', borderColor: 'gray.300' } }}
+               _hover={{ md: { boxShadow: 'md', borderColor: 'border.strong' } }}
                {...(!d.isDesktopScreenSize && {
                  onTouchStart: d.handleTouchStart,
                  onTouchMove: d.handleTouchMove,
                  onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
-                 _active: { bg: 'gray.50' },
+                 _active: { bg: 'bg.subtle' },
                })}
                >
         <Box id={getEventAnchorId(d.event.uid)}
@@ -361,24 +364,24 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                align={{ base: 'baseline', md: 'flex-start' }}
                wrap={'wrap'}
                mb={{ base: '1.5', md: '0' }}
-               color={'gray.800'}
+               color={'fg.default'}
                sx={{ fontVariantNumeric: 'tabular-nums' }}
                >
           {d.now_year !== d.start_year && (
-            <Text fontSize={'xs'} color={'gray.600'}>{d.start_year}年</Text>
+            <Text fontSize={'xs'} color={'fg.muted'}>{d.start_year}年</Text>
           )}
           <Text fontSize={{ base: '2xl', md: '3xl' }} fontWeight={'bold'} lineHeight={'1'} letterSpacing={'tight'}>
             {d.start_month}
-            <Text as={'span'} fontWeight={'normal'} color={'gray.400'} mx={'0.5'}>/</Text>
+            <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
             {d.start_day}
           </Text>
-          <Text fontSize={'sm'} color={'gray.600'}>{d.start_dow} {d.start_time}〜</Text>
+          <Text fontSize={'sm'} color={'fg.muted'}>{d.start_dow} {d.start_time}〜</Text>
           {dayLabel && (
             <Badge borderRadius={'full'}
                    px={'2'}
                    fontSize={'xs'}
-                   bg={dayLabel.emphasis ? 'impact.700' : 'gray.100'}
-                   color={dayLabel.emphasis ? 'white' : 'gray.700'}
+                   bg={dayLabel.emphasis ? 'impact.700' : 'bg.muted'}
+                   color={dayLabel.emphasis ? 'white' : 'fg.secondary'}
                    >
               {dayLabel.text}
             </Badge>
@@ -401,8 +404,8 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                      display={{ base: 'inline', md: 'block' }}
                      fontSize={{ base: 'md', md: 'lg' }}
                      lineHeight={'short'}
-                     color={'gray.800'}
-                     _groupHover={{ color: 'primary.900' }}
+                     color={'fg.default'}
+                     _groupHover={{ color: 'fg.primary' }}
                      >
               {d.isDesktopScreenSize ? (
                 <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
@@ -411,7 +414,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
               ) : d.title}
             </Heading>
             {d.is_new && !d.has_ended && (
-              <Badge flexShrink={0} mt={'1'} bg={'impact.100'} color={'impact.900'} fontSize={'xs'}>NEW</Badge>
+              <Badge flexShrink={0} mt={'1'} bg={'bg.impactMuted'} color={'fg.impactStrong'} fontSize={'xs'}>NEW</Badge>
             )}
             {d.is_archive_event && (
               <Badge flexShrink={0} mt={'1'} colorScheme={'secondary'} variant={'subtle'}>アーカイブ</Badge>
@@ -419,7 +422,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
           </HStack>
           <Box gridArea={'meta'} minW={0}>
           {d.sub_title && (
-            <Text fontSize={'sm'} color={'gray.600'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
+            <Text fontSize={'sm'} color={'fg.muted'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
           )}
           <PlaceLine d={d} showGroupName={showGroupName} mt={'2'} fontSize={'sm'} />
           </Box>
@@ -434,7 +437,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
             {/* 写真はクリックを奥のカード全体のリンク(LinkOverlay)へ通し、押すと
                 イベントページを開く。position: relative の箱はリンクの層より手前に
                 重なるため、そのままだとクリックを受け止めてしまう。 */}
-            <AspectRatio ratio={16 / 9} borderRadius={'md'} overflow={'hidden'} bg={'gray.100'}>
+            <AspectRatio ratio={16 / 9} borderRadius={'md'} overflow={'hidden'} bg={'bg.muted'}>
               <Box>
                 <Box position={'absolute'}
                      inset={'-4'}
@@ -493,15 +496,15 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                          borderRadius={'full'}
                          fontWeight={'normal'}
                          variant={'outline'}
-                         color={isSelected ? 'white' : 'gray.700'}
-                         bg={isSelected ? 'gray.700' : 'white'}
+                         color={isSelected ? 'fg.inverted' : 'fg.secondary'}
+                         bg={isSelected ? 'bg.invertedHover' : 'bg.surface'}
                          boxShadow={'none'}
                          border={'1px solid'}
-                         borderColor={isSelected ? 'gray.700' : 'gray.200'}
+                         borderColor={isSelected ? 'bg.invertedHover' : 'border.default'}
                          {...(isClickable && {
                            as: 'button' as const,
                            cursor: 'pointer',
-                           _hover: { borderColor: 'gray.500' },
+                           _hover: { borderColor: 'border.emphasized' },
                            onClick: () => d.onKeywordClick?.(keyword),
                          })}
                          >
@@ -518,8 +521,8 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                      variant={'outline'}
                      boxShadow={'none'}
                      border={'1px dashed'}
-                     borderColor={'gray.300'}
-                     color={'gray.600'}
+                     borderColor={'border.strong'}
+                     color={'fg.muted'}
                      cursor={'pointer'}
                      aria-label={`キーワードをあと${hiddenKeywordCount}件表示`}
                      onClick={(e: React.MouseEvent) => { e.stopPropagation(); setIsKeywordsExpanded(true); }}
@@ -564,9 +567,9 @@ export function SkeletonEventListCard() {
     <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: '5.5rem minmax(0, 1fr) 12.5rem' }}
           columnGap={'4'}
           rowGap={'2'}
-          bg={'white'}
+          bg={'bg.surface'}
           border={'1px solid'}
-          borderColor={'gray.200'}
+          borderColor={'border.default'}
           borderRadius={'xl'}
           p={{ base: '4', md: '5' }}
           >
@@ -609,13 +612,13 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                px={{ base: '3', md: '5' }}
                py={'3'}
                transition={'background-color 150ms ease-out'}
-               _hover={{ md: { bg: 'gray.50' } }}
+               _hover={{ md: { bg: 'bg.subtle' } }}
                {...(!d.isDesktopScreenSize && {
                  onTouchStart: d.handleTouchStart,
                  onTouchMove: d.handleTouchMove,
                  onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
-                 _active: { bg: 'gray.50' },
+                 _active: { bg: 'bg.subtle' },
                })}
                >
         <Box id={getEventAnchorId(d.event.uid)}
@@ -627,16 +630,16 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
              aria-hidden
              />
 
-        <Stack gridArea={'date'} spacing={'0.5'} color={'gray.800'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+        <Stack gridArea={'date'} spacing={'0.5'} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
           {d.now_year !== d.start_year && (
-            <Text fontSize={'xs'} color={'gray.600'} lineHeight={'1'}>{d.start_year}年</Text>
+            <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'}>{d.start_year}年</Text>
           )}
           <Text fontSize={{ base: 'lg', md: 'xl' }} fontWeight={'bold'} lineHeight={'1.1'} letterSpacing={'tight'}>
             {d.start_month}
-            <Text as={'span'} fontWeight={'normal'} color={'gray.400'} mx={'0.5'}>/</Text>
+            <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
             {d.start_day}
           </Text>
-          <Text fontSize={'xs'} color={'gray.600'} whiteSpace={'nowrap'}>
+          <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}>
             {d.start_dow} {d.start_time}〜
           </Text>
         </Stack>
@@ -646,9 +649,9 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
             <Heading as={'h3'}
                      fontSize={{ base: 'sm', md: 'md' }}
                      lineHeight={'short'}
-                     color={'gray.800'}
+                     color={'fg.default'}
                      noOfLines={2}
-                     _groupHover={{ color: 'primary.900' }}
+                     _groupHover={{ color: 'fg.primary' }}
                      >
               {d.isDesktopScreenSize ? (
                 <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
@@ -661,14 +664,14 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                      borderRadius={'full'}
                      px={'2'}
                      fontSize={'2xs'}
-                     bg={dayLabel.emphasis ? 'impact.700' : 'gray.100'}
-                     color={dayLabel.emphasis ? 'white' : 'gray.700'}
+                     bg={dayLabel.emphasis ? 'impact.700' : 'bg.muted'}
+                     color={dayLabel.emphasis ? 'white' : 'fg.secondary'}
                      >
                 {dayLabel.text}
               </Badge>
             )}
             {d.is_new && !d.has_ended && (
-              <Badge flexShrink={0} bg={'impact.100'} color={'impact.900'} fontSize={'2xs'}>NEW</Badge>
+              <Badge flexShrink={0} bg={'bg.impactMuted'} color={'fg.impactStrong'} fontSize={'2xs'}>NEW</Badge>
             )}
             {d.is_archive_event && (
               <Badge flexShrink={0} colorScheme={'secondary'} variant={'subtle'} fontSize={'2xs'}>アーカイブ</Badge>
@@ -716,11 +719,11 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
 export function SkeletonEventListRows({ count = 5 }: { count?: number }) {
   return (
     <Stack spacing={'0'}
-           bg={'white'}
+           bg={'bg.surface'}
            border={'1px solid'}
-           borderColor={'gray.200'}
+           borderColor={'border.default'}
            borderRadius={'xl'}
-           divider={<Box borderColor={'gray.100'} borderBottomWidth={'1px'} />}
+           divider={<Box borderColor={'border.subtle'} borderBottomWidth={'1px'} />}
            >
       {Array.from({ length: count }, (_, index) => (
         <HStack key={index} spacing={'4'} px={{ base: '3', md: '5' }} py={'3'}>

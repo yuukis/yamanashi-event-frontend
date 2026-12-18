@@ -38,13 +38,13 @@ export function EventListView({
   if (layout === 'row') {
     return (
       <Box mx={{ base: '4', md: '0' }}
-           bg={'white'}
+           bg={'bg.surface'}
            border={'1px solid'}
-           borderColor={'gray.200'}
+           borderColor={'border.default'}
            borderRadius={'xl'}
            boxShadow={'xs'}
            overflow={'hidden'}
-           sx={{ '& > *:not(:last-child)': { borderBottom: '1px solid', borderColor: 'gray.100' } }}
+           sx={{ '& > *:not(:last-child)': { borderBottom: '1px solid', borderColor: 'border.subtle' } }}
            >
         <AnimatePresence initial={false}>
           {items.map(({ event, anchorId, summaryDescriptionYear: itemSummaryDescriptionYear }) => (

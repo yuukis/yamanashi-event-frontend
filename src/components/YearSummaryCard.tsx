@@ -31,7 +31,7 @@ function YearLabel({ children }: { children: ReactNode }) {
 }
 
 function Divider() {
-  return <Box alignSelf={'stretch'} w={'1px'} bg={'gray.100'} flexShrink={0} />;
+  return <Box alignSelf={'stretch'} w={'1px'} bg={'border.subtle'} flexShrink={0} />;
 }
 
 function MonthChartFrame({ children }: { children: ReactNode }) {
@@ -42,7 +42,7 @@ function MonthChartFrame({ children }: { children: ReactNode }) {
           gap={BAR_GAP}
           p={{ base: '1', md: '1.5' }}
           borderRadius={'md'}
-          bg={'gray.50'}
+          bg={'bg.subtle'}
           boxSizing={'content-box'}
           >
       {children}
@@ -59,11 +59,11 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
              gap={ROW_GAP}
              borderRadius={'xl'}
              border={'1px solid'}
-             borderColor={'gray.200'}
-             bg={'white'}
+             borderColor={'border.default'}
+             bg={'bg.surface'}
              px={ROW_PX}
              py={ROW_PY}
-             _hover={{ borderColor: 'gray.300', shadow: 'sm' }}
+             _hover={{ borderColor: 'border.strong', shadow: 'sm' }}
              transition={'box-shadow 120ms ease-out, border-color 120ms ease-out'}
              >
       <YearLabel>
@@ -71,7 +71,7 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
           <Text fontSize={{ base: '2xl', md: '3xl', lg: '4xl' }}
                 fontWeight={'300'}
                 lineHeight={1}
-                color={'gray.800'}
+                color={'fg.default'}
                 whiteSpace={'nowrap'}
                 sx={{ fontVariantNumeric: 'tabular-nums' }}
                 >
@@ -94,7 +94,7 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
                         zIndex={1}
                         boxSize={AVATAR_SIZE}
                         borderRadius={'full'}
-                        bg={'gray.100'}
+                        bg={'bg.muted'}
                         boxShadow={AVATAR_RING}
                         overflow={'hidden'}
                         flexShrink={0}
@@ -109,7 +109,7 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
                     <Image src={group.image_url} boxSize={'100%'} fit={'cover'} alt={''} />
                   ) : (
                     // 汎用アイコンだとどのコミュニティか見分けがつかないため、名前の頭文字を出す
-                    <Text as={'span'} aria-hidden={'true'} fontSize={{ base: 'xs', lg: 'sm' }} fontWeight={'bold'} color={'gray.600'}>
+                    <Text as={'span'} aria-hidden={'true'} fontSize={{ base: 'xs', lg: 'sm' }} fontWeight={'bold'} color={'fg.muted'}>
                       {getGroupInitial(name)}
                     </Text>
                   )}
@@ -118,7 +118,7 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
             );
           })
         ) : (
-          <Text fontSize={'sm'} color={'gray.500'} whiteSpace={'nowrap'}>活動記録なし</Text>
+          <Text fontSize={'sm'} color={'fg.subtle'} whiteSpace={'nowrap'}>活動記録なし</Text>
         )}
       </Flex>
 
@@ -137,8 +137,8 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
                    h={`${heightPct}%`}
                    minH={'1px'}
                    borderRadius={'1px 1px 0 0'}
-                   bg={hasEvents ? 'teal.400' : 'gray.200'}
-                   _hover={{ bg: hasEvents ? 'teal.600' : 'gray.300' }}
+                   bg={hasEvents ? 'activity.bar' : 'bg.emphasized'}
+                   _hover={{ bg: hasEvents ? 'activity.barHover' : 'bg.strong' }}
                    tabIndex={0}
                    aria-label={label}
                    data-month-bar={bucket.period}
@@ -159,8 +159,8 @@ export function YearSummaryCardSkeleton() {
           gap={ROW_GAP}
           borderRadius={'xl'}
           border={'1px solid'}
-          borderColor={'gray.200'}
-          bg={'white'}
+          borderColor={'border.default'}
+          bg={'bg.surface'}
           px={ROW_PX}
           py={ROW_PY}
           >

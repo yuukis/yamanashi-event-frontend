@@ -135,7 +135,7 @@ function Groups() {
   const hasNoMatch = isLoaded && visibleShelves.length === 0 && visibleOtherGroups.length === 0;
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-groups'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'コミュニティ一覧', href: '/groups' }]} />
@@ -167,9 +167,9 @@ function Groups() {
                 <Spacer />
                 <InputGroup size={'sm'} w={{ base: '11rem', md: '16rem' }} flexShrink={1}>
                   <InputLeftElement pointerEvents={'none'}>
-                    <SearchIcon color={'gray.500'} />
+                    <SearchIcon color={'fg.subtle'} />
                   </InputLeftElement>
-                  <Input bg={'white'}
+                  <Input bg={'bg.surface'}
                          borderRadius={'full'}
                          placeholder={'名前で検索'}
                          value={query}
@@ -187,7 +187,7 @@ function Groups() {
                         px={{ base: '4', md: '0' }}
                         pb={'3'}
                         >
-                  <Text fontSize={'sm'} color={'gray.600'} flexShrink={0} lineHeight={'2rem'}>テーマ</Text>
+                  <Text fontSize={'sm'} color={'fg.muted'} flexShrink={0} lineHeight={'2rem'}>テーマ</Text>
                   {/* スマホは1行に並べて横にスクロールさせ、縦に場所を取らないようにする。 */}
                   <Wrap spacing={'1.5'}
                         minW={0}
@@ -207,10 +207,10 @@ function Groups() {
                                   borderRadius={'full'}
                                   fontWeight={'normal'}
                                   variant={isSelected ? 'solid' : 'outline'}
-                                  bg={isSelected ? 'gray.800' : 'white'}
-                                  color={isSelected ? 'white' : 'gray.700'}
-                                  borderColor={'gray.300'}
-                                  _hover={{ bg: isSelected ? 'gray.700' : 'gray.50' }}
+                                  bg={isSelected ? 'bg.inverted' : 'bg.surface'}
+                                  color={isSelected ? 'fg.inverted' : 'fg.secondary'}
+                                  borderColor={'border.strong'}
+                                  _hover={{ bg: isSelected ? 'bg.invertedHover' : 'bg.subtle' }}
                                   aria-pressed={isSelected}
                                   onClick={() => setSelectedTheme(theme)}
                                   >
@@ -232,7 +232,7 @@ function Groups() {
                 ))}
                 {hasNoMatch && (
                   <EmptyStateBox borderRadius={'xl'}>
-                    <Text fontSize={'sm'} color={'gray.600'}>該当するコミュニティが見つかりませんでした。</Text>
+                    <Text fontSize={'sm'} color={'fg.muted'}>該当するコミュニティが見つかりませんでした。</Text>
                   </EmptyStateBox>
                 )}
               </Stack>
@@ -243,7 +243,7 @@ function Groups() {
                 <SectionHeading id={OTHER_SECTION_TITLE_ID} size={'md'} count={visibleOtherGroups.length}>
                   このほかのコミュニティ
                 </SectionHeading>
-                <Text fontSize={'sm'} color={'gray.600'} mt={'1'} mb={'3'}>
+                <Text fontSize={'sm'} color={'fg.muted'} mt={'1'} mb={'3'}>
                   各コミュニティのページから、これまでのイベントを見られます。
                 </Text>
                 <SimpleGrid as={'ul'} columns={{ base: 1, md: 2, lg: 3 }} spacing={'2'}>

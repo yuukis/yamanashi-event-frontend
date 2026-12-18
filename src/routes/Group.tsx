@@ -42,6 +42,7 @@ import { sanitizeDescriptionHtml } from '../utils/descriptionHtml';
 import { scrollToCurrentHash } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
+import { useLogoBackground } from '../utils/logoBackground';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
 // 未来のイベントは通常この件数を大きく下回るため、1ページ目だけで
@@ -69,8 +70,8 @@ function computeHasMorePastEvents(eventsPage: GroupEventsPage, fallbackPage: num
 function GroupStat({ label, value, unit, testId }: { label: string; value: number | string; unit: string; testId: string }) {
   return (
     <Box data-testid={testId} minW={'0'}>
-      <Text fontSize={'xs'} color={'gray.500'} whiteSpace={'nowrap'}>{label}</Text>
-      <Text fontSize={'sm'} color={'gray.700'} whiteSpace={'nowrap'}>
+      <Text fontSize={'xs'} color={'fg.subtle'} whiteSpace={'nowrap'}>{label}</Text>
+      <Text fontSize={'sm'} color={'fg.secondary'} whiteSpace={'nowrap'}>
         <Text as={'span'} fontSize={'lg'} fontWeight={'bold'} mr={'1'}>{value}</Text>
         {unit}
       </Text>
@@ -81,7 +82,7 @@ function GroupStat({ label, value, unit, testId }: { label: string; value: numbe
 function GroupStatSkeleton({ label, testId }: { label: string; testId: string }) {
   return (
     <Box data-testid={testId} minW={'0'}>
-      <Text fontSize={'xs'} color={'gray.500'} whiteSpace={'nowrap'}>{label}</Text>
+      <Text fontSize={'xs'} color={'fg.subtle'} whiteSpace={'nowrap'}>{label}</Text>
       <Skeleton h={'1.25rem'} w={'2.5rem'} mt={'1'} />
     </Box>
   );
@@ -95,12 +96,14 @@ const GROUP_GRID_AREAS = {
 };
 
 function GroupLogoBox({ imageUrl, title }: { imageUrl?: string | null; title: string }) {
+  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
+  const logoBackground = useLogoBackground(imageUrl);
   return (
     <Center boxSize={{base: '16', md: '24'}}
             flexShrink={0}
-            bg={'white'}
+            bg={imageUrl ? logoBackground : 'bg.surface'}
             border={'1px solid'}
-            borderColor={'gray.200'}
+            borderColor={'border.default'}
             borderRadius={'xl'}
             overflow={'hidden'}
             p={'1'}
@@ -108,7 +111,7 @@ function GroupLogoBox({ imageUrl, title }: { imageUrl?: string | null; title: st
       {imageUrl ? (
         <Image src={imageUrl} boxSize={'100%'} fit={'contain'} alt={title} />
       ) : (
-        <People boxSize={'8'} color={'gray.400'} />
+        <People boxSize={'8'} color={'fg.faint'} />
       )}
     </Center>
   );
@@ -130,7 +133,7 @@ function GroupProfileSkeleton() {
             </Wrap>
           </Stack>
         </Stack>
-        <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'gray.100'} spacing={{base: '5', md: '8'}}>
+        <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'border.subtle'} spacing={{base: '5', md: '8'}}>
           {['開催イベント', '活動開始', 'メンバー'].map((label) => (
             <Stack key={label} spacing={'2'} minW={'4.5rem'}>
               <Skeleton h={'0.75rem'} w={'3.75rem'} borderRadius={'full'} />
@@ -171,21 +174,21 @@ function GroupProfileSkeleton() {
 // 文書のアウトラインには参加させない。
 const DESCRIPTION_STYLES = {
   fontSize: 'sm',
-  color: 'gray.700',
+  color: 'fg.secondary',
   lineHeight: '1.8',
   '& > :first-of-type': { marginTop: '0' },
   '& p': { marginBottom: '0.6em' },
   '& .desc-h1, & .desc-h2': { fontSize: 'md', fontWeight: 'bold', marginTop: '1em', marginBottom: '0.4em' },
   '& .desc-h3, & .desc-h4, & .desc-h5, & .desc-h6': { fontWeight: 'bold', marginTop: '1em', marginBottom: '0.4em' },
-  '& a': { color: 'primary.800', textDecoration: 'underline' },
+  '& a': { color: 'fg.primarySoft', textDecoration: 'underline' },
   '& ul, & ol': { paddingLeft: '1.6em', marginBottom: '0.6em' },
   '& table': { display: 'block', overflowX: 'auto', maxWidth: '100%', borderCollapse: 'collapse', marginBottom: '0.6em' },
-  '& th, & td': { border: '1px solid', borderColor: 'gray.200', padding: '0.25em 0.6em' },
-  '& th': { bg: 'gray.50' },
-  '& blockquote': { borderLeft: '3px solid', borderLeftColor: 'gray.200', paddingLeft: '0.75em', color: 'gray.600', marginBottom: '0.6em' },
-  '& pre': { bg: 'gray.50', padding: '0.5em 0.75em', borderRadius: 'md', overflowX: 'auto', fontSize: 'xs', marginBottom: '0.6em' },
-  '& code': { fontFamily: 'mono', fontSize: '0.9em', bg: 'gray.50', paddingX: '0.3em', borderRadius: 'sm' },
-  '& hr': { marginY: '0.75em', borderColor: 'gray.200' },
+  '& th, & td': { border: '1px solid', borderColor: 'border.default', padding: '0.25em 0.6em' },
+  '& th': { bg: 'bg.subtle' },
+  '& blockquote': { borderLeft: '3px solid', borderLeftColor: 'border.default', paddingLeft: '0.75em', color: 'fg.muted', marginBottom: '0.6em' },
+  '& pre': { bg: 'bg.subtle', padding: '0.5em 0.75em', borderRadius: 'md', overflowX: 'auto', fontSize: 'xs', marginBottom: '0.6em' },
+  '& code': { fontFamily: 'mono', fontSize: '0.9em', bg: 'bg.subtle', paddingX: '0.3em', borderRadius: 'sm' },
+  '& hr': { marginY: '0.75em', borderColor: 'border.default' },
 };
 
 function CollapsibleDescription({ html }: { html: string }) {
@@ -247,7 +250,7 @@ function CollapsibleDescription({ html }: { html: string }) {
                 size={'sm'}
                 mt={'2'}
                 fontWeight={'normal'}
-                color={'primary.800'}
+                color={'fg.primarySoft'}
                 rightIcon={isExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
                 aria-expanded={isExpanded}
                 onClick={() => setIsExpanded(!isExpanded)}
@@ -491,7 +494,7 @@ function Group() {
 
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-group'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
@@ -511,7 +514,7 @@ function Group() {
         ) : data.isNotFound ? (
           <EmptyStateBox mx={{base: '4', md: '0'}} borderRadius={'xl'}>
             <Stack alignItems={'center'} py={'4'} spacing={'4'}>
-              <Text color={'gray.600'}>コミュニティが見つかりませんでした</Text>
+              <Text color={'fg.muted'}>コミュニティが見つかりませんでした</Text>
               <Button as={'a'} href={'/'} size={'sm'} colorScheme={'primary'} variant={'outline'}>
                 トップページでイベントを見る
               </Button>
@@ -527,11 +530,11 @@ function Group() {
               <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
                 <GroupLogoBox imageUrl={group.image_url} title={group.title} />
                 <Box minW={'0'} flex={'1'}>
-                  <Heading as={'h1'} size={'lg'} color={'gray.800'} lineHeight={'short'}>
+                  <Heading as={'h1'} size={'lg'} color={'fg.default'} lineHeight={'short'}>
                     {group.title}
                   </Heading>
                   {group.sub_title && (
-                    <Text fontSize={'sm'} color={'gray.600'} mt={'1'}>
+                    <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>
                       {group.sub_title}
                     </Text>
                   )}
@@ -543,11 +546,11 @@ function Group() {
                                borderRadius={'full'}
                                fontWeight={'normal'}
                                variant={'outline'}
-                               color={'gray.700'}
-                               bg={'white'}
+                               color={'fg.secondary'}
+                               bg={'bg.surface'}
                                boxShadow={'none'}
                                border={'1px solid'}
-                               borderColor={'gray.200'}
+                               borderColor={'border.default'}
                                >
                             {keyword}
                           </Tag>
@@ -558,7 +561,7 @@ function Group() {
                 </Box>
               </Stack>
               {(eventCount > 0 || firstEventYear || isFirstEventYearLoading || (group.member_users_count ?? 0) > 0) && (
-                <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'gray.100'} spacing={{base: '5', md: '8'}}>
+                <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'border.subtle'} spacing={{base: '5', md: '8'}}>
                   {eventCount > 0 && (
                     <WrapItem>
                       <GroupStat label={'開催イベント'} value={eventCount} unit={eventCountUnit} testId={'group-stat-events'} />
@@ -597,7 +600,7 @@ function Group() {
                                data-testid={'group-about'}
                                data-has-description={hasDescription}
                                >
-                    <Heading as={'h2'} id={'group-about-title'} size={'xs'} color={'gray.700'} mb={'3'}>
+                    <Heading as={'h2'} id={'group-about-title'} size={'xs'} color={'fg.secondary'} mb={'3'}>
                       {hasDescription ? 'コミュニティについて' : 'リンク'}
                     </Heading>
                     {hasDescription && <CollapsibleDescription html={descriptionHtml} />}
@@ -627,7 +630,7 @@ function Group() {
 
               <Box gridArea={'tools'} px={{base: '4', md: '0'}}>
                 <SurfaceCard as={'section'} aria-labelledby={'group-tools-title'}>
-                  <Heading as={'h2'} id={'group-tools-title'} size={'xs'} color={'gray.700'} mb={'3'}>
+                  <Heading as={'h2'} id={'group-tools-title'} size={'xs'} color={'fg.secondary'} mb={'3'}>
                     フォロー・共有
                   </Heading>
                   <Wrap spacing={'2'}>
@@ -658,7 +661,7 @@ function Group() {
                     </WrapItem>
                   </Wrap>
                   <HStack spacing={'2'} mt={'3'}>
-                    <Text fontSize={'xs'} color={'gray.600'}>このページをシェア</Text>
+                    <Text fontSize={'xs'} color={'fg.muted'}>このページをシェア</Text>
                     <ShareContextIconRow ctx={{
                                            title: `${group.title} - 山梨のITコミュニティ | Yamanashi Developer Hub`,
                                            url: buildGroupPageUrl(group.key),
@@ -678,7 +681,7 @@ function Group() {
                   </SectionToolbar>
                   {upcomingEvents.length === 0 ? (
                     <EmptyStateBox>
-                      <Text fontSize={'sm'} color={'gray.600'}>
+                      <Text fontSize={'sm'} color={'fg.muted'}>
                         現在予定されているイベントはありません。
                       </Text>
                     </EmptyStateBox>
@@ -702,7 +705,7 @@ function Group() {
                   </SectionToolbar>
                   {pastEvents.length === 0 ? (
                     <EmptyStateBox>
-                      <Text fontSize={'sm'} color={'gray.600'}>イベントはありません</Text>
+                      <Text fontSize={'sm'} color={'fg.muted'}>イベントはありません</Text>
                     </EmptyStateBox>
                   ) : (
                     <EventListView items={pastEvents.map((event) => ({
@@ -718,7 +721,7 @@ function Group() {
                     <Box px={{base: '4', md: '0'}} mt={'4'}>
                       <Button size={'sm'}
                               variant={'outline'}
-                              bg={'white'}
+                              bg={'bg.surface'}
                               borderRadius={'full'}
                               fontWeight={'normal'}
                               w={'full'}
@@ -729,7 +732,7 @@ function Group() {
                         過去のイベントをもっと見る
                       </Button>
                       {data.loadMorePastEventsErrorMessage && (
-                        <Text fontSize={'xs'} color={'impact.600'} mt={'2'} textAlign={'center'}>
+                        <Text fontSize={'xs'} color={'fg.impact'} mt={'2'} textAlign={'center'}>
                           読み込みに失敗しました({data.loadMorePastEventsErrorMessage})
                         </Text>
                       )}

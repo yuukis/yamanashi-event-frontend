@@ -110,7 +110,7 @@ function Widgets() {
   ];
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'ブログパーツ', href: '/widgets' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
@@ -118,7 +118,7 @@ function Widgets() {
                    description={'コミュニティのサイトやブログに、山梨のイベント情報を埋め込めます。ブログパーツを選ぶと、プレビューと埋め込み用のコードを確認できます。'}
                    />
         <Box ref={headerBoundaryRef} />
-        <Box as={'main'} mt={'6'} bg={'white'} border={'1px solid'} borderColor={'gray.200'} borderRadius={'xl'} p={{ base: '4', md: '6' }}>
+        <Box as={'main'} mt={'6'} bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={{ base: '4', md: '6' }}>
           <WidgetPartsSection widgets={widgetDefinitions} heading={''} description={''} />
         </Box>
         <SiteFooter />

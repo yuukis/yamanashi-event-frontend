@@ -50,12 +50,12 @@ export function WidgetPartsSection({
   return (
     <Box {...boxProps}>
       {heading && (
-        <Heading className={'widget-parts-heading'} size={{base: 'sm', md: 'md'}} mb={'4'} color={'gray.600'}>
+        <Heading className={'widget-parts-heading'} size={{base: 'sm', md: 'md'}} mb={'4'} color={'fg.muted'}>
           { heading }
         </Heading>
       )}
       {description && (
-        <Text className={'widget-parts-description'} fontSize={'sm'} color={'gray.600'} mb={'4'} lineHeight={'1.8'}>
+        <Text className={'widget-parts-description'} fontSize={'sm'} color={'fg.muted'} mb={'4'} lineHeight={'1.8'}>
           { description }
         </Text>
       )}

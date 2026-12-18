@@ -73,7 +73,7 @@ export function EventBody(data: EventBodyProps) {
                 onTouchEnd: d.handleTouchEnd,
                 userSelect: 'none',
                 WebkitUserSelect: 'none',
-                _active: {bg: 'gray.100'},
+                _active: {bg: 'bg.muted'},
               })}>
         {/* 日付単位のanchorIdは同日2件目以降には付かないため、それとは
             独立してイベント単位で常に存在するジャンプ先を用意する。 */}
@@ -95,7 +95,7 @@ export function EventBody(data: EventBodyProps) {
                 spacing={'0'}
                 alignItems={{base: 'baseline', md: 'center'}}
                 mb={{base: '1', md: '0'}}
-                color={'gray.600'}
+                color={'fg.muted'}
                 >
             { d.now_year !== d.start_year && (
               <HStack spacing={'0'}
@@ -128,8 +128,8 @@ export function EventBody(data: EventBodyProps) {
               ({ d.start_dow }) { d.start_time }-
             </Text>
             {(d.is_today || d.is_ongoing) && !d.has_ended ? (
-              <Badge bg={'#f9f1e8'}
-                     color={'impact.700'}
+              <Badge bg={'bg.impactSubtle'}
+                     color={'fg.impact'}
                      border={'1px solid'}
                      borderColor={'impact.500'}
                      fontSize={'xs'}
@@ -140,8 +140,8 @@ export function EventBody(data: EventBodyProps) {
                 {d.is_ongoing ? '開催中' : '本日開催'}
               </Badge>
             ) : d.is_new ? (
-              <Badge bg={'#f3e8fb'}
-                     color={'purple.700'}
+              <Badge bg={'bg.purpleSubtle'}
+                     color={'fg.purple'}
                      border={'1px solid'}
                      borderColor={'purple.500'}
                      fontSize={'xs'}
@@ -165,7 +165,7 @@ export function EventBody(data: EventBodyProps) {
           </Show>
           <Box w={'100%'} minH={{md: '120px'}}>
             <Heading fontSize={{base: 'md', lg: 'lg'}}
-                    color={'primary.800'}
+                    color={'fg.primarySoft'}
                     pr={right_reserve_pr}
                     letterSpacing={{base: '0', md: '0.05rem'}}
                     >
@@ -185,7 +185,7 @@ export function EventBody(data: EventBodyProps) {
             <HStack mt={'2'} pr={right_reserve_pr}>
               <Stack p={{base: '2', md: '2'}} spacing={{base: '0', md: '0.5rem'}}>
                 {d.keywords.length > 0 && (
-                  <HStack alignItems={'flex-start'} color={'gray.500'}>
+                  <HStack alignItems={'flex-start'} color={'fg.subtle'}>
                     <Tags mt={'3px'} />
                     <Wrap spacing={'1'}>
                       {d.keywords.map((keyword) => (
@@ -193,8 +193,8 @@ export function EventBody(data: EventBodyProps) {
                           <Tag size={'sm'}
                                fontSize={'xs'}
                                fontWeight={'normal'}
-                               bg={d.selectedKeyword === keyword ? 'gray.500' : 'blackAlpha.100'}
-                               color={d.selectedKeyword === keyword ? 'white' : 'gray.500'}
+                               bg={d.selectedKeyword === keyword ? 'gray.500' : 'bg.chip'}
+                               color={d.selectedKeyword === keyword ? 'white' : 'fg.subtle'}
                                {...(d.isDesktopScreenSize && d.onKeywordClick && {
                                  as: 'button' as const,
                                  cursor: 'pointer',
@@ -400,7 +400,7 @@ export function EventBody(data: EventBodyProps) {
                     <Stack spacing={'2'}>
                       <Stack spacing={'0'}>
                         <Text fontSize={'sm'} fontWeight={'bold'}>{ d.attendanceMarkConfirmationText }</Text>
-                        <Text fontSize={'xs'} color={'gray.500'}>{ d.attendanceInviteSubtext }</Text>
+                        <Text fontSize={'xs'} color={'fg.subtle'}>{ d.attendanceInviteSubtext }</Text>
                       </Stack>
                       <XShareButton event={d.event} />
                       <ShareButton event={d.event} label={d.nativeShareLabel} />
@@ -456,9 +456,9 @@ export function SkeletonEventBody() {
         </Stack>
         <Show above='md'>
           <Stack spacing={'2px'} direction={'row'} mr={'4'}>
-            <Box w={'1px'} bg={'gray.200'} />
-            <Box w={'1px'} bg={'gray.200'} />
-            <Box w={'1px'} bg={'gray.200'} />
+            <Box w={'1px'} bg={'bg.emphasized'} />
+            <Box w={'1px'} bg={'bg.emphasized'} />
+            <Box w={'1px'} bg={'bg.emphasized'} />
           </Stack>
         </Show>
         <Box w={'100%'}>

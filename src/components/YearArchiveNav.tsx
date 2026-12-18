@@ -20,7 +20,7 @@ function listYears(startYear: number, selectedYear: number): number[] {
 export function YearArchiveNav({ startYear, selectedYear }: { startYear: number; selectedYear: number }) {
   return (
     <SurfaceCard as={'nav'} aria-label={'年別アーカイブ'} p={'4'}>
-      <Heading as={'h2'} size={'xs'} color={'gray.700'} mb={'3'}>年別アーカイブ</Heading>
+      <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>年別アーカイブ</Heading>
       <Wrap spacing={'1.5'}>
         {listYears(startYear, selectedYear).map((year) => {
           const isSelected = year === selectedYear;
@@ -32,10 +32,10 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
                       borderRadius={'full'}
                       fontWeight={'normal'}
                       variant={'outline'}
-                      bg={isSelected ? 'gray.800' : 'white'}
-                      color={isSelected ? 'white' : 'gray.700'}
-                      borderColor={isSelected ? 'gray.800' : 'gray.300'}
-                      _hover={{ bg: isSelected ? 'gray.700' : 'gray.50' }}
+                      bg={isSelected ? 'bg.inverted' : 'bg.surface'}
+                      color={isSelected ? 'fg.inverted' : 'fg.secondary'}
+                      borderColor={isSelected ? 'bg.inverted' : 'border.strong'}
+                      _hover={{ bg: isSelected ? 'bg.invertedHover' : 'bg.subtle' }}
                       aria-current={isSelected ? 'page' : undefined}
                       >
                 {year}
@@ -49,7 +49,7 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
             mt={'3'}
             fontSize={'sm'}
             fontWeight={'bold'}
-            color={'primary.900'}
+            color={'fg.primary'}
             textDecoration={'none'}
             >
         年ごとのまとめを見る →
@@ -65,11 +65,11 @@ export function YearStepper({ startYear, year }: { startYear: number; year: numb
     as: 'a' as const,
     size: 'sm',
     variant: 'outline',
-    bg: 'white',
+    bg: 'bg.surface',
     borderRadius: 'full',
     fontWeight: 'normal',
-    borderColor: 'gray.300',
-    color: 'gray.700',
+    borderColor: 'border.strong',
+    color: 'fg.secondary',
   };
 
   return (

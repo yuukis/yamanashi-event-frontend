@@ -137,24 +137,25 @@ export function SyncButton() {
           <ModalBody pb={'6'}>
             <Stack spacing={'4'}>
               <Stack spacing={'2'}>
-                <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>この端末の記録を送る</Text>
+                <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>この端末の記録を送る</Text>
                 <Collapse in={!issued} animateOpacity unmountOnExit>
                   <Stack spacing={'2'}>
-                    <Text fontSize={'xs'} color={'gray.500'}>
+                    <Text fontSize={'xs'} color={'fg.subtle'}>
                       「気になる」「行きたい」マークを、コードまたはQRコードで他の端末に一度だけ引き継げます。
                     </Text>
-                    {issueError && <Text fontSize={'xs'} color={'red.500'}>{issueError}</Text>}
+                    {issueError && <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>{issueError}</Text>}
                     <Button size={'sm'} onClick={handleIssue} isLoading={isIssuing} isDisabled={markedCount === 0}>
                       コードを発行する
                     </Button>
                     {markedCount === 0 && (
-                      <Text fontSize={'xs'} color={'gray.400'}>引き継ぐ記録がありません</Text>
+                      <Text fontSize={'xs'} color={'fg.faint'}>引き継ぐ記録がありません</Text>
                     )}
                   </Stack>
                 </Collapse>
                 <Collapse in={!!issued} animateOpacity unmountOnExit>
                   <Stack spacing={'3'} align={'center'} pt={'1'}>
-                    <Box bg={'white'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'gray.200'}>
+                    {/* 読み取りに要る明るい余白(クワイエットゾーン)を兼ねるので、ダークモードでも白のままにする */}
+                    <Box bg={'white'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'border.default'}>
                       <QRCodeSVG value={syncUrl} size={160} />
                     </Box>
                     <HStack>
@@ -167,7 +168,7 @@ export function SyncButton() {
                                   onClick={handleCopyCode}
                                   />
                     </HStack>
-                    <Text fontSize={'xs'} color={'gray.500'} textAlign={'center'}>
+                    <Text fontSize={'xs'} color={'fg.subtle'} textAlign={'center'}>
                       別の端末のカメラでQRコードを読み取るか、コードを入力すると取り込まれます(10分間有効・一度のみ)
                     </Text>
                   </Stack>
@@ -175,11 +176,11 @@ export function SyncButton() {
               </Stack>
               <Divider />
               <Stack spacing={'2'}>
-                <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>コードを受け取る</Text>
-                <Text fontSize={'xs'} color={'gray.500'}>
+                <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>コードを受け取る</Text>
+                <Text fontSize={'xs'} color={'fg.subtle'}>
                   他の端末で発行したコードを入力すると、この端末に記録を取り込みます。
                 </Text>
-                {redeemError && <Text fontSize={'xs'} color={'red.500'}>{redeemError}</Text>}
+                {redeemError && <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>{redeemError}</Text>}
                 <HStack>
                   <Input size={'sm'}
                          placeholder={'コードを入力'}

@@ -1,11 +1,11 @@
 import type { RecapGroupStat, RecapStats } from './recap';
 import { layoutBubbles, type Bubble } from './recapBubbles';
 import { loadRecapFonts } from './recapFonts';
-import { dominantEdgeColor, fitLogoInCircle } from './recapLogo';
+import { fitLogoInCircle } from './recapLogo';
+import { getEdgeColor, loadImage, toProxiedImageUrl } from './logoBackground';
 
 export const RECAP_IMAGE_WIDTH = 1080;
 export const RECAP_IMAGE_HEIGHT = 1350;
-export const IMAGE_PROXY_PATH = '/image-proxy';
 
 const SITE_ICON_PATH = '/icon-512.png';
 const BG = '#0b0d1a';
@@ -31,58 +31,6 @@ const EVENTS_UNIT = '回参加';
 const GROUPS_UNIT = 'コミュニティ';
 const STYLE_LABEL = '参加スタイル';
 const SUMMARY_LABELS = [EVENTS_UNIT, GROUPS_UNIT, STYLE_LABEL];
-const EDGE_SAMPLE_SIZE = 24;
-
-export function toProxiedImageUrl(url: string): string {
-  return `${IMAGE_PROXY_PATH}?url=${encodeURIComponent(url)}`;
-}
-
-const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
-
-function loadImage(src: string): Promise<HTMLImageElement | null> {
-  const cached = imageCache.get(src);
-  if (cached) {
-    return cached;
-  }
-  const promise = new Promise<HTMLImageElement | null>((resolve) => {
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.onload = () => resolve(image);
-    image.onerror = () => resolve(null);
-    image.src = src;
-  });
-  imageCache.set(src, promise);
-  return promise;
-}
-
-const edgeColors = new WeakMap<HTMLImageElement, string>();
-
-function getEdgeColor(image: HTMLImageElement): string {
-  const cached = edgeColors.get(image);
-  if (cached) {
-    return cached;
-  }
-  let color = '#ffffff';
-  try {
-    const canvas = document.createElement('canvas');
-    canvas.width = EDGE_SAMPLE_SIZE;
-    canvas.height = EDGE_SAMPLE_SIZE;
-    const sample = canvas.getContext('2d', { willReadFrequently: true });
-    if (sample) {
-      sample.drawImage(image, 0, 0, EDGE_SAMPLE_SIZE, EDGE_SAMPLE_SIZE);
-      color = dominantEdgeColor(sample.getImageData(0, 0, EDGE_SAMPLE_SIZE, EDGE_SAMPLE_SIZE).data, EDGE_SAMPLE_SIZE);
-    }
-  } catch {
-    color = '#ffffff';
-  }
-  edgeColors.set(image, color);
-  return color;
-}
-
-export async function loadLogoBackground(url: string): Promise<string> {
-  const image = await loadImage(toProxiedImageUrl(url));
-  return image ? getEdgeColor(image) : '#ffffff';
-}
 
 const fontStacks = new WeakMap<CanvasRenderingContext2D, string>();
 

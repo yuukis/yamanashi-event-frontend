@@ -43,8 +43,8 @@ export function ShareContextIconRow({ ctx, nativeShareLabel = NATIVE_SHARE_LABEL
                     icon={<Icon />}
                     size={'xs'}
                     variant={'ghost'}
-                    color={'gray.400'}
-                    _hover={{ color: 'gray.600' }}
+                    color={'fg.faint'}
+                    _hover={{ color: 'fg.muted' }}
                     onClick={() => window.open(buildUrl(ctx))}
                     />
       ))}
@@ -53,8 +53,8 @@ export function ShareContextIconRow({ ctx, nativeShareLabel = NATIVE_SHARE_LABEL
                     icon={<FiShare2 />}
                     size={'xs'}
                     variant={'ghost'}
-                    color={'gray.400'}
-                    _hover={{ color: 'gray.600' }}
+                    color={'fg.faint'}
+                    _hover={{ color: 'fg.muted' }}
                     onClick={() => shareViaNativeShare(ctx, toast)}
                     />
       )}
@@ -62,8 +62,8 @@ export function ShareContextIconRow({ ctx, nativeShareLabel = NATIVE_SHARE_LABEL
                   icon={<FaLink />}
                   size={'xs'}
                   variant={'ghost'}
-                  color={'gray.400'}
-                  _hover={{ color: 'gray.600' }}
+                  color={'fg.faint'}
+                  _hover={{ color: 'fg.muted' }}
                   onClick={() => copyEventLink(ctx.url, toast)}
                   />
     </HStack>

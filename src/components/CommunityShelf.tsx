@@ -23,6 +23,7 @@ import { buildGroupPagePath } from '../utils/groupPage';
 import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
 import type { ApiEvent, ApiGroup } from '../types/events';
+import { useLogoBackground } from '../utils/logoBackground';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -33,12 +34,14 @@ function formatShortDate(startedAt: string, now: Date): string {
 }
 
 function GroupLogo({ group, size }: { group: ApiGroup; size: string }) {
+  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
+  const logoBackground = useLogoBackground(group.image_url);
   return (
     <Box boxSize={size}
          flexShrink={0}
-         bg={'white'}
+         bg={group.image_url ? logoBackground : 'bg.surface'}
          border={'1px solid'}
-         borderColor={'gray.200'}
+         borderColor={'border.default'}
          borderRadius={'lg'}
          overflow={'hidden'}
          display={'flex'}
@@ -48,7 +51,7 @@ function GroupLogo({ group, size }: { group: ApiGroup; size: string }) {
       {group.image_url ? (
         <Image src={group.image_url} alt={''} boxSize={'100%'} fit={'contain'} loading={'lazy'} />
       ) : (
-        <People boxSize={'50%'} color={'gray.400'} />
+        <People boxSize={'50%'} color={'fg.faint'} />
       )}
     </Box>
   );
@@ -56,12 +59,12 @@ function GroupLogo({ group, size }: { group: ApiGroup; size: string }) {
 
 function activityCellColor(month: ActivityMonth): string {
   if (month.count > 0) {
-    return month.count === 1 ? 'teal.300' : 'teal.600';
+    return month.count === 1 ? 'activity.pastLow' : 'activity.pastHigh';
   }
   if (month.upcomingCount > 0) {
-    return month.upcomingCount === 1 ? 'impact.300' : 'impact.600';
+    return month.upcomingCount === 1 ? 'activity.upcomingLow' : 'activity.upcomingHigh';
   }
-  return 'gray.200';
+  return 'bg.emphasized';
 }
 
 function activityCellLabel(month: ActivityMonth): string {
@@ -102,7 +105,7 @@ export function ActivityStrip({ months }: { months: ActivityMonth[] }) {
 // 画像は切り取らずに収め、余白はぼかした同じ画像で埋める(イベント一覧のカードと同じ見せ方)。
 function EventThumbnail({ event, group }: { event: ApiEvent; group: ApiGroup }) {
   return (
-    <AspectRatio ratio={16 / 9} bg={'gray.100'} overflow={'hidden'}>
+    <AspectRatio ratio={16 / 9} bg={'bg.muted'} overflow={'hidden'}>
       {event.image_url ? (
         <Box>
           <Box position={'absolute'}
@@ -135,25 +138,25 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
              display={'grid'}
              gridTemplateColumns={{ base: '6.5rem minmax(0, 1fr)', md: 'minmax(0, 1fr)' }}
              alignItems={'start'}
-             bg={'white'}
+             bg={'bg.surface'}
              border={'1px solid'}
-             borderColor={isNext ? 'impact.300' : 'gray.200'}
+             borderColor={isNext ? 'impact.300' : 'border.default'}
              borderRadius={'lg'}
              overflow={'hidden'}
              transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
-             _hover={{ md: { boxShadow: 'md', borderColor: isNext ? 'impact.400' : 'gray.300' } }}
+             _hover={{ md: { boxShadow: 'md', borderColor: isNext ? 'impact.400' : 'border.strong' } }}
              >
-      <Box alignSelf={{ base: 'stretch', md: 'auto' }} display={{ base: 'flex', md: 'block' }} alignItems={'center'} bg={'gray.100'}>
+      <Box alignSelf={{ base: 'stretch', md: 'auto' }} display={{ base: 'flex', md: 'block' }} alignItems={'center'} bg={'bg.muted'}>
         <Box w={'100%'}>
           <EventThumbnail event={event} group={group} />
         </Box>
       </Box>
       <Stack spacing={'1'} px={'3'} py={{ base: '2', md: '3' }} minW={0}>
-        <HStack spacing={'2'} fontSize={'xs'} color={'gray.600'} minW={0}>
+        <HStack spacing={'2'} fontSize={'xs'} color={'fg.muted'} minW={0}>
           {isNext && (
             <Badge bg={'impact.700'} color={'white'} borderRadius={'full'} px={'2'} flexShrink={0}>次回</Badge>
           )}
-          <Text as={'span'} fontWeight={'bold'} color={'gray.800'} flexShrink={0} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          <Text as={'span'} fontWeight={'bold'} color={'fg.default'} flexShrink={0} sx={{ fontVariantNumeric: 'tabular-nums' }}>
             {formatShortDate(event.started_at, now)}
           </Text>
           {place && (
@@ -163,12 +166,12 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
             </HStack>
           )}
         </HStack>
-        <Heading as={'h4'} fontSize={'sm'} lineHeight={'short'} color={'gray.800'} noOfLines={2}>
+        <Heading as={'h4'} fontSize={'sm'} lineHeight={'short'} color={'fg.default'} noOfLines={2}>
           <LinkOverlay href={event.event_url}
                        isExternal
                        textDecoration={'none'}
                        _hover={{ textDecoration: 'none' }}
-                       _groupHover={{ color: 'primary.900' }}
+                       _groupHover={{ color: 'fg.primary' }}
                        >
             {event.title}
           </LinkOverlay>
@@ -193,18 +196,18 @@ export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now:
             <GroupLogo group={group} size={'3rem'} />
             <Box minW={0}>
               <Heading as={'h3'} id={titleId} size={'sm'} lineHeight={'short'}>
-                <Link href={groupPath} color={'gray.800'} textDecoration={'none'} _hover={{ color: 'primary.900', textDecoration: 'underline' }}>
+                <Link href={groupPath} color={'fg.default'} textDecoration={'none'} _hover={{ color: 'fg.primary', textDecoration: 'underline' }}>
                   {group.title}
                 </Link>
               </Heading>
               {group.sub_title && (
-                <Text fontSize={'sm'} color={'gray.600'} mt={'1'} noOfLines={2}>{group.sub_title}</Text>
+                <Text fontSize={'sm'} color={'fg.muted'} mt={'1'} noOfLines={2}>{group.sub_title}</Text>
               )}
             </Box>
           </HStack>
           <Stack spacing={'1.5'}>
             <ActivityStrip months={shelf.activityMonths} />
-            <Text fontSize={'xs'} color={'gray.600'}>
+            <Text fontSize={'xs'} color={'fg.muted'}>
               {[
                 `この1年で${shelf.recentEventCount}回開催`,
                 shelf.isMonthly ? 'ほぼ毎月' : null,
@@ -212,7 +215,7 @@ export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now:
               ].filter(Boolean).join(' · ')}
             </Text>
             {shelf.nextEvent && (
-              <Text fontSize={'xs'} color={'impact.800'} fontWeight={'bold'}>
+              <Text fontSize={'xs'} color={'fg.impactStrong'} fontWeight={'bold'}>
                 次回 {formatShortDate(shelf.nextEvent.started_at, now)}
               </Text>
             )}
@@ -220,7 +223,7 @@ export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now:
           <Link href={groupPath}
                 fontSize={'sm'}
                 fontWeight={'bold'}
-                color={'primary.800'}
+                color={'fg.primarySoft'}
                 textDecoration={'none'}
                 display={{ base: 'none', lg: 'inline-flex' }}
                 alignItems={'center'}
@@ -250,7 +253,7 @@ export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now:
             mt={'3'}
             fontSize={'sm'}
             fontWeight={'bold'}
-            color={'primary.800'}
+            color={'fg.primarySoft'}
             textDecoration={'none'}
             display={{ base: 'inline-flex', lg: 'none' }}
             alignItems={'center'}
@@ -292,23 +295,23 @@ export function OtherCommunityRow({ group }: { group: ApiGroup }) {
              display={'flex'}
              alignItems={'center'}
              gap={'3'}
-             bg={'white'}
+             bg={'bg.surface'}
              border={'1px solid'}
-             borderColor={'gray.200'}
+             borderColor={'border.default'}
              borderRadius={'lg'}
              px={'3'}
              py={'2.5'}
              transition={'border-color 150ms ease-out'}
-             _hover={{ borderColor: 'gray.400' }}
+             _hover={{ borderColor: 'border.emphasized' }}
              >
       <GroupLogo group={group} size={'2.25rem'} />
       <Box minW={0}>
         <LinkOverlay href={buildGroupPagePath(group.key)} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
           {/* 「…CoderDojo韮崎」「…CoderDojo北杜」のように末尾で見分ける名前があるため、2行まで出す。 */}
-          <Text fontSize={'sm'} fontWeight={'bold'} color={'gray.800'} noOfLines={2}>{group.title}</Text>
+          <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.default'} noOfLines={2}>{group.title}</Text>
         </LinkOverlay>
         {group.sub_title && (
-          <Text fontSize={'xs'} color={'gray.600'} noOfLines={1}>{group.sub_title}</Text>
+          <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{group.sub_title}</Text>
         )}
       </Box>
     </LinkBox>

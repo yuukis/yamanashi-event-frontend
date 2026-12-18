@@ -67,7 +67,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
         <Text as={'code'}
               key={`${matchIndex}-code`}
               px={'1'}
-              bg={'gray.100'}
+              bg={'bg.muted'}
               borderRadius={'sm'}
               fontSize={'0.9em'}
               >
@@ -79,7 +79,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
         <Link key={`${matchIndex}-link`}
               href={match[5]}
               isExternal
-              color={'teal.700'}
+              color={'fg.teal'}
               textDecoration={'underline'}
               >
           {match[4]}
@@ -154,7 +154,7 @@ function renderSummaryText(summaryText: string) {
                  as={'h3'}
                  size={'xs'}
                  mt={blocks.length === 0 ? '0' : '2'}
-                 color={'gray.800'}
+                 color={'fg.default'}
                  >
           {renderInlineMarkdown(headingMatch[2])}
         </Heading>,
@@ -167,9 +167,9 @@ function renderSummaryText(summaryText: string) {
       blocks.push(
         <Box key={`quote-${index}`}
              borderLeft={'3px solid'}
-             borderColor={'gray.300'}
+             borderColor={'border.strong'}
              pl={'2'}
-             color={'gray.600'}
+             color={'fg.muted'}
              >
           <Text fontSize={'sm'}>
             {renderInlineMarkdown(quoteMatch[1])}
@@ -195,14 +195,14 @@ function SummaryLoading({ downloadProgress }: { downloadProgress: number | null 
   if (downloadProgress != null) {
     return (
       <Stack spacing={'2'}>
-        <Text fontSize={'sm'} color={'gray.600'}>AIモデルをダウンロードしています… {downloadProgress}%</Text>
+        <Text fontSize={'sm'} color={'fg.muted'}>AIモデルをダウンロードしています… {downloadProgress}%</Text>
         <Progress value={downloadProgress} size={'xs'} colorScheme={'teal'} borderRadius={'full'} aria-hidden />
       </Stack>
     );
   }
   return (
     <Stack spacing={'2'}>
-      <Text fontSize={'sm'} color={'gray.500'}>要約しています…</Text>
+      <Text fontSize={'sm'} color={'fg.subtle'}>要約しています…</Text>
       <SkeletonText noOfLines={3} spacing={'2'} skeletonHeight={'2'} />
     </Stack>
   );
@@ -325,7 +325,7 @@ export function EventDescriptionSummary({
   if (summaryStatus === 'confirm-download') {
     content = (
       <Stack spacing={'3'}>
-        <Text fontSize={'sm'} color={'gray.700'}>
+        <Text fontSize={'sm'} color={'fg.secondary'}>
           {'要約には、ブラウザに内蔵されたAIモデルのダウンロードが必要です。初回だけ数GB程度の通信が発生します。'}
         </Text>
         <HStack spacing={'2'}>
@@ -341,7 +341,7 @@ export function EventDescriptionSummary({
   } else if (summaryText) {
     content = renderSummaryText(summaryText);
   } else if (summaryStatus === 'error') {
-    content = <Text fontSize={'sm'} color={'red.600'}>{summaryError}</Text>;
+    content = <Text fontSize={'sm'} color={'fg.error'}>{summaryError}</Text>;
   } else {
     content = <SummaryLoading downloadProgress={summaryDownloadProgress} />;
   }
@@ -351,11 +351,11 @@ export function EventDescriptionSummary({
          aria-label={'AIによる要約'}
          mt={'3'}
          p={'3'}
-         bg={'gray.50'}
+         bg={'bg.subtle'}
          border={'1px solid'}
-         borderColor={'gray.200'}
+         borderColor={'border.default'}
          borderRadius={'lg'}
-         color={'gray.700'}
+         color={'fg.secondary'}
          lineHeight={'1.7'}
          onClick={stopCardNavigation}
          onTouchStart={stopCardNavigation}
@@ -363,7 +363,7 @@ export function EventDescriptionSummary({
          onTouchEnd={stopCardNavigation}
          >
       <HStack justifyContent={'space-between'} mb={'2'}>
-        <HStack spacing={'1.5'} color={'gray.600'}>
+        <HStack spacing={'1.5'} color={'fg.muted'}>
           <Box as={SummaryIcon} aria-hidden />
           <Text fontSize={'xs'} fontWeight={'bold'}>AI要約</Text>
         </HStack>
@@ -373,9 +373,9 @@ export function EventDescriptionSummary({
         {content}
       </Box>
       {summaryStatus !== 'confirm-download' && (
-        <Text mt={'3'} fontSize={'xs'} color={'gray.500'}>
+        <Text mt={'3'} fontSize={'xs'} color={'fg.subtle'}>
           {'ブラウザ内蔵のAIによる要約で、誤りを含むことがあります。日時・会場・参加費などは'}
-          <Link href={eventUrl} isExternal color={'teal.700'} textDecoration={'underline'}>元のページ</Link>
+          <Link href={eventUrl} isExternal color={'fg.teal'} textDecoration={'underline'}>元のページ</Link>
           でご確認ください。
         </Text>
       )}

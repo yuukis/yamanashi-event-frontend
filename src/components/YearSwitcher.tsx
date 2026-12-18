@@ -4,8 +4,8 @@ import { ChevronDownIcon } from '@chakra-ui/icons';
 export const YEAR_HEADING_ANCHOR_ID = 'year-heading';
 export const FUTURE_EVENTS_ANCHOR_ID = 'future-events-heading';
 
-const HIGHLIGHT_BG = '#e8f6fb';
-const HIGHLIGHT_COLOR = 'primary.800';
+const HIGHLIGHT_BG = 'bg.primarySubtle';
+const HIGHLIGHT_COLOR = 'fg.primarySoft';
 
 type YearSwitcherProps = {
   startYear: number;
@@ -32,9 +32,9 @@ export function YearSwitcher({ startYear, selectedYear }: YearSwitcherProps) {
       <Menu placement={'bottom'} isLazy>
         <MenuButton as={Button}
                     variant={'outline'}
-                    color={'gray.700'}
-                    borderColor={'gray.300'}
-                    _hover={{ bg: 'gray.100' }}
+                    color={'fg.secondary'}
+                    borderColor={'border.strong'}
+                    _hover={{ bg: 'bg.muted' }}
                     rightIcon={<ChevronDownIcon />}
                     >
           { selectedYear !== null ? `${selectedYear}年` : '直近' }

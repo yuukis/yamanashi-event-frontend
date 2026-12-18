@@ -39,15 +39,15 @@ export function EventFilterTabs({
           defaultIndex={selectedArea ? 2 : selectedKeyword ? 1 : 0}
           >
       <TabList px={{base: '4', md: '0'}}>
-        <Tab _selected={{ color: 'impact.700', borderColor: 'impact.500' }}>
+        <Tab _selected={{ color: 'fg.impact', borderColor: 'impact.500' }}>
           <Icon as={FiUsers} display={{base: 'none', md: 'inline'}} mr={'2'} />
           コミュニティで絞る
         </Tab>
-        <Tab _selected={{ color: 'primary.800', borderColor: 'primary.500' }}>
+        <Tab _selected={{ color: 'fg.primarySoft', borderColor: 'primary.500' }}>
           <Icon as={FiTag} display={{base: 'none', md: 'inline'}} mr={'2'} />
           キーワードで絞る
         </Tab>
-        <Tab _selected={{ color: 'secondary.900', borderColor: 'secondary.700' }}>
+        <Tab _selected={{ color: 'fg.green', borderColor: 'secondary.700' }}>
           <Icon as={FiMapPin} display={{base: 'none', md: 'inline'}} mr={'2'} />
           エリアで絞る
         </Tab>
