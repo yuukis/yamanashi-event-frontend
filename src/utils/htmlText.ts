@@ -43,3 +43,10 @@ export function htmlToParagraphs(html: string): string[] {
 export function htmlToText(html: string): string {
   return htmlToParagraphs(html).join(' ').replace(/\n/g, ' ');
 }
+
+export function truncateText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) {
+    return text;
+  }
+  return `${text.slice(0, maxLength - 1)}…`;
+}
