@@ -2,7 +2,7 @@
 
 Chrome-free pages listing upcoming and past events, meant to be embedded on external blogs via `<iframe>`.
 
-`/guide` on the live site has a "ブログパーツ" section with a live preview and a one-click copy button for each widget below.
+The `/widgets` page on the live site (linked from `/guide` and the site footer) shows a live preview and a one-click copy button for each widget below.
 
 ## All events
 
