@@ -98,6 +98,16 @@ const theme = extendTheme({
         teal: { default: 'teal.700', _dark: 'teal.200' },
         error: { default: 'red.600', _dark: 'red.300' },
       },
+      // 月ごとの開催状況のマス目と棒グラフ。ダークモードでは、多い月ほど
+      // 少しだけ明るくする。1回の月も、開催なしのマス目とはっきり分かる明るさにする
+      activity: {
+        pastLow: { default: 'teal.300', _dark: 'teal.400' },
+        pastHigh: { default: 'teal.600', _dark: 'teal.300' },
+        upcomingLow: { default: 'impact.300', _dark: 'impact.500' },
+        upcomingHigh: { default: 'impact.600', _dark: 'impact.300' },
+        bar: { default: 'teal.400', _dark: 'teal.400' },
+        barHover: { default: 'teal.600', _dark: 'teal.200' },
+      },
       // フッターの富士山の影絵
       fuji: {
         mountain: { default: 'gray.200', _dark: '#232936' },

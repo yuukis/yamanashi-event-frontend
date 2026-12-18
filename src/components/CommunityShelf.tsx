@@ -59,10 +59,10 @@ function GroupLogo({ group, size }: { group: ApiGroup; size: string }) {
 
 function activityCellColor(month: ActivityMonth): string {
   if (month.count > 0) {
-    return month.count === 1 ? 'teal.300' : 'teal.600';
+    return month.count === 1 ? 'activity.pastLow' : 'activity.pastHigh';
   }
   if (month.upcomingCount > 0) {
-    return month.upcomingCount === 1 ? 'impact.300' : 'impact.600';
+    return month.upcomingCount === 1 ? 'activity.upcomingLow' : 'activity.upcomingHigh';
   }
   return 'bg.emphasized';
 }

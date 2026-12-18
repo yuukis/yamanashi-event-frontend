@@ -137,8 +137,8 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
                    h={`${heightPct}%`}
                    minH={'1px'}
                    borderRadius={'1px 1px 0 0'}
-                   bg={hasEvents ? 'teal.400' : 'bg.emphasized'}
-                   _hover={{ bg: hasEvents ? 'teal.600' : 'bg.strong' }}
+                   bg={hasEvents ? 'activity.bar' : 'bg.emphasized'}
+                   _hover={{ bg: hasEvents ? 'activity.barHover' : 'bg.strong' }}
                    tabIndex={0}
                    aria-label={label}
                    data-month-bar={bucket.period}
