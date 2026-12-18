@@ -33,8 +33,8 @@ if (!window.matchMedia) {
   }) as unknown as MediaQueryList;
 }
 
-// jsdom does not implement ResizeObserver; GroupSelector/ChipBar use it to
-// re-measure their scroll row when it becomes visible again (e.g. switching
+// jsdom does not implement ResizeObserver; GroupSelector uses it to
+// re-measure its scroll row when it becomes visible again (e.g. switching
 // back to a tab whose panel was previously hidden with a width of 0).
 if (!window.ResizeObserver) {
   window.ResizeObserver = class {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { YearSummaryCard, YearSummaryCardSkeleton } from '../components/YearSummaryCard';
-import { ErrorEventBody } from '../components/EventBody';
+import { ErrorEventBody } from '../components/ErrorEventBody';
 import { StructuredData } from '../components/StructuredData';
 import { PageIntro } from '../components/PageLayout';
 import '../style.css';

@@ -1,8 +1,6 @@
 type Listener = () => void;
 
-// SiteHeader の実高さ(ロゴ行 + 下線3本分)。ActiveFilterBadge がヘッダー
-// 直下に位置合わせする際にも同じ値を使うため、両方から参照できるように
-// ここで定義する。
+// SiteHeader の実高さ(ロゴ行 + 下線3本分)。
 const HEADER_ROW_REM = { base: 3, md: 4 };
 const HEADER_UNDERLINE_PX = 7;
 export const HEADER_HEIGHT = {
@@ -10,27 +8,11 @@ export const HEADER_HEIGHT = {
   md: `calc(${HEADER_ROW_REM.md}rem + ${HEADER_UNDERLINE_PX}px)`,
 };
 
-// Chakra の md ブレークポイント
-let mdMediaQuery: MediaQueryList | null = null;
-
-// 最上部ヘッダー(通常フロー)がまだ画面内に残っているとみなすスクロール量
-// (px)。ブラウザの既定フォントサイズ変更にも追従できるよう、rem を実際の
-// ルートフォントサイズで換算して求める(+1px は丸め余裕)。
-function getStaticHeaderRange(): number {
-  if (!mdMediaQuery) {
-    mdMediaQuery = window.matchMedia('(min-width: 48em)');
-  }
-  const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  const rows = mdMediaQuery.matches ? HEADER_ROW_REM.md : HEADER_ROW_REM.base;
-  return rows * rootFontSize + HEADER_UNDERLINE_PX + 1;
-}
-
 // 「ページ上端付近」とみなすスクロール量(px)。この範囲では最上部ヘッダーと
 // 固定ヘッダーの位置ずれがこの値未満に収まる。
 const NEAR_TOP_RANGE = 8;
 
 let isFixedHeaderVisible = false;
-let isHeaderAreaOccupied = true;
 let isNearTop = true;
 let lastScrollY = 0;
 let keepVisibleUntil = 0;
@@ -56,7 +38,7 @@ function getHideThreshold(): number {
 }
 
 function snapshot() {
-  return `${isFixedHeaderVisible},${isHeaderAreaOccupied},${isNearTop}`;
+  return `${isFixedHeaderVisible},${isNearTop}`;
 }
 
 function notifyIfChanged(previousSnapshot: string) {
@@ -66,7 +48,6 @@ function notifyIfChanged(previousSnapshot: string) {
 }
 
 function updateDerivedStates() {
-  isHeaderAreaOccupied = isFixedHeaderVisible || window.scrollY < getStaticHeaderRange();
   isNearTop = window.scrollY < NEAR_TOP_RANGE;
 }
 
@@ -125,7 +106,7 @@ function stop() {
   window.removeEventListener('site-header-hold', handleHold);
 }
 
-// ヘッダーとバッジ(ActiveFilterBadge)が同じ表示状態を共有して連動できるよう、
+// 最上部ヘッダーと固定ヘッダーが同じ表示状態を共有して連動できるよう、
 // スクロール判定を1箇所にまとめた外部ストアとして提供する。
 export function subscribeHeaderVisibility(listener: Listener): () => void {
   listeners.add(listener);
@@ -142,12 +123,6 @@ export function subscribeHeaderVisibility(listener: Listener): () => void {
 // 固定ヘッダー(上スクロール時にスライドインする方)の表示状態。
 export function getHeaderVisible(): boolean {
   return isFixedHeaderVisible;
-}
-
-// 画面上端がヘッダー(最上部 or 固定)に覆われているか。ActiveFilterBadge が
-// ヘッダーと重ならない位置に退避するために使う。
-export function getHeaderAreaOccupied(): boolean {
-  return isHeaderAreaOccupied;
 }
 
 // ページ上端付近にいるか。SiteHeader がヘッダー入れ替え時のアニメーション

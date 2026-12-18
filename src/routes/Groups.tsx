@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { ErrorEventBody } from '../components/EventBody';
+import { ErrorEventBody } from '../components/ErrorEventBody';
 import { StructuredData } from '../components/StructuredData';
 import { EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { CommunityShelf, CommunityShelfSkeleton, OtherCommunityRow } from '../components/CommunityShelf';

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { htmlToParagraphs, htmlToText, truncateText } from './htmlText';
+import { htmlToParagraphs, htmlToText } from './htmlText';
 
 describe('htmlToParagraphs', () => {
   it('splits block-level elements into paragraphs and strips tags', () => {
@@ -60,18 +60,5 @@ describe('htmlToText', () => {
     const html = '<p>1行目<br>2行目</p><p>2段落目</p>';
 
     expect(htmlToText(html)).toBe('1行目 2行目 2段落目');
-  });
-});
-
-describe('truncateText', () => {
-  it('returns short text as is', () => {
-    expect(truncateText('短いテキスト', 10)).toBe('短いテキスト');
-  });
-
-  it('truncates long text to the given length with an ellipsis', () => {
-    const result = truncateText('あ'.repeat(20), 10);
-
-    expect(result).toBe(`${'あ'.repeat(9)}…`);
-    expect(result.length).toBe(10);
   });
 });

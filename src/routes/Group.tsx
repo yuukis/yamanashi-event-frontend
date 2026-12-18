@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { ErrorEventBody } from '../components/EventBody';
+import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { ShareContextIconRow } from '../components/ShareButtons';
 import { WidgetPartsSection } from '../components/WidgetPartsSection';
