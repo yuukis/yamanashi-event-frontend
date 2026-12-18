@@ -388,17 +388,6 @@ export function EventListCard(data: EventBodyProps) {
               <Text noOfLines={1}>{placeText}</Text>
             </HStack>
           )}
-          {canSummarize && (
-            <Box position={'relative'} zIndex={1}>
-              <EventDescriptionSummary eventUid={d.event.uid}
-                                       eventTitle={d.title}
-                                       eventUrl={d.event_url}
-                                       descriptionYear={d.summaryDescriptionYear}
-                                       isOpen={isSummaryOpen}
-                                       onClose={() => setIsSummaryOpen(false)}
-                                       />
-            </Box>
-          )}
           </Box>
         </Box>
 
@@ -510,6 +499,20 @@ export function EventListCard(data: EventBodyProps) {
                        ml={'auto'}
                        />
         </HStack>
+
+        {/* 要約はカードの一番下に新しい行として開く。本文の列だけだと写真の列の分
+            狭くなるため、タイトルの左端から写真の列の右端まで広げる。 */}
+        {canSummarize && (
+          <Box gridColumn={{ base: '1 / -1', md: '2 / -1' }} position={'relative'} zIndex={1} minW={0}>
+            <EventDescriptionSummary eventUid={d.event.uid}
+                                     eventTitle={d.title}
+                                     eventUrl={d.event_url}
+                                     descriptionYear={d.summaryDescriptionYear}
+                                     isOpen={isSummaryOpen}
+                                     onClose={() => setIsSummaryOpen(false)}
+                                     />
+          </Box>
+        )}
       </LinkBox>
 
       <CardDrawer d={d} />
@@ -544,6 +547,8 @@ export function SkeletonEventListCard() {
 
 export function EventListRow(data: EventBodyProps) {
   const d = useEventBodyData(data);
+  const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const dayLabel = getDayLabel(d);
   const { isOnline, placeText } = getPlace(d);
 
@@ -647,7 +652,25 @@ export function EventListRow(data: EventBodyProps) {
           <GroupLogo d={d} boxSize={'9'} />
         </Box>
 
-        <CardActions d={d} isOnline={isOnline} gridArea={'actions'} />
+        <CardActions d={d}
+                     isOnline={isOnline}
+                     onSummarize={canSummarize ? () => setIsSummaryOpen(true) : undefined}
+                     gridArea={'actions'}
+                     />
+
+        {/* 要約は開いたときだけ行の下に出る(閉じているときは何も描画しない)。
+            PC ではタイトルの列からそろえ、スマホでは行の幅いっぱいに広げる。 */}
+        {canSummarize && (
+          <Box gridColumn={{ base: '1 / -1', md: '2 / -1' }} position={'relative'} zIndex={1} minW={0}>
+            <EventDescriptionSummary eventUid={d.event.uid}
+                                     eventTitle={d.title}
+                                     eventUrl={d.event_url}
+                                     descriptionYear={d.summaryDescriptionYear}
+                                     isOpen={isSummaryOpen}
+                                     onClose={() => setIsSummaryOpen(false)}
+                                     />
+          </Box>
+        )}
       </LinkBox>
 
       <CardDrawer d={d} />
