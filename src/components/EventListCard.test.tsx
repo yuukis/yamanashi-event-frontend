@@ -98,3 +98,39 @@ describe.each([
     expect(screen.getByText('kintone Café 山梨')).toBeInTheDocument();
   });
 });
+
+// 星の吹き出しや「…」メニューをカードの中に描くと、カードの重なり順(zIndex)や
+// 一覧の枠(overflow: hidden)に閉じ込められ、次のカードに隠れたり枠の外で切れたりする。
+// 見え方そのものは jsdom では確かめられないため、カードの外(body 直下の Portal)に
+// 描かれていることを確かめて、うっかりカードの中に戻すのを防ぐ。
+describe.each([
+  ['EventListCard', EventListCard],
+  ['EventListRow', EventListRow],
+])('%s の吹き出し・メニューの描画先', (_name, Component) => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
+  });
+
+  function expectOutsideCard(container: HTMLElement, popup: HTMLElement) {
+    const card = container.querySelector('article[data-event-card]') as HTMLElement;
+    expect(card).not.toBeNull();
+    expect(card).not.toContainElement(popup);
+    expect(popup.closest('.chakra-portal')).not.toBeNull();
+  }
+
+  it('星を押したときの吹き出しはカードの外に描く', async () => {
+    const { container } = renderWithChakra(<Component event={pastEvent} />);
+
+    fireEvent.click(screen.getByRole('button', { pressed: false }));
+
+    expectOutsideCard(container, await screen.findByRole('dialog'));
+  });
+
+  it('「…」のメニューはカードの外に描く', async () => {
+    const { container } = renderWithChakra(<Component event={pastEvent} />);
+
+    expectOutsideCard(container, await openMenu());
+  });
+});
