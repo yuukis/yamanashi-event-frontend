@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -6,7 +6,6 @@ import { YEAR_HEADING_ANCHOR_ID } from '../components/YearSwitcher';
 import { ErrorEventBody } from '../components/EventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
-import { ViewModeToggle } from '../components/ViewModeToggle';
 import { StructuredData } from '../components/StructuredData';
 import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { MonthIndexButton, MonthIndexPanel } from '../components/MonthIndexPanel';
@@ -32,7 +31,6 @@ import { fetchEventsByYear, fetchGroups } from '../utils/api';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL } from '../utils/site';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
-import { subscribeViewMode, getViewModeSnapshot } from '../utils/viewModeStore';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { RecapReturnBar } from '../components/RecapReturnBar';
 import { RECAP_RETURN_PARAM, RECAP_RETURN_VALUE, clearRecapReturnYear, getRecapReturnYear, setRecapReturnYear } from '../utils/recapReturn';
@@ -125,7 +123,6 @@ function List({ startYear} : {startYear: number}) {
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
   const hasActiveFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
   const events = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.events, selectedKeyword), selectedGroup), selectedArea);
-  const viewMode = useSyncExternalStore(subscribeViewMode, getViewModeSnapshot);
 
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: yearHeadingRef, isStuck: isYearHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
@@ -263,9 +260,6 @@ function List({ startYear} : {startYear: number}) {
                                   display={{ base: 'inline-flex', lg: 'none' }}
                                   flexShrink={0}
                                   />
-                <Box flexShrink={0}>
-                  <ViewModeToggle />
-                </Box>
               </SectionToolbar>
               {hasActiveFilter && (
                 <ActiveFilterRow selectedKeyword={selectedKeyword}
@@ -277,7 +271,7 @@ function List({ startYear} : {startYear: number}) {
                                  />
               )}
               {data.isLoading ? (
-                <SkeletonEventListView viewMode={viewMode} cardStyle={'card'} />
+                <SkeletonEventListView layout={'card'} />
               ) : data.errorMessage ? (
                 <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
               ) : events.length === 0 ? (
@@ -288,12 +282,11 @@ function List({ startYear} : {startYear: number}) {
                 </EmptyStateBox>
               ) : (
                 <EventListView items={listItems}
-                               viewMode={viewMode}
+                               layout={'card'}
                                selectedKeyword={selectedKeyword}
                                onKeywordClick={handleKeywordClick}
                                enableSummarizer
                                summaryDescriptionYear={year}
-                               cardStyle={'card'}
                                />
               )}
             </Box>

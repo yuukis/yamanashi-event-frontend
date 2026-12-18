@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/EventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
-import { ViewModeToggle } from '../components/ViewModeToggle';
 import { ShareContextIconRow } from '../components/ShareButtons';
 import { WidgetPartsSection } from '../components/WidgetPartsSection';
 import type { WidgetDefinition } from '../components/WidgetPartsSection';
@@ -16,7 +15,6 @@ import {
   Box,
   Stack,
   HStack,
-  Spacer,
   Wrap,
   WrapItem,
   Center,
@@ -43,7 +41,6 @@ import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPa
 import { sanitizeDescriptionHtml } from '../utils/descriptionHtml';
 import { scrollToCurrentHash } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
-import { subscribeViewMode, getViewModeSnapshot } from '../utils/viewModeStore';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
@@ -162,7 +159,7 @@ function GroupProfileSkeleton() {
         </Box>
         <Box gridArea={'main'} minW={0}>
           <Box h={'3.5rem'} />
-          <SkeletonEventListView viewMode={'standard'} cardStyle={'card'} />
+          <SkeletonEventListView layout={'card'} />
         </Box>
       </Grid>
     </>
@@ -461,7 +458,6 @@ function Group() {
     };
   }, [group]);
 
-  const viewMode = useSyncExternalStore(subscribeViewMode, getViewModeSnapshot);
   const upcomingEvents = data.events.filter(isFutureEvent).sort(sortByStartedAtAsc);
   const pastEvents = data.events.filter(isPastEvent).sort(sortByStartedAtDesc);
   // 開催イベント数はAPIの総件数ヘッダーが取得できればそれを、できなければ
@@ -493,7 +489,6 @@ function Group() {
     ? buildGroupPageJsonLd(group, [...upcomingEvents, ...pastEvents])
     : null;
 
-  const pastViewMode = viewMode === 'grid' ? 'grid' : 'compact';
 
   return (
     <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
@@ -680,10 +675,6 @@ function Group() {
                     <SectionHeading id={UPCOMING_TITLE_ID} size={'md'} count={upcomingEvents.length}>
                       今後の開催予定
                     </SectionHeading>
-                    <Spacer />
-                    <Box flexShrink={0}>
-                      <ViewModeToggle />
-                    </Box>
                   </SectionToolbar>
                   {upcomingEvents.length === 0 ? (
                     <EmptyStateBox>
@@ -696,9 +687,8 @@ function Group() {
                                      event,
                                      summaryDescriptionYear: new Date(event.started_at).getFullYear(),
                                    }))}
-                                   viewMode={viewMode}
+                                   layout={'card'}
                                    enableSummarizer
-                                   cardStyle={'card'}
                                    />
                   )}
                 </Box>
@@ -718,9 +708,8 @@ function Group() {
                                      event,
                                      summaryDescriptionYear: new Date(event.started_at).getFullYear(),
                                    }))}
-                                   viewMode={pastViewMode}
+                                   layout={'row'}
                                    enableSummarizer
-                                   cardStyle={'card'}
                                    />
                   )}
                   {data.hasMorePastEvents && (

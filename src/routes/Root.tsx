@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { FUTURE_EVENTS_ANCHOR_ID } from '../components/YearSwitcher';
@@ -7,7 +7,6 @@ import { EventFilterBar } from '../components/EventFilterBar';
 import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { GroupMoreEventsLink } from '../components/GroupMoreEventsLink';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
-import { ViewModeToggle } from '../components/ViewModeToggle';
 import { EventCalendarPanel } from '../components/EventCalendarPanel';
 import { StructuredData } from '../components/StructuredData';
 import { RecapBanner } from '../components/RecapBanner';
@@ -39,7 +38,6 @@ import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { jumpToAnchor, scrollToCurrentHash } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
-import { subscribeViewMode, getViewModeSnapshot } from '../utils/viewModeStore';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
@@ -212,7 +210,6 @@ function Root() {
   const pastEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.pastEvents, selectedKeyword), selectedGroup), selectedArea);
 
   const anchoredDateKeys = new Set<string>();
-  const viewMode = useSyncExternalStore(subscribeViewMode, getViewModeSnapshot);
 
   const structuredData = !data.isLoading && !data.errorMessage
     ? buildEventListJsonLd([...futureEvents, ...pastEvents], `${SITE_URL}/`)
@@ -227,7 +224,6 @@ function Root() {
   const visiblePastEvents = isPastFullyShown ? pastEvents : recentPastEvents;
   const futureListItems = buildDateAnchoredItems(futureEvents, anchoredDateKeys);
   const pastListItems = buildDateAnchoredItems(visiblePastEvents, anchoredDateKeys);
-  const pastViewMode = viewMode === 'grid' ? 'grid' : 'compact';
 
   const handleDayActivate = (dayKey: string) => {
     const anchorId = getEventDateAnchorId(dayKey);
@@ -295,9 +291,6 @@ function Root() {
                                 isLoading={data.isLoading}
                                 errorMessage={data.errorMessage}
                                 />
-                <Box flexShrink={0}>
-                  <ViewModeToggle />
-                </Box>
               </SectionToolbar>
               {hasActiveFilter && (
                 <ActiveFilterRow selectedKeyword={selectedKeyword}
@@ -309,7 +302,7 @@ function Root() {
                                  />
               )}
               {data.isLoading ? (
-                <SkeletonEventListView viewMode={viewMode} cardStyle={'card'} />
+                <SkeletonEventListView layout={'card'} />
               ) : data.errorMessage ? (
                 <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
               ) : futureEvents.length === 0 ? (
@@ -320,11 +313,10 @@ function Root() {
                 </EmptyStateBox>
               ) : (
                 <EventListView items={futureListItems}
-                               viewMode={viewMode}
+                               layout={'card'}
                                selectedKeyword={selectedKeyword}
                                onKeywordClick={handleKeywordClick}
                                enableSummarizer
-                               cardStyle={'card'}
                                />
               )}
             </Box>
@@ -340,18 +332,17 @@ function Root() {
                 </SectionHeading>
               </SectionToolbar>
               {data.isLoading ? (
-                <SkeletonEventListView viewMode={pastViewMode} cardStyle={'card'} />
+                <SkeletonEventListView layout={'row'} />
               ) : data.errorMessage ? (
                 <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
               ) : pastEvents.length === 0 ? (
                 <EmptyStateBox><Text fontSize={'sm'} color={'gray.600'}>イベントはありません</Text></EmptyStateBox>
               ) : (
                 <EventListView items={pastListItems}
-                               viewMode={pastViewMode}
+                               layout={'row'}
                                selectedKeyword={selectedKeyword}
                                onKeywordClick={handleKeywordClick}
                                enableSummarizer
-                               cardStyle={'card'}
                                />
               )}
               {!data.isLoading && !data.errorMessage && (

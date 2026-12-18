@@ -46,12 +46,6 @@ import { useEventBodyData, type EventBodyProps } from './useEventBodyData';
 const VISIBLE_KEYWORD_COUNT = 3;
 const SOON_DAYS = 14;
 
-type EventListCardVariant = 'list' | 'grid';
-
-type EventListCardProps = EventBodyProps & {
-  variant?: EventListCardVariant;
-};
-
 type DayLabel = { text: string; emphasis: boolean };
 
 function getDayLabel(d: EventCardData): DayLabel | null {
@@ -76,12 +70,7 @@ function getDayLabel(d: EventCardData): DayLabel | null {
 // 360px 未満ではタイトルの列が細くなりすぎるため、タイトルを写真の下に置く。
 const NARROW_SCREEN_MEDIA = '@media screen and (max-width: 359px)';
 
-function getLayout(variant: EventListCardVariant, hasImage: boolean) {
-  if (variant === 'grid') {
-    return hasImage
-      ? { areas: `"thumb" "date" "body" "foot"`, columns: 'minmax(0, 1fr)', rows: 'auto auto 1fr auto' }
-      : { areas: `"date logo" "body body" "foot foot"`, columns: 'minmax(0, 1fr) 2.5rem', rows: 'auto 1fr auto' };
-  }
+function getLayout(hasImage: boolean) {
   // スマホではタイトルを写真の左(日付の下)まで上げ、写真の横に空きが
   // 出ないようにする。PC は本文(body)を1つの領域として扱う。
   return hasImage
@@ -266,7 +255,7 @@ function CardDrawer({ d }: { d: EventCardData }) {
   );
 }
 
-export function EventListCard({ variant = 'list', ...data }: EventListCardProps) {
+export function EventListCard(data: EventBodyProps) {
   const d = useEventBodyData(data);
   const [isImageFailed, setIsImageFailed] = useState(false);
   const [isKeywordsExpanded, setIsKeywordsExpanded] = useState(false);
@@ -275,13 +264,11 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
 
   const imageUrl = !isImageFailed ? d.event.image_url : null;
   const hasImage = Boolean(imageUrl);
-  const layout = getLayout(variant, hasImage);
-  const isGrid = variant === 'grid';
+  const layout = getLayout(hasImage);
   const dayLabel = getDayLabel(d);
   const { isOnline, placeText } = getPlace(d);
   const visibleKeywords = isKeywordsExpanded ? d.keywords : d.keywords.slice(0, VISIBLE_KEYWORD_COUNT);
   const hiddenKeywordCount = d.keywords.length - visibleKeywords.length;
-  const dateRow = isGrid ? 'row' : { base: 'row', md: 'column' } as const;
 
   return (
     <>
@@ -296,8 +283,7 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
                display={'grid'}
                gridTemplateAreas={layout.areas}
                gridTemplateColumns={layout.columns}
-               gridTemplateRows={'rows' in layout ? layout.rows : undefined}
-               sx={isGrid ? undefined : {
+               sx={{
                  [NARROW_SCREEN_MEDIA]: {
                    gridTemplateAreas: hasImage
                      ? `"date thumb" "title title" "meta meta" "foot foot"`
@@ -310,9 +296,7 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
                borderColor={'gray.200'}
                borderRadius={'xl'}
                boxShadow={'xs'}
-               overflow={isGrid ? 'hidden' : undefined}
-               p={isGrid ? '4' : { base: '4', md: '5' }}
-               h={isGrid ? '100%' : undefined}
+               p={{ base: '4', md: '5' }}
                transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
                _hover={{ md: { boxShadow: 'md', borderColor: 'gray.300' } }}
                {...(!d.isDesktopScreenSize && {
@@ -333,18 +317,18 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
              />
 
         <Stack gridArea={'date'}
-               direction={dateRow}
-               spacing={isGrid ? '2' : { base: '1.5', md: '1' }}
-               align={isGrid ? 'baseline' : { base: 'baseline', md: 'flex-start' }}
+               direction={{ base: 'row', md: 'column' }}
+               spacing={{ base: '1.5', md: '1' }}
+               align={{ base: 'baseline', md: 'flex-start' }}
                wrap={'wrap'}
-               mb={isGrid ? '2' : { base: '1.5', md: '0' }}
+               mb={{ base: '1.5', md: '0' }}
                color={'gray.800'}
                sx={{ fontVariantNumeric: 'tabular-nums' }}
                >
           {d.now_year !== d.start_year && (
             <Text fontSize={'xs'} color={'gray.600'}>{d.start_year}年</Text>
           )}
-          <Text fontSize={isGrid ? '2xl' : { base: '2xl', md: '3xl' }} fontWeight={'bold'} lineHeight={'1'} letterSpacing={'tight'}>
+          <Text fontSize={{ base: '2xl', md: '3xl' }} fontWeight={'bold'} lineHeight={'1'} letterSpacing={'tight'}>
             {d.start_month}
             <Text as={'span'} fontWeight={'normal'} color={'gray.400'} mx={'0.5'}>/</Text>
             {d.start_day}
@@ -362,20 +346,20 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
           )}
         </Stack>
 
-        {/* スマホ標準表示ではこの箱を display: contents にし、タイトルと
+        {/* スマホではこの箱を display: contents にし、タイトルと
             その下の情報をそれぞれグリッドの title / meta 領域に置く。 */}
-        <Box gridArea={'body'} minW={0} display={isGrid ? 'block' : { base: 'contents', md: 'block' }}>
+        <Box gridArea={'body'} minW={0} display={{ base: 'contents', md: 'block' }}>
           {/* スマホではバッジをタイトルの文末に続け、タイトルの幅を削らない。 */}
           <HStack gridArea={'title'}
                   minW={0}
                   align={'flex-start'}
                   spacing={'2'}
-                  display={isGrid ? 'flex' : { base: 'block', md: 'flex' }}
+                  display={{ base: 'block', md: 'flex' }}
                   lineHeight={'short'}
-                  sx={isGrid ? undefined : { '& > .chakra-badge': { ml: { base: '1.5', md: '0' }, verticalAlign: 'text-bottom' } }}
+                  sx={{ '& > .chakra-badge': { ml: { base: '1.5', md: '0' }, verticalAlign: 'text-bottom' } }}
                   >
             <Heading as={'h3'}
-                     display={isGrid ? 'block' : { base: 'inline', md: 'block' }}
+                     display={{ base: 'inline', md: 'block' }}
                      fontSize={{ base: 'md', md: 'lg' }}
                      lineHeight={'short'}
                      color={'gray.800'}
@@ -395,7 +379,7 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
             )}
           </HStack>
           <Box gridArea={'meta'} minW={0}>
-          {d.sub_title && !isGrid && (
+          {d.sub_title && (
             <Text fontSize={'sm'} color={'gray.600'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
           )}
           {placeText && (
@@ -422,11 +406,8 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
           <Box gridArea={'thumb'}
                position={'relative'}
                alignSelf={'start'}
-               mx={isGrid ? '-4' : undefined}
-               mt={isGrid ? '-4' : undefined}
-               mb={isGrid ? '3' : undefined}
                >
-            <AspectRatio ratio={16 / 9} borderRadius={isGrid ? 'none' : 'md'} overflow={'hidden'} bg={'gray.100'}>
+            <AspectRatio ratio={16 / 9} borderRadius={'md'} overflow={'hidden'} bg={'gray.100'}>
               <Box>
                 <Box position={'absolute'}
                      inset={'-4'}
@@ -449,12 +430,12 @@ export function EventListCard({ variant = 'list', ...data }: EventListCardProps)
               </Box>
             </AspectRatio>
             <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'}>
-              <GroupLogo d={d} boxSize={isGrid ? '12' : { base: '8', md: '10' }} />
+              <GroupLogo d={d} boxSize={{ base: '8', md: '10' }} />
             </Box>
           </Box>
         ) : (
           <Box gridArea={'logo'} justifySelf={'end'}>
-            <GroupLogo d={d} boxSize={isGrid ? '10' : { base: '10', md: '12' }} />
+            <GroupLogo d={d} boxSize={{ base: '10', md: '12' }} />
           </Box>
         )}
 
