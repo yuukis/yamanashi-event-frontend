@@ -135,6 +135,45 @@ function getPlace(d: EventCardData) {
   return { isOnline, placeText };
 }
 
+type EventListItemProps = EventBodyProps & {
+  // コミュニティ名を場所の後ろに出すか。1つのコミュニティのページでは
+  // どれも同じ名前になるため出さない。
+  showGroupName?: boolean;
+};
+
+// 場所とコミュニティ名の行。カードと1行表示で共通にする。
+// 長いときはどちらも1行で省略し、コミュニティ名は行の半分までにとどめる。
+function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
+  d: EventCardData;
+  showGroupName: boolean;
+  groupNameDisplay?: StackProps['display'];
+} & StackProps) {
+  const { isOnline, placeText } = getPlace(d);
+  const groupName = showGroupName ? d.group_name : null;
+  if (!placeText && !groupName) {
+    return null;
+  }
+  return (
+    <HStack spacing={'1.5'} color={'gray.600'} minW={0} {...rest}>
+      {placeText && (
+        <>
+          <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
+          <Text noOfLines={1} minW={0}>{placeText}</Text>
+        </>
+      )}
+      {groupName && (
+        // display の切り替えは外側の箱で行う。Text に display を渡すと、
+        // noOfLines(1行で省略)の指定が上書きされて折り返してしまう。
+        <Box display={groupNameDisplay} minW={0} maxW={'50%'} flexShrink={0}>
+          <Text noOfLines={1} color={'gray.500'}>
+            {placeText && '· '}{groupName}
+          </Text>
+        </Box>
+      )}
+    </HStack>
+  );
+}
+
 // onSummarize は要約が使える環境のときだけ渡され、メニューに項目が出る。
 function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; isOnline: boolean; onSummarize?: () => void } & StackProps) {
   const toast = useToast();
@@ -255,7 +294,7 @@ function CardDrawer({ d }: { d: EventCardData }) {
   );
 }
 
-export function EventListCard(data: EventBodyProps) {
+export function EventListCard({ showGroupName = true, ...data }: EventListItemProps) {
   const d = useEventBodyData(data);
   const [isImageFailed, setIsImageFailed] = useState(false);
   const [isKeywordsExpanded, setIsKeywordsExpanded] = useState(false);
@@ -266,7 +305,7 @@ export function EventListCard(data: EventBodyProps) {
   const hasImage = Boolean(imageUrl);
   const layout = getLayout(hasImage);
   const dayLabel = getDayLabel(d);
-  const { isOnline, placeText } = getPlace(d);
+  const { isOnline } = getPlace(d);
   const visibleKeywords = isKeywordsExpanded ? d.keywords : d.keywords.slice(0, VISIBLE_KEYWORD_COUNT);
   const hiddenKeywordCount = d.keywords.length - visibleKeywords.length;
 
@@ -382,12 +421,7 @@ export function EventListCard(data: EventBodyProps) {
           {d.sub_title && (
             <Text fontSize={'sm'} color={'gray.600'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
           )}
-          {placeText && (
-            <HStack spacing={'1.5'} mt={'2'} color={'gray.600'} fontSize={'sm'} minW={0}>
-              <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
-              <Text noOfLines={1}>{placeText}</Text>
-            </HStack>
-          )}
+          <PlaceLine d={d} showGroupName={showGroupName} mt={'2'} fontSize={'sm'} />
           </Box>
         </Box>
 
@@ -545,12 +579,12 @@ export function SkeletonEventListCard() {
   );
 }
 
-export function EventListRow(data: EventBodyProps) {
+export function EventListRow({ showGroupName = true, ...data }: EventListItemProps) {
   const d = useEventBodyData(data);
   const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
   const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const dayLabel = getDayLabel(d);
-  const { isOnline, placeText } = getPlace(d);
+  const { isOnline } = getPlace(d);
 
   return (
     <>
@@ -635,17 +669,13 @@ export function EventListRow(data: EventBodyProps) {
               <Badge flexShrink={0} colorScheme={'secondary'} variant={'subtle'} fontSize={'2xs'}>アーカイブ</Badge>
             )}
           </HStack>
-          {placeText && (
-            <HStack spacing={'1.5'} mt={'1'} color={'gray.600'} fontSize={'xs'} minW={0}>
-              <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
-              <Text noOfLines={1}>{placeText}</Text>
-              {d.group_name && (
-                <Text display={{ base: 'none', md: 'block' }} flexShrink={0} color={'gray.500'}>
-                  · {d.group_name}
-                </Text>
-              )}
-            </HStack>
-          )}
+          {/* 1行表示はスマホでは幅が足りないため、コミュニティ名を PC だけに出す */}
+          <PlaceLine d={d}
+                     showGroupName={showGroupName}
+                     groupNameDisplay={{ base: 'none', md: 'block' }}
+                     mt={'1'}
+                     fontSize={'xs'}
+                     />
         </Box>
 
         <Box gridArea={'logo'} display={{ base: 'none', md: 'block' }}>

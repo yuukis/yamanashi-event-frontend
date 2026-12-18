@@ -689,6 +689,7 @@ function Group() {
                                    }))}
                                    layout={'card'}
                                    enableSummarizer
+                                   showGroupName={false}
                                    />
                   )}
                 </Box>
@@ -710,6 +711,7 @@ function Group() {
                                    }))}
                                    layout={'row'}
                                    enableSummarizer
+                                   showGroupName={false}
                                    />
                   )}
                   {data.hasMorePastEvents && (

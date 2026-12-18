@@ -22,6 +22,8 @@ type EventListViewProps = {
   onKeywordClick?: (keyword: string) => void;
   enableSummarizer?: boolean;
   summaryDescriptionYear?: number;
+  // コミュニティ名を出すか(1つのコミュニティのページでは false)
+  showGroupName?: boolean;
 };
 
 export function EventListView({
@@ -31,6 +33,7 @@ export function EventListView({
   onKeywordClick,
   enableSummarizer,
   summaryDescriptionYear,
+  showGroupName = true,
 }: EventListViewProps) {
   if (layout === 'row') {
     return (
@@ -52,6 +55,7 @@ export function EventListView({
                             onKeywordClick={onKeywordClick}
                             enableSummarizer={enableSummarizer}
                             summaryDescriptionYear={itemSummaryDescriptionYear ?? summaryDescriptionYear}
+                            showGroupName={showGroupName}
                             />
             </AnimatedEventItem>
           ))}
@@ -71,6 +75,7 @@ export function EventListView({
                            onKeywordClick={onKeywordClick}
                            enableSummarizer={enableSummarizer}
                            summaryDescriptionYear={itemSummaryDescriptionYear ?? summaryDescriptionYear}
+                           showGroupName={showGroupName}
                            />
           </AnimatedEventItem>
         ))}

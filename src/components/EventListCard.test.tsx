@@ -63,3 +63,38 @@ describe.each([
     expect(screen.queryByRole('menuitem', { name: SUMMARY_MENU_ITEM })).not.toBeInTheDocument();
   });
 });
+
+describe.each([
+  ['EventListCard', EventListCard],
+  ['EventListRow', EventListRow],
+])('%s のコミュニティ名', (_name, Component) => {
+  const event = makeEvent({
+    title: 'よっちゃばれっkintone無尽！Vol.6',
+    group_name: 'kintone Café 山梨',
+    address: '山梨県甲府市丸の内1-1-1',
+    place: '株式会社サンプル',
+    started_at: '2026-01-05T19:00:00+09:00',
+    ended_at: '2026-01-05T21:00:00+09:00',
+  });
+
+  beforeEach(() => {
+    mockMatchMedia(true);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
+  });
+
+  it('場所の後ろにコミュニティ名を出す', () => {
+    renderWithChakra(<Component event={event} />);
+    expect(screen.getByText('· kintone Café 山梨')).toBeInTheDocument();
+  });
+
+  it('showGroupName が false のときはコミュニティ名を出さない', () => {
+    renderWithChakra(<Component event={event} showGroupName={false} />);
+    expect(screen.queryByText(/kintone Café 山梨/)).not.toBeInTheDocument();
+  });
+
+  it('場所がなくてもコミュニティ名は出す(区切りの「·」は付けない)', () => {
+    renderWithChakra(<Component event={{ ...event, address: undefined, place: undefined }} />);
+    expect(screen.getByText('kintone Café 山梨')).toBeInTheDocument();
+  });
+});
