@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { YearSummaryCard } from './YearSummaryCard';
+import { getGroupInitial } from '../utils/eventsSummary';
 import type { ApiGroupActivity, ApiHeatmapBucket, ApiYearSummary } from '../types/events';
 
 function makeYearSummary(overrides: Partial<ApiYearSummary> = {}): ApiYearSummary {
@@ -18,12 +19,11 @@ function makeMonths(counts: number[]): ApiHeatmapBucket[] {
 
 describe('YearSummaryCard', () => {
   it('links the year to its /events/:year page', () => {
-    const { container } = renderWithChakra(
+    renderWithChakra(
       <YearSummaryCard summary={makeYearSummary({ year: 2019 })} months={makeMonths(Array(12).fill(0))} maxMonthCount={0} />,
     );
 
     expect(screen.getByRole('link', { name: '2019' })).toHaveAttribute('href', '/events/2019');
-    expect(container.querySelector('.events-year-card')).toHaveAttribute('data-accent', 'coral');
   });
 
   it('shows "活動記録なし" when the year has no groups', () => {
@@ -123,5 +123,43 @@ describe('YearSummaryCard', () => {
     fireEvent.focus(avatar);
 
     expect(await screen.findByText('shingen.py')).toBeInTheDocument();
+  });
+
+  it('shows the first letter of the name for a community without a logo', () => {
+    const { container } = renderWithChakra(
+      <YearSummaryCard summary={makeYearSummary({ groups: [makeGroupActivity({ key: 'kofurb', name: 'Kofu.rb', image_url: undefined })] })}
+                       months={makeMonths(Array(12).fill(0))}
+                       maxMonthCount={0}
+                       />,
+    );
+
+    const avatar = container.querySelector('[data-avatar="kofurb"]') as HTMLElement;
+    expect(avatar).toHaveTextContent('K');
+    expect(avatar.querySelector('img')).toBeNull();
+  });
+
+  it('shows the logo image when the community has one', () => {
+    const { container } = renderWithChakra(
+      <YearSummaryCard summary={makeYearSummary({ groups: [makeGroupActivity({ key: 'g1', image_url: 'https://example.com/logo.png' })] })}
+                       months={makeMonths(Array(12).fill(0))}
+                       maxMonthCount={0}
+                       />,
+    );
+
+    expect(container.querySelector('[data-avatar="g1"] img')).toHaveAttribute('src', 'https://example.com/logo.png');
+  });
+});
+
+describe('getGroupInitial', () => {
+  it('returns the first character, ignoring leading spaces', () => {
+    expect(getGroupInitial('  甲斐国もくもく会')).toBe('甲');
+  });
+
+  it('keeps a character made of two code units whole', () => {
+    expect(getGroupInitial('𠮷田会')).toBe('𠮷');
+  });
+
+  it('falls back to "?" for an empty name', () => {
+    expect(getGroupInitial('   ')).toBe('?');
   });
 });

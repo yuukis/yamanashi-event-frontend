@@ -1,9 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Box, Flex, Grid, Button, Image, Text, Skeleton, Tooltip, Badge, useMediaQuery } from '@chakra-ui/react';
 import { People } from '@chakra-icons/bootstrap';
-import { formatEventDateKey } from '../utils/eventAnchors';
 import { subscribeNow, getNow } from '../utils/nowTicker';
-import { isEventNew, type NewEventTrackingData } from '../utils/newEventTracking';
+import { getGroupBadge, type GroupBadgeType } from '../utils/groupBadge';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 
 export type GroupSelectorEvent = {
@@ -30,7 +29,6 @@ type GroupSelectorProps = {
   showBadges: boolean;
 };
 
-type GroupBadgeType = 'ongoing' | 'today' | 'new';
 
 // モバイルは固定幅の横スクロール。デスクトップは768px幅で1行5個に収まる
 // 値を下限として列数を実測算出し、各列を 1fr で均等ストレッチしてメイン
@@ -43,52 +41,6 @@ const IMAGE_SIZE = { base: '40px', md: '48px' };
 const SKELETON_COUNT = 8;
 // バッジの上半分がブロック上端からはみ出す分の余白。
 const BADGE_OVERLAP = '10px';
-
-// コミュニティが持つイベントの中に「開催中」「本日開催」「新着あり」に
-// 該当するものがあるかどうかを判定する。優先順位は ongoing > today > new。
-function getGroupBadge(
-  events: GroupSelectorEvent[],
-  now: Date,
-  trackingData: NewEventTrackingData,
-): GroupBadgeType | null {
-  let type: GroupBadgeType | null = null;
-  let hasNew = false;
-  const todayKey = formatEventDateKey(now);
-
-  for (const event of events) {
-    const start = new Date(event.started_at);
-    const end = new Date(event.ended_at);
-
-    if (isEventNew(trackingData, event, now)) {
-      hasNew = true;
-    }
-
-    const hasEnded = now.getTime() > end.getTime();
-    if (hasEnded) {
-      continue;
-    }
-
-    const isOngoing = now.getTime() >= start.getTime();
-    const isToday = formatEventDateKey(start) === todayKey;
-    if (!isOngoing && !isToday) {
-      continue;
-    }
-
-    if (isOngoing) {
-      type = 'ongoing';
-    } else if (type !== 'ongoing') {
-      type = 'today';
-    }
-  }
-
-  if (type) {
-    return type;
-  }
-  if (hasNew) {
-    return 'new';
-  }
-  return null;
-}
 
 type GroupBlockProps = {
   group: GroupSelectorItem;

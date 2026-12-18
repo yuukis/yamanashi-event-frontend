@@ -1,19 +1,18 @@
 import { LinkBox, LinkOverlay, Box, Flex, Tooltip, Image, Center, Text, Skeleton, SkeletonCircle } from '@chakra-ui/react';
-import { People } from '@chakra-icons/bootstrap';
+import type { ReactNode } from 'react';
 import type { ApiHeatmapBucket, ApiYearSummary } from '../types/events';
-import { formatMonthCountTooltip, getBarHeightPercent } from '../utils/eventsSummary';
+import { formatMonthCountTooltip, getBarHeightPercent, getGroupInitial } from '../utils/eventsSummary';
 import { buildGroupPagePath } from '../utils/groupPage';
 
 const AVATAR_SIZE = { base: '24px', md: '30px', lg: '36px' };
-const CHART_HEIGHT = { base: '32px', md: '32px', lg: '40px' };
-const BAR_WIDTH = { base: '4px', md: '4px', lg: '5px' };
+const AVATAR_RING = '0 0 0 1px var(--chakra-colors-gray-200)';
+const CHART_HEIGHT = { base: '32px', lg: '40px' };
+const BAR_WIDTH = { base: '3px', md: '4px', lg: '5px' };
 const BAR_GAP = '1px';
-const ROW_GAP = {base: '2', md: '4', lg: '6'};
-const ROW_PX = {base: '3', md: '5', lg: '6'};
-const ROW_PY = {base: '3', md: '3', lg: '4'};
-const YEAR_PX = {base: '2', md: '3', lg: '4'};
-const YEAR_PY = '1';
-const AVATAR_GAP = {base: '1', md: '2', lg: '3'};
+const ROW_GAP = { base: '2', md: '4', lg: '6' };
+const ROW_PX = { base: '3', md: '5', lg: '6' };
+const ROW_PY = { base: '3', lg: '4' };
+const AVATAR_GAP = { base: '1', md: '2' };
 const SKELETON_BAR_HEIGHTS = [35, 55, 40, 70, 50, 85, 60, 45, 65, 30, 50, 40];
 const SKELETON_AVATAR_COUNT = 5;
 
@@ -23,16 +22,42 @@ type YearSummaryCardProps = {
   maxMonthCount: number;
 };
 
+function YearLabel({ children }: { children: ReactNode }) {
+  return (
+    <Box flexShrink={0} w={{ base: '3.25rem', md: '4.5rem', lg: '5.5rem' }}>
+      {children}
+    </Box>
+  );
+}
+
+function Divider() {
+  return <Box alignSelf={'stretch'} w={'1px'} bg={'gray.100'} flexShrink={0} />;
+}
+
+function MonthChartFrame({ children }: { children: ReactNode }) {
+  return (
+    <Flex flexShrink={0}
+          h={CHART_HEIGHT}
+          align={'flex-end'}
+          gap={BAR_GAP}
+          p={{ base: '1', md: '1.5' }}
+          borderRadius={'md'}
+          bg={'gray.50'}
+          boxSizing={'content-box'}
+          >
+      {children}
+    </Flex>
+  );
+}
+
 export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryCardProps) {
   return (
     <LinkBox as={'article'}
              className={'events-year-card'}
-             data-accent={['coral', 'green', 'sky'][Math.abs(summary.year) % 3]}
              display={'flex'}
-             flexWrap={'nowrap'}
              alignItems={'center'}
              gap={ROW_GAP}
-             borderRadius={'md'}
+             borderRadius={'xl'}
              border={'1px solid'}
              borderColor={'gray.200'}
              bg={'white'}
@@ -41,82 +66,88 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
              _hover={{ borderColor: 'gray.300', shadow: 'sm' }}
              transition={'box-shadow 120ms ease-out, border-color 120ms ease-out'}
              >
-      <Box className={'events-year-label'}
-           flexShrink={0}
-           px={YEAR_PX}
-           py={YEAR_PY}
-           borderRadius={'md'}
-           _hover={{ bg: 'gray.100' }}
-           transition={'background-color 120ms ease-out'}
-           >
-        <LinkOverlay href={`/events/${summary.year}`} textDecoration={'none'}>
-          <Text fontSize={{base: '2xl', md: '3xl', lg: '4xl'}} fontWeight={'100'} lineHeight={1} color={'gray.700'} whiteSpace={'nowrap'}>
+      <YearLabel>
+        <LinkOverlay href={`/events/${summary.year}`} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+          <Text fontSize={{ base: '2xl', md: '3xl', lg: '4xl' }}
+                fontWeight={'300'}
+                lineHeight={1}
+                color={'gray.800'}
+                whiteSpace={'nowrap'}
+                sx={{ fontVariantNumeric: 'tabular-nums' }}
+                >
             {summary.year}
           </Text>
         </LinkOverlay>
-      </Box>
+      </YearLabel>
 
-      <Box className={'events-year-divider'} alignSelf={'stretch'} w={'1px'} bg={'gray.100'} flexShrink={0} />
+      <Divider />
 
-      <Flex className={'events-year-communities'}
-            flex={'1'}
-            minW={'0'}
-            align={'center'}
-            gap={AVATAR_GAP}
-            wrap={'wrap'}
-            >
+      <Flex flex={'1'} minW={'0'} align={'center'} gap={AVATAR_GAP} wrap={'wrap'}>
         {summary.groups.length > 0 ? (
-          summary.groups.map((group) => (
-            <Tooltip key={group.key} label={group.name ?? group.key} hasArrow fontSize={'xs'}>
-              <Center as={'a'}
-                      className={'events-year-community'}
-                      href={buildGroupPagePath(group.key)}
-                      position={'relative'}
-                      zIndex={1}
-                      boxSize={AVATAR_SIZE}
-                      borderRadius={'full'}
-                      bg={'gray.100'}
-                      overflow={'hidden'}
-                      flexShrink={0}
-                      tabIndex={0}
-                      aria-label={`${group.name ?? group.key}のページを見る`}
-                      data-avatar={group.key}
-                      _hover={{ opacity: 0.8 }}
-                      >
-                {group.image_url ? (
-                  <Image src={group.image_url} boxSize={'100%'} fit={'cover'} alt={group.name ?? group.key} />
-                ) : (
-                  <People color={'gray.400'} />
-                )}
-              </Center>
-            </Tooltip>
-          ))
+          summary.groups.map((group) => {
+            const name = group.name ?? group.key;
+            return (
+              <Tooltip key={group.key} label={name} hasArrow fontSize={'xs'}>
+                <Center as={'a'}
+                        href={buildGroupPagePath(group.key)}
+                        position={'relative'}
+                        zIndex={1}
+                        boxSize={AVATAR_SIZE}
+                        borderRadius={'full'}
+                        bg={'gray.100'}
+                        boxShadow={AVATAR_RING}
+                        overflow={'hidden'}
+                        flexShrink={0}
+                        tabIndex={0}
+                        aria-label={`${name}のページを見る`}
+                        data-avatar={group.key}
+                        textDecoration={'none'}
+                        _hover={{ boxShadow: '0 0 0 2px var(--chakra-colors-gray-400)', textDecoration: 'none' }}
+                        _focusVisible={{ boxShadow: 'outline' }}
+                        >
+                  {group.image_url ? (
+                    <Image src={group.image_url} boxSize={'100%'} fit={'cover'} alt={''} />
+                  ) : (
+                    // 汎用アイコンだとどのコミュニティか見分けがつかないため、名前の頭文字を出す
+                    <Text as={'span'} aria-hidden={'true'} fontSize={{ base: 'xs', lg: 'sm' }} fontWeight={'bold'} color={'gray.600'}>
+                      {getGroupInitial(name)}
+                    </Text>
+                  )}
+                </Center>
+              </Tooltip>
+            );
+          })
         ) : (
-          <Text fontSize={'xs'} color={'gray.400'} whiteSpace={'nowrap'}>活動記録なし</Text>
+          <Text fontSize={'sm'} color={'gray.500'} whiteSpace={'nowrap'}>活動記録なし</Text>
         )}
       </Flex>
 
-      <Box className={'events-year-divider'} alignSelf={'stretch'} w={'1px'} bg={'gray.100'} flexShrink={0} />
+      <Divider />
 
-      <Flex className={'events-year-chart'} flexShrink={0} h={CHART_HEIGHT} align={'flex-end'} gap={BAR_GAP}>
+      <MonthChartFrame>
         {months.map((bucket) => {
           const heightPct = getBarHeightPercent(bucket.count, maxMonthCount);
+          const label = formatMonthCountTooltip(bucket.period, bucket.count);
+          const hasEvents = bucket.count > 0;
           return (
-            <Tooltip key={bucket.period} label={formatMonthCountTooltip(bucket.period, bucket.count)} hasArrow fontSize={'xs'} openDelay={150}>
+            <Tooltip key={bucket.period} label={label} hasArrow fontSize={'xs'} openDelay={150}>
               <Box position={'relative'}
+                   zIndex={1}
                    w={BAR_WIDTH}
                    h={`${heightPct}%`}
                    minH={'1px'}
                    borderRadius={'1px 1px 0 0'}
+                   bg={hasEvents ? 'teal.400' : 'gray.200'}
+                   _hover={{ bg: hasEvents ? 'teal.600' : 'gray.300' }}
                    tabIndex={0}
-                   aria-label={formatMonthCountTooltip(bucket.period, bucket.count)}
+                   aria-label={label}
                    data-month-bar={bucket.period}
-                   data-has-events={bucket.count > 0}
+                   data-has-events={hasEvents}
                    />
             </Tooltip>
           );
         })}
-      </Flex>
+      </MonthChartFrame>
     </LinkBox>
   );
 }
@@ -124,37 +155,34 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
 export function YearSummaryCardSkeleton() {
   return (
     <Flex alignItems={'center'}
-          className={'events-year-card events-year-card-skeleton'}
+          className={'events-year-card'}
           gap={ROW_GAP}
-          borderRadius={'md'}
+          borderRadius={'xl'}
           border={'1px solid'}
           borderColor={'gray.200'}
           bg={'white'}
           px={ROW_PX}
           py={ROW_PY}
           >
-      <Box className={'events-year-label'} flexShrink={0} px={YEAR_PX} py={YEAR_PY}>
-        <Skeleton h={{base: '7', md: '8', lg: '9'}}
-                  w={{base: '10', md: '12', lg: '14'}}
-                  borderRadius={'sm'}
-                  />
-      </Box>
+      <YearLabel>
+        <Skeleton h={{ base: '6', md: '8', lg: '9' }} w={'100%'} borderRadius={'sm'} />
+      </YearLabel>
 
-      <Box className={'events-year-divider'} alignSelf={'stretch'} w={'1px'} bg={'gray.100'} flexShrink={0} />
+      <Divider />
 
-      <Flex className={'events-year-communities'} flex={'1'} minW={'0'} align={'center'} gap={AVATAR_GAP} wrap={'wrap'}>
-        {Array.from({length: SKELETON_AVATAR_COUNT}).map((_, i) => (
+      <Flex flex={'1'} minW={'0'} align={'center'} gap={AVATAR_GAP} wrap={'wrap'}>
+        {Array.from({ length: SKELETON_AVATAR_COUNT }).map((_, i) => (
           <SkeletonCircle key={i} size={AVATAR_SIZE} flexShrink={0} />
         ))}
       </Flex>
 
-      <Box className={'events-year-divider'} alignSelf={'stretch'} w={'1px'} bg={'gray.100'} flexShrink={0} />
+      <Divider />
 
-      <Flex className={'events-year-chart'} flexShrink={0} h={CHART_HEIGHT} align={'flex-end'} gap={BAR_GAP}>
+      <MonthChartFrame>
         {SKELETON_BAR_HEIGHTS.map((heightPct, i) => (
           <Skeleton key={i} w={BAR_WIDTH} h={`${heightPct}%`} borderRadius={'1px 1px 0 0'} />
         ))}
-      </Flex>
+      </MonthChartFrame>
     </Flex>
   );
 }

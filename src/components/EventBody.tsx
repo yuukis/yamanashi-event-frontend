@@ -46,7 +46,6 @@ import {
 } from '@chakra-icons/bootstrap';
 import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
 import { ShareIconRow, ShareButton, XShareButton } from './ShareButtons';
-import { EventDescriptionSummary } from './EventDescriptionSummary';
 import { EventActionsDrawer } from './EventActionsDrawer';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { useEventBodyData, type EventBodyProps } from './useEventBodyData';
@@ -183,12 +182,6 @@ export function EventBody(data: EventBodyProps) {
                 アーカイブ
               </Badge>
             )}
-            <EventDescriptionSummary eventUid={d.event.uid}
-                                     eventTitle={d.title}
-                                     eventUrl={d.event_url}
-                                     enabled={d.enableSummarizer}
-                                     descriptionYear={d.summaryDescriptionYear}
-                                     />
             <HStack mt={'2'} pr={right_reserve_pr}>
               <Stack p={{base: '2', md: '2'}} spacing={{base: '0', md: '0.5rem'}}>
                 {d.keywords.length > 0 && (

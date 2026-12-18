@@ -1,6 +1,6 @@
 # Yamanashi Developer Hub
 
-![top](https://github.com/user-attachments/assets/7afcccb5-56b9-49dd-bece-a0e12d932649)
+![Top page of Yamanashi Developer Hub](docs/images/top.png)
 
 ## About the project
 
@@ -17,8 +17,8 @@ https://hub.yamanashi.dev
 - **Event calendar** - View a monthly mini calendar of events from the header, with a shareable iCalendar URL to subscribe from external calendar apps.
 - **New event indicators** - Newly added events are marked with a "NEW"/"新着あり" badge and an unread dot on the notification bell.
 - **Push notifications** - Opt in to browser push notifications so you don't miss newly added events.
-- **Guide page** - A `/guide` page introducing the site and how to get started attending community events.
-- **Embeddable widgets (ブログパーツ)** - Chrome-free pages (event lists and a mini calendar) meant to be embedded on external blogs via `<iframe>`. See [docs/WIDGETS.md](docs/WIDGETS.md) for embed tags and options.
+- **Guide page** - A `/guide` page with the steps to attend an event, an FAQ, how to use the site (including carrying starred events over to another device), and notes for community organizers.
+- **Embeddable widgets (ブログパーツ)** - Chrome-free pages (event lists and a mini calendar) meant to be embedded on external blogs via `<iframe>`. The `/widgets` page previews each widget and copies its embed tag; see [docs/WIDGETS.md](docs/WIDGETS.md) for embed tags and options.
 
 Event data is sourced from [connpass](https://connpass.com) and community-provided event calendars/archives.
 

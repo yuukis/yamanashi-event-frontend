@@ -48,17 +48,15 @@ describe('Group', () => {
     vi.mocked(fetchGroupStartYear).mockResolvedValue(null);
   });
 
-  it('uses the decorated profile layout while the community is loading', () => {
+  it('shows profile and about placeholders while the community is loading', () => {
     vi.mocked(fetchGroup).mockReturnValue(new Promise(() => {}));
     vi.mocked(fetchGroupEvents).mockReturnValue(new Promise(() => {}));
 
     renderGroupPage();
 
-    expect(screen.getByTestId('group-detail-skeleton')).toHaveClass('group-detail-hero');
-    expect(document.querySelector('.group-detail-hero-skeleton .group-detail-hero-layout--with-description')).toBeInTheDocument();
+    expect(screen.getByTestId('group-detail-skeleton')).toBeInTheDocument();
     expect(screen.getByTestId('group-detail-skeleton-about')).toBeInTheDocument();
-    expect(screen.getByText('COMMUNITY PROFILE')).toBeInTheDocument();
-    expect(screen.getByText('ABOUT')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
   it('renders the community profile with description, stats and external links', async () => {
@@ -86,7 +84,8 @@ describe('Group', () => {
     renderGroupPage();
 
     expect(await screen.findByRole('heading', { name: 'AI BASE', level: 1 })).toBeInTheDocument();
-    expect(document.querySelector('.group-detail-hero-layout--with-description')).toBeInTheDocument();
+    expect(screen.getByTestId('group-about')).toHaveAttribute('data-has-description', 'true');
+    expect(screen.getByRole('heading', { name: 'コミュニティについて', level: 2 })).toBeInTheDocument();
     expect(fetchGroupEvents).toHaveBeenCalledWith('aibase', { perPage: 20, order: 'desc' });
     expect(screen.getByText('山梨の生成AIコミュニティ')).toBeInTheDocument();
     const description = screen.getByTestId('group-description');
@@ -172,7 +171,8 @@ describe('Group', () => {
 
     expect(await screen.findByRole('heading', { name: 'Quiet Group', level: 1 })).toBeInTheDocument();
     expect(screen.queryByTestId('group-about')).not.toBeInTheDocument();
-    expect(document.querySelector('.group-detail-hero-layout--profile-only')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'コミュニティについて' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'フォロー・共有', level: 2 })).toBeInTheDocument();
   });
 
   it('shows a compact links area when a description does not exist', async () => {
@@ -193,9 +193,8 @@ describe('Group', () => {
     renderGroupPage('links-only-group');
 
     expect(await screen.findByRole('heading', { name: 'Links Only Group', level: 1 })).toBeInTheDocument();
-    expect(screen.getByTestId('group-about')).toHaveClass('group-detail-about--links-only');
-    expect(document.querySelector('.group-detail-hero-layout--links-only')).toBeInTheDocument();
-    expect(screen.getByText('LINKS')).toBeInTheDocument();
+    expect(screen.getByTestId('group-about')).toHaveAttribute('data-has-description', 'false');
+    expect(screen.getByRole('heading', { name: 'リンク', level: 2 })).toBeInTheDocument();
     expect(screen.queryByTestId('group-description')).not.toBeInTheDocument();
   });
 

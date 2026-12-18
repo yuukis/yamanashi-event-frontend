@@ -44,3 +44,8 @@ export function getBarHeightPercent(count: number, max: number): number {
   }
   return Math.max((count / max) * 100, count > 0 ? MIN_NONZERO_BAR_HEIGHT_PERCENT : 0);
 }
+
+// コミュニティ名の先頭の1文字。サロゲートペアの文字も分けずに返す。
+export function getGroupInitial(name: string): string {
+  return Array.from(name.trim())[0] ?? '?';
+}

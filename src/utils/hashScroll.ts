@@ -1,16 +1,19 @@
 export function jumpToAnchor(anchorId: string): void {
-  const encodedAnchorId = encodeURIComponent(anchorId);
-
   if (window.location.pathname === '/') {
-    // location.hash への代入は履歴を積んでしまうためreplaceStateを使う。
-    // 第1引数にnullを渡すとReact Routerがhistory.stateに持たせている
-    // idx/key等が消えPOPナビゲーションが壊れるため、既存stateを引き継ぐ。
-    window.history.replaceState(window.history.state, '', `#${encodedAnchorId}`);
-    window.requestAnimationFrame(scrollToCurrentHash);
+    jumpToAnchorInPage(anchorId);
     return;
   }
 
-  window.open(`/#${encodedAnchorId}`, '_self');
+  window.open(`/#${encodeURIComponent(anchorId)}`, '_self');
+}
+
+// 今いるページ内のアンカーへ移動する。
+export function jumpToAnchorInPage(anchorId: string): void {
+  // location.hash への代入は履歴を積んでしまうためreplaceStateを使う。
+  // 第1引数にnullを渡すとReact Routerがhistory.stateに持たせている
+  // idx/key等が消えPOPナビゲーションが壊れるため、既存stateを引き継ぐ。
+  window.history.replaceState(window.history.state, '', `#${encodeURIComponent(anchorId)}`);
+  window.requestAnimationFrame(scrollToCurrentHash);
 }
 
 export const EVENT_CARD_HIGHLIGHT_EVENT = 'event-card-highlight';

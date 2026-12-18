@@ -80,6 +80,15 @@ const MUNICIPALITY_PATTERN = /(?:[^\s0-9〒\-,、県]+郡)?([^\s0-9〒\-,、県]
 const ROMAJI_PATTERN = /,\s*([A-Za-zĀ-ſ\- ]+?)\s+Yamanashi\b/i;
 const ONLINE_PATTERN = /オンライン|リモート|zoom|discord|teams|meet|chatwork|cluster/i;
 
+export function getEventMunicipality(event: ApiEvent): string | null {
+  const address = event.address?.trim();
+  if (!address) {
+    return null;
+  }
+  const match = address.match(MUNICIPALITY_PATTERN);
+  return match && MUNICIPALITY_AREA[match[1]] ? match[1] : null;
+}
+
 export function getEventArea(event: ApiEvent): AreaKey {
   const address = event.address?.trim();
   if (address) {

@@ -44,6 +44,10 @@ export function useEventBodyData(data: EventBodyProps) {
   const has_ended = now.getTime() > end_date.getTime();
   const is_ongoing = now.getTime() >= start_date.getTime() && !has_ended;
   const is_new = isEventNew(trackingData, event, now);
+  const days_until = Math.round(
+    (new Date(start_year, start_date.getMonth(), start_day).getTime()
+      - new Date(now_year, now.getMonth(), now.getDate()).getTime()) / 86400000,
+  );
 
   const title = event.title;
   const sub_title = event.catch;
@@ -295,6 +299,7 @@ export function useEventBodyData(data: EventBodyProps) {
     has_ended,
     is_ongoing,
     is_new,
+    days_until,
 
     title,
     sub_title,

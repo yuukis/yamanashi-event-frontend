@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { jumpToAnchor, scrollToCurrentHash, EVENT_CARD_HIGHLIGHT_EVENT } from './hashScroll';
+import { jumpToAnchor, jumpToAnchorInPage, scrollToCurrentHash, EVENT_CARD_HIGHLIGHT_EVENT } from './hashScroll';
 
 describe('scrollToCurrentHash', () => {
   beforeEach(() => {
@@ -209,5 +209,38 @@ describe('jumpToAnchor', () => {
     expect(windowOpenSpy).toHaveBeenCalledWith('/#event-item-e1', '_self');
 
     windowOpenSpy.mockRestore();
+  });
+});
+
+describe('jumpToAnchorInPage', () => {
+  beforeEach(() => {
+    window.history.pushState({}, '', '/events/2025');
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 0;
+    });
+  });
+
+  afterEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
+  it('stays on the current page, sets the hash and scrolls to the target', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const target = document.createElement('div');
+    target.id = 'date-20250315';
+    target.scrollIntoView = vi.fn();
+    document.body.appendChild(target);
+    const lengthBefore = window.history.length;
+
+    jumpToAnchorInPage('date-20250315');
+
+    expect(window.location.pathname).toBe('/events/2025');
+    expect(window.location.hash).toBe('#date-20250315');
+    expect(window.history.length).toBe(lengthBefore);
+    expect(target.scrollIntoView).toHaveBeenCalled();
+    expect(openSpy).not.toHaveBeenCalled();
+
+    document.body.removeChild(target);
   });
 });

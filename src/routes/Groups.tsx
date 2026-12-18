@@ -1,24 +1,48 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/EventBody';
-import { GroupCard, GroupCardSkeleton } from '../components/GroupCard';
 import { StructuredData } from '../components/StructuredData';
+import { EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
+import { CommunityShelf, CommunityShelfSkeleton, OtherCommunityRow } from '../components/CommunityShelf';
 import '../style.css';
-import { Box, Container, Heading, HStack, Image, Input, InputGroup, InputLeftElement, SimpleGrid, Stack, Text } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Container,
+  HStack,
+  Input,
+  InputGroup,
+  InputLeftElement,
+  SimpleGrid,
+  Spacer,
+  Stack,
+  Text,
+  Wrap,
+  WrapItem,
+} from '@chakra-ui/react';
 import { SearchIcon } from '@chakra-ui/icons';
-import { People } from '@chakra-icons/bootstrap';
-import { fetchGroups, fetchEvents, GROUPS_SUMMARY_FIELDS } from '../utils/api';
-import { collectActiveGroupKeys, splitGroupsByActivity } from '../utils/groupActivity';
+import { fetchEventsByYear, fetchGroups, fetchUpcomingEvents, GROUPS_SUMMARY_FIELDS } from '../utils/api';
+import {
+  buildCommunityShelves,
+  buildOtherCommunities,
+  buildThemes,
+  matchesCommunityQuery,
+  mergeEvents,
+} from '../utils/communityDirectory';
 import { buildGroupsIndexJsonLd } from '../utils/structuredData';
-import type { ApiGroup } from '../types/events';
+import { CONTENT_MAX_W } from '../utils/layout';
+import type { ApiEvent, ApiGroup } from '../types/events';
 
-const SKELETON_COUNT = 6;
+const SKELETON_COUNT = 3;
+const ACTIVE_SECTION_TITLE_ID = 'active-communities-title';
+const OTHER_SECTION_TITLE_ID = 'other-communities-title';
 
 type GroupsState = {
   isLoading: boolean;
   groups: ApiGroup[];
-  activeGroupKeys: Set<string>;
+  events: ApiEvent[];
+  now: Date;
   lastModified: string | null;
   errorMessage: string;
 };
@@ -27,53 +51,46 @@ function initialGroupsState(): GroupsState {
   return {
     isLoading: true,
     groups: [],
-    activeGroupKeys: new Set(),
+    events: [],
+    now: new Date(),
     lastModified: null,
     errorMessage: '',
   };
 }
 
-function matchesQuery(group: ApiGroup, query: string): boolean {
-  if (!query) {
-    return true;
-  }
-  const haystack = `${group.title} ${group.sub_title ?? ''}`.toLowerCase();
-  return haystack.includes(query.toLowerCase());
-}
-
-function shuffledGroups(groups: ApiGroup[]): ApiGroup[] {
-  const shuffled = [...groups];
-  for (let i = shuffled.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
 function Groups() {
   const [data, setData] = useState<GroupsState>(initialGroupsState);
   const [query, setQuery] = useState('');
+  const [selectedTheme, setSelectedTheme] = useState<string | null>(null);
 
-  const headerBoundaryRef = useFixedHeaderBoundary<HTMLHeadingElement>();
+  const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
+  const { ref: toolbarRef, isStuck: isToolbarStuck } = useIsHeadingStuck<HTMLDivElement>();
 
   document.title = 'コミュニティ一覧 - Yamanashi Developer Hub';
 
   useEffect(() => {
     let cancelled = false;
+    const now = new Date();
+    const thisYear = now.getFullYear();
 
     Promise.all([
       fetchGroups(GROUPS_SUMMARY_FIELDS),
-      fetchEvents('group_key'),
+      // 直近12か月は昨年にまたがるため、昨年と今年の分、それに来年以降の
+      // 予定を合わせて取る。
+      fetchEventsByYear(thisYear - 1),
+      fetchEventsByYear(thisYear),
+      fetchUpcomingEvents(),
     ])
-      .then(([groups, eventsRes]) => {
+      .then(([groups, lastYear, currentYear, upcoming]) => {
         if (cancelled) {
           return;
         }
         setData({
           isLoading: false,
           groups,
-          activeGroupKeys: collectActiveGroupKeys(eventsRes.events),
-          lastModified: eventsRes.lastModified,
+          events: mergeEvents(lastYear.events, currentYear.events, upcoming.events),
+          now,
+          lastModified: upcoming.lastModified ?? currentYear.lastModified,
           errorMessage: '',
         });
       })
@@ -89,167 +106,161 @@ function Groups() {
     };
   }, []);
 
-  const { activeGroups: allActiveGroups, inactiveGroups: allInactiveGroups } = splitGroupsByActivity(data.groups, data.activeGroupKeys);
-  const activeGroups = allActiveGroups.filter((group) => matchesQuery(group, query));
-  const inactiveGroups = allInactiveGroups.filter((group) => matchesQuery(group, query));
-  const visibleGroupCount = activeGroups.length + inactiveGroups.length;
-  const heroGroups = useMemo(() => {
-    const { activeGroups: heroActiveGroups, inactiveGroups: heroInactiveGroups } = splitGroupsByActivity(data.groups, data.activeGroupKeys);
-    return [...shuffledGroups(heroActiveGroups), ...shuffledGroups(heroInactiveGroups)].slice(0, 6);
-  }, [data.groups, data.activeGroupKeys]);
+  const shelves = useMemo(
+    () => buildCommunityShelves(data.groups, data.events, data.now),
+    [data.groups, data.events, data.now],
+  );
+  const themes = useMemo(() => buildThemes(shelves), [shelves]);
+  const otherGroups = useMemo(
+    () => buildOtherCommunities(data.groups, new Set(shelves.map((shelf) => shelf.group.key))),
+    [data.groups, shelves],
+  );
 
-  // 構造化データは検索欄の入力(一時的なUI状態)に左右されず、ページの
-  // 正規のコミュニティ一覧を表す必要があるため、フィルタ前の全件から
-  // 表示と同じ順序(アクティブ→その他)で組み立てる。
-  const structuredData = data.groups.length > 0 ? buildGroupsIndexJsonLd([...allActiveGroups, ...allInactiveGroups]) : null;
+  const visibleShelves = shelves.filter((shelf) => (
+    matchesCommunityQuery(shelf.group, query)
+    && (!selectedTheme || shelf.keywords.has(selectedTheme))
+  ));
+  // テーマはイベントのキーワードから作るため、最近のイベントがない
+  // コミュニティには当てはめられない。テーマ選択中は「このほか」の一覧を隠す。
+  const visibleOtherGroups = selectedTheme ? [] : otherGroups.filter((group) => matchesCommunityQuery(group, query));
+
+  // 構造化データは検索欄やテーマ(一時的なUI状態)に左右されず、ページの
+  // 正規のコミュニティ一覧を表す必要があるため、絞り込み前の全件から
+  // 表示と同じ順序(活動中→このほか)で組み立てる。
+  const structuredData = data.groups.length > 0
+    ? buildGroupsIndexJsonLd([...shelves.map((shelf) => shelf.group), ...otherGroups])
+    : null;
+
+  const isLoaded = !data.isLoading && !data.errorMessage;
+  const hasNoMatch = isLoaded && visibleShelves.length === 0 && visibleOtherGroups.length === 0;
 
   return (
-    <Box className={'section-bg-pattern groups-page'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-groups'} data={structuredData} />
-      <SiteHeader />
-      <PageBreadcrumb items={[{ label: 'コミュニティ一覧', href: '/groups' }]} />
-      <Container maxW={'980px'} w={'100%'}
-                 mt={'4'}
-                 p={{base: '0', md: '4'}}
-                 >
-        <Stack spacing={{base: '7', md: '10'}}>
-          <Box className={'groups-hero'} mx={{base: '4', md: '0'}}>
-            <Box className={'groups-hero-copy'}>
-              <Text className={'groups-eyebrow'}>COMMUNITY DIRECTORY</Text>
-              <Heading ref={headerBoundaryRef}
-                       as={'h1'}
-                       className={'groups-hero-title'}
-                       size={{base: 'xl', md: '2xl'}}
-                       >
-                山梨で、<Box as={'span'}>仲間とつながる。</Box>
-              </Heading>
-              <Text className={'groups-hero-description'} fontSize={{base: 'sm', md: 'md'}}>
-                山梨県内で活動するITコミュニティを紹介しています。興味のある分野や新しい仲間を見つけて、これまでの活動や次のイベントをのぞいてみませんか。
-              </Text>
-              {!data.isLoading && !data.errorMessage && (
-                <HStack className={'groups-hero-stats'} spacing={'2'} flexWrap={'wrap'}>
-                  <Text><Box as={'strong'}>{data.groups.length}</Box> コミュニティ</Text>
-                </HStack>
-              )}
-            </Box>
+      <SiteHeader contentMaxW={CONTENT_MAX_W} />
+      <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'コミュニティ一覧', href: '/groups' }]} />
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
+        {/* 活動中・このほかの件数は各セクションの見出しに出すので、ここでは総数を文中に含めるだけにする。 */}
+        <PageIntro title={'コミュニティ'}
+                   description={`山梨県内で活動する${isLoaded ? `${data.groups.length}の` : ''}ITコミュニティを紹介しています。最近のイベントから、雰囲気の合いそうなコミュニティを見つけてみてください。`}
+                   />
+      </Container>
 
-            <Box className={'groups-orbit'} aria-hidden={'true'}>
-              <Box className={'groups-orbit-line groups-orbit-line-outer'} />
-              <Box className={'groups-orbit-line groups-orbit-line-inner'} />
-              <Box className={'groups-orbit-center'}>
-                <People />
-              </Box>
-              {heroGroups.map((group, index) => (
-                <Box className={`groups-orbit-avatar groups-orbit-avatar-${index + 1}`} key={group.key}>
-                  {group.image_url ? (
-                    <Image src={group.image_url} alt={''} />
-                  ) : (
-                    <Text>{group.title.slice(0, 1)}</Text>
-                  )}
-                </Box>
-              ))}
-            </Box>
+      <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '2', md: '2' }}>
+        {/* sticky 化した見出しバーは座標が動かず境界にできないため、目印として使う */}
+        <Box ref={headerBoundaryRef} />
+        {data.errorMessage ? (
+          <Box mx={{ base: '4', md: '0' }}>
+            <ErrorEventBody message={data.errorMessage} />
           </Box>
-
-          {data.errorMessage ? (
-            <Box ml={{base: '4', md: '0'}} mr={{base: '4', md: '0'}}>
-              <ErrorEventBody message={data.errorMessage} />
-            </Box>
-          ) : (
-            <Stack spacing={{base: '7', md: '10'}}>
-              <Box className={'groups-search-panel'} mx={{base: '4', md: '0'}}>
-                <Box>
-                  <Text className={'groups-eyebrow'} mb={'1'}>FIND YOUR COMMUNITY</Text>
-                  <Heading as={'h2'} size={{base: 'sm', md: 'md'}} color={'gray.700'}>
-                    気になるコミュニティを探す
-                  </Heading>
-                </Box>
-                <InputGroup>
+        ) : (
+          <Stack as={'main'} spacing={'8'}>
+            <Box as={'section'} aria-labelledby={ACTIVE_SECTION_TITLE_ID}>
+              <SectionToolbar ref={toolbarRef} isStuck={isToolbarStuck}>
+                <SectionHeading id={ACTIVE_SECTION_TITLE_ID}
+                                size={'md'}
+                                count={isLoaded ? visibleShelves.length : null}
+                                >
+                  活動中
+                  <Text as={'span'} display={{ base: 'none', sm: 'inline' }}>のコミュニティ</Text>
+                </SectionHeading>
+                <Spacer />
+                <InputGroup size={'sm'} w={{ base: '11rem', md: '16rem' }} flexShrink={1}>
                   <InputLeftElement pointerEvents={'none'}>
-                    <SearchIcon color={'primary.700'} />
+                    <SearchIcon color={'gray.500'} />
                   </InputLeftElement>
                   <Input bg={'white'}
-                         placeholder={'コミュニティ名で検索'}
+                         borderRadius={'full'}
+                         placeholder={'名前で検索'}
                          value={query}
                          onChange={(e) => setQuery(e.target.value)}
                          aria-label={'コミュニティ名で検索'}
                          />
                 </InputGroup>
-                {!data.isLoading && (
-                  <Text className={'groups-search-count'} aria-live={'polite'}>
-                    {query ? `${visibleGroupCount}件見つかりました` : `${data.groups.length}件を掲載中`}
-                  </Text>
-                )}
-              </Box>
+              </SectionToolbar>
 
-              {data.isLoading ? (
-                <Stack spacing={'8'} ml={{base: '4', md: '0'}} mr={{base: '4', md: '0'}}>
-                  <SimpleGrid columns={{base: 1, sm: 2, md: 3}} spacing={'4'}>
-                    {Array.from({length: SKELETON_COUNT}).map((_, i) => (
-                      <GroupCardSkeleton key={i} />
-                    ))}
-                  </SimpleGrid>
-                </Stack>
-              ) : activeGroups.length === 0 && inactiveGroups.length === 0 ? (
-                <Box ml={{base: '4', md: '0'}} mr={{base: '4', md: '0'}}>
-                  <Text fontSize={'sm'} color={'gray.600'} textAlign={'center'} py={'8'}>
-                    該当するコミュニティが見つかりませんでした。
-                  </Text>
-                </Box>
-              ) : (
-                <Stack spacing={'8'}>
-                  {activeGroups.length > 0 && (
-                    <Box className={'groups-section groups-section-active'}>
-                      <HStack className={'groups-section-heading'} mx={{base: '4', md: '0'}} mb={'4'}>
-                        <Box>
-                          <Text className={'groups-eyebrow'}>UPCOMING &amp; RECENT</Text>
-                          <Heading as={'h2'} size={{base: 'md', md: 'lg'}} color={'gray.700'}>
-                            最近イベントを開催したコミュニティ
-                          </Heading>
-                          <Text className={'groups-section-description'}>
-                            最近開催されたイベントの情報があるコミュニティです。
-                          </Text>
-                        </Box>
-                        <Text className={'groups-count-badge'}>{activeGroups.length}</Text>
-                      </HStack>
-                      <SimpleGrid columns={{base: 1, sm: 2, md: 3}} spacing={{base: '3', md: '4'}} mx={{base: '4', md: '0'}}>
-                        {activeGroups.map((group) => (
-                          <GroupCard key={group.key} group={group} isActive />
-                        ))}
-                      </SimpleGrid>
-                    </Box>
-                  )}
-                  {inactiveGroups.length > 0 && (
-                    <Box className={'groups-section'}>
-                      <HStack className={'groups-section-heading'} mx={{base: '4', md: '0'}} mb={'4'}>
-                        <Box>
-                          <Text className={'groups-eyebrow'}>MORE COMMUNITIES</Text>
-                          <Heading as={'h2'} size={{base: 'md', md: 'lg'}} color={'gray.700'}>
-                            このほかのコミュニティ
-                          </Heading>
-                          <Text className={'groups-section-description'}>
-                            各コミュニティのページから、これまでのイベント情報をご覧いただけます。
-                          </Text>
-                        </Box>
-                        <Text className={'groups-count-badge groups-count-badge-muted'}>{inactiveGroups.length}</Text>
-                      </HStack>
-                      <SimpleGrid columns={{base: 1, sm: 2, md: 3}} spacing={{base: '3', md: '4'}} mx={{base: '4', md: '0'}}>
-                        {inactiveGroups.map((group) => (
-                          <GroupCard key={group.key} group={group} />
-                        ))}
-                      </SimpleGrid>
-                    </Box>
-                  )}
-                </Stack>
+              {themes.length > 0 && (
+                <HStack as={'nav'}
+                        aria-label={'テーマで絞り込む'}
+                        align={'flex-start'}
+                        spacing={'2'}
+                        px={{ base: '4', md: '0' }}
+                        pb={'3'}
+                        >
+                  <Text fontSize={'sm'} color={'gray.600'} flexShrink={0} lineHeight={'2rem'}>テーマ</Text>
+                  {/* スマホは1行に並べて横にスクロールさせ、縦に場所を取らないようにする。 */}
+                  <Wrap spacing={'1.5'}
+                        minW={0}
+                        sx={{
+                          '& > ul': { flexWrap: { base: 'nowrap', md: 'wrap' } },
+                          overflowX: { base: 'auto', md: 'visible' },
+                          scrollbarWidth: 'none',
+                        }}
+                        mr={{ base: '-4', md: '0' }}
+                        pr={{ base: '4', md: '0' }}
+                        >
+                    {[null, ...themes].map((theme) => {
+                      const isSelected = selectedTheme === theme;
+                      return (
+                        <WrapItem key={theme ?? 'all'} flexShrink={0}>
+                          <Button size={'sm'}
+                                  borderRadius={'full'}
+                                  fontWeight={'normal'}
+                                  variant={isSelected ? 'solid' : 'outline'}
+                                  bg={isSelected ? 'gray.800' : 'white'}
+                                  color={isSelected ? 'white' : 'gray.700'}
+                                  borderColor={'gray.300'}
+                                  _hover={{ bg: isSelected ? 'gray.700' : 'gray.50' }}
+                                  aria-pressed={isSelected}
+                                  onClick={() => setSelectedTheme(theme)}
+                                  >
+                            {theme ?? 'すべて'}
+                          </Button>
+                        </WrapItem>
+                      );
+                    })}
+                  </Wrap>
+                </HStack>
               )}
-              {data.lastModified &&
-                <Box mt={'-5'}>
-                  <FooterLastModified lastModified={data.lastModified} />
-                </Box>
-              }
-            </Stack>
-          )}
-        </Stack>
+
+              <Stack spacing={'4'} px={{ base: '4', md: '0' }}>
+                {data.isLoading && Array.from({ length: SKELETON_COUNT }).map((_, index) => (
+                  <CommunityShelfSkeleton key={index} />
+                ))}
+                {visibleShelves.map((shelf) => (
+                  <CommunityShelf key={shelf.group.key} shelf={shelf} now={data.now} />
+                ))}
+                {hasNoMatch && (
+                  <EmptyStateBox borderRadius={'xl'}>
+                    <Text fontSize={'sm'} color={'gray.600'}>該当するコミュニティが見つかりませんでした。</Text>
+                  </EmptyStateBox>
+                )}
+              </Stack>
+            </Box>
+
+            {visibleOtherGroups.length > 0 && (
+              <Box as={'section'} aria-labelledby={OTHER_SECTION_TITLE_ID} px={{ base: '4', md: '0' }}>
+                <SectionHeading id={OTHER_SECTION_TITLE_ID} size={'md'} count={visibleOtherGroups.length}>
+                  このほかのコミュニティ
+                </SectionHeading>
+                <Text fontSize={'sm'} color={'gray.600'} mt={'1'} mb={'3'}>
+                  各コミュニティのページから、これまでのイベントを見られます。
+                </Text>
+                <SimpleGrid as={'ul'} columns={{ base: 1, md: 2, lg: 3 }} spacing={'2'}>
+                  {visibleOtherGroups.map((group) => (
+                    <OtherCommunityRow key={group.key} group={group} />
+                  ))}
+                </SimpleGrid>
+              </Box>
+            )}
+
+            {data.lastModified && (
+              <Box px={{ base: '4', md: '0' }}>
+                <FooterLastModified lastModified={data.lastModified} />
+              </Box>
+            )}
+          </Stack>
+        )}
         <SiteFooter />
       </Container>
     </Box>

@@ -1,0 +1,36 @@
+import { Box } from '@chakra-ui/react';
+import type { BoxProps } from '@chakra-ui/react';
+
+// 富士山の影絵。画面の右下に固定し、カードや文字より奥(背景の手前)に置く。
+// 親のページが `isolation: isolate` で重なりの文脈を作っていることが前提で、
+// そうでないページではページの背景に隠れて見えないだけになる。
+export function FujiBackdrop(props: BoxProps) {
+  return (
+    <Box position={'fixed'}
+         right={'0'}
+         bottom={'0'}
+         zIndex={-1}
+         w={{ base: '320px', md: '440px', xl: '560px' }}
+         maxW={'70vw'}
+         pointerEvents={'none'}
+         aria-hidden
+         data-testid={'fuji-backdrop'}
+         {...props}
+         >
+      <svg viewBox={'0 0 600 210'} width={'100%'} height={'auto'} style={{ display: 'block' }} focusable={'false'}>
+        <defs>
+          <clipPath id={'fuji-backdrop-mountain'}>
+            <path d={FUJI_PATH} />
+          </clipPath>
+        </defs>
+        <path d={FUJI_PATH} fill={'#E2E8F0'} />
+        <path d={SNOW_PATH} fill={'#F7FAFC'} clipPath={'url(#fuji-backdrop-mountain)'} />
+      </svg>
+    </Box>
+  );
+}
+
+// 裾野が広がる稜線と、山頂の小さな凹凸
+const FUJI_PATH = 'M0,210 C110,192 190,140 246,66 L262,56 L276,60 L290,52 L304,57 L318,53 L338,64 C392,138 480,190 600,210 Z';
+// 山頂から筋状に垂れる雪
+const SNOW_PATH = 'M230,40 L370,40 L370,84 L356,78 L346,98 L334,82 L322,104 L310,84 L298,100 L286,82 L272,104 L262,84 L250,96 L240,80 L230,88 Z';

@@ -1,39 +1,42 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from "react-router-dom";
-import { SiteHeader, SiteFooter, SelectYearButtons, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck, STICKY_HEADING_TOP, STICKY_HEADING_STUCK_SHADOW } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { YearSwitcher, YEAR_HEADING_ANCHOR_ID } from '../components/YearSwitcher';
-import { EmptyEventBody, ErrorEventBody } from '../components/EventBody';
-import { EventFilterTabs } from '../components/EventFilterTabs';
-import { ActiveFilterBadge } from '../components/ActiveFilterBadge';
+import { YEAR_HEADING_ANCHOR_ID } from '../components/YearSwitcher';
+import { ErrorEventBody } from '../components/EventBody';
+import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
-import { ViewModeToggle } from '../components/ViewModeToggle';
-import { EventScrollGutter } from '../components/EventScrollGutter';
 import { StructuredData } from '../components/StructuredData';
+import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
+import { MonthIndexButton, MonthIndexPanel } from '../components/MonthIndexPanel';
+import { YearArchiveNav, YearStepper } from '../components/YearArchiveNav';
 import '../style.css';
 import {
   Container,
   Box,
+  Grid,
   Stack,
-  Card,
-  CardBody,
-  Heading,
   Text,
   Spacer,
+  visuallyHiddenStyle,
 } from '@chakra-ui/react';
 import { sortByStartedAtAsc } from '../utils/eventSort';
 import { enrichEventsWithGroups, isVisibleEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
-import { scrollToCurrentHash } from '../utils/hashScroll';
+import { jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
+import { getEventDateAnchorId } from '../utils/eventAnchors';
+import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { fetchEventsByYear, fetchGroups } from '../utils/api';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL } from '../utils/site';
-import { subscribeViewMode, getViewModeSnapshot } from '../utils/viewModeStore';
+import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { RecapReturnBar } from '../components/RecapReturnBar';
 import { RECAP_RETURN_PARAM, RECAP_RETURN_VALUE, clearRecapReturnYear, getRecapReturnYear, setRecapReturnYear } from '../utils/recapReturn';
 import { isRecapYear } from '../utils/recap';
+
+const YEAR_EVENTS_TITLE_ID = 'year-events-title';
 
 type ListState = {
   isLoading: boolean;
@@ -120,7 +123,6 @@ function List({ startYear} : {startYear: number}) {
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
   const hasActiveFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
   const events = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.events, selectedKeyword), selectedGroup), selectedArea);
-  const viewMode = useSyncExternalStore(subscribeViewMode, getViewModeSnapshot);
 
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: yearHeadingRef, isStuck: isYearHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
@@ -196,146 +198,123 @@ function List({ startYear} : {startYear: number}) {
     ? buildEventListJsonLd(events, `${SITE_URL}/events/${year}`)
     : null;
 
+  const isLoaded = !data.isLoading && !data.errorMessage;
+  const listItems = buildDateAnchoredItems(events);
+  const jumpToMonth = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
+
   return (
-    <Box className={'section-bg-pattern groups-page events-year-page'} w={'100vw'} minH={'100vh'}>
+    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
-      <SiteHeader />
-      <EventScrollGutter />
-      <PageBreadcrumb items={[
+      <SiteHeader contentMaxW={CONTENT_MAX_W} />
+      <PageBreadcrumb maxW={CONTENT_MAX_W}
+                      items={[
                         { label: 'イベントアーカイブ', href: '/events' },
                         { label: `${year}年`, href: `/events/${year}` },
                       ]}
                       />
-      <Container className={'events-year-shell'} maxW={'980px'} w={'100%'}
-                 mt={'4'}
-                 p={{base: '0', md: '4'}}
-                 >
-        <Stack spacing={'0'}>
-          {/* sticky 化した見出しバーは座標が動かず境界にできないため、目印として使う */}
-          <Box ref={headerBoundaryRef} />
-          <Stack>
-            <Card variant={'outline'} className={'group-detail-hero events-year-hero'} mx={{base: '4', md: '0'}}>
-              <CardBody className={'group-detail-hero-body'}>
-                <Box className={'group-detail-hero-layout group-detail-hero-layout--profile-only'}>
-                  <Box className={'group-detail-profile'}>
-                    <Text className={'groups-eyebrow'}>YEAR ARCHIVE</Text>
-                    <Stack className={'group-detail-identity'} direction={'row'} spacing={{base: '4', md: '6'}} alignItems={'center'}>
-                      <Box className={'group-detail-logo events-year-hero-calendar'}
-                           display={'flex'}
-                           flexDirection={'column'}
-                           alignItems={'center'}
-                           justifyContent={'center'}
-                           flexShrink={0}
-                           >
-                        <Text className={'events-year-hero-calendar-label'}>YEAR</Text>
-                        <Text className={'events-year-hero-calendar-number'}>{year}</Text>
-                      </Box>
-                      <Box minW={'0'}>
-                        <Heading as={'h1'} className={'group-detail-title'} size={{base: 'lg', md: 'xl'}}>
-                          {year}年のイベント
-                        </Heading>
-                        <Text className={'group-detail-subtitle'} fontSize={'sm'} mt={'2'}>
-                          山梨県内で開催されたITイベントを、開催月やコミュニティから振り返れます。
-                        </Text>
-                      </Box>
-                    </Stack>
-                  </Box>
-                </Box>
-              </CardBody>
-            </Card>
-            <Stack id={YEAR_HEADING_ANCHOR_ID}
-                   ref={yearHeadingRef}
-                   className={'group-detail-section-heading events-year-toolbar'}
-                   data-has-active-filter={hasActiveFilter}
-                   direction={'row'} spacing={'2'}
-                   position={'sticky'}
-                   top={STICKY_HEADING_TOP}
-                   zIndex={'docked'}
-                   bg={'gray.100'}
-                   px={{base: '4', md: '0'}}
-                   py={'2'}
-                   scrollMarginTop={{base: '4.5rem', md: '5.5rem'}}
-                   display={'flex'} alignItems={'center'}
-                   minH={'2.75rem'}
-                   boxShadow={isYearHeadingStuck ? STICKY_HEADING_STUCK_SHADOW : 'none'}
-                   transition={'box-shadow 150ms ease-out'}
-                   >
-              <Heading as={'h2'}
-                       size={{base: 'sm', md: 'md'}}
-                       color={'gray.600'}
-                       flexShrink={0}
-                       >
-                <span className={'events-year-toolbar-year'}>{year}年</span>イベント一覧
-              </Heading>
-              <ActiveFilterBadge selectedKeyword={selectedKeyword}
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
+        <PageIntro title={`${year}年のイベント`}
+                   description={`山梨県内で${year}年に開催されたIT勉強会・コミュニティイベントの一覧です。`}
+                   actions={<YearStepper startYear={startYear} year={year} />}
+                   />
+      </Container>
+      <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '2', md: '2' }}>
+        <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
+              gap={'7'}
+              alignItems={'start'}
+              >
+          <Box as={'main'} minW={0}>
+            {/* sticky 化した見出しバーは座標が動かず境界にできないため、目印として使う */}
+            <Box ref={headerBoundaryRef} />
+            <Box as={'section'} aria-labelledby={YEAR_EVENTS_TITLE_ID}>
+              <SectionToolbar id={YEAR_HEADING_ANCHOR_ID}
+                              ref={yearHeadingRef}
+                              isStuck={isYearHeadingStuck}
+                              >
+                {/* スクロール中も何年の一覧かが分かるよう、見出しに年を入れる。
+                    見出しバーは絞り込みと並んで幅に余裕がないため年だけを
+                    見せ、残りは読み上げ用に残す。 */}
+                <SectionHeading id={YEAR_EVENTS_TITLE_ID} size={'md'} count={isLoaded ? events.length : null}>
+                  {year}年
+                  <Text as={'span'} style={visuallyHiddenStyle}>
+                    のイベント一覧
+                  </Text>
+                </SectionHeading>
+                <Spacer />
+                <EventFilterBar selectedGroup={selectedGroup}
+                                selectedKeyword={selectedKeyword}
+                                selectedArea={selectedArea}
+                                onGroupSelect={handleGroupSelect}
+                                onKeywordSelect={handleKeywordSelect}
+                                onAreaSelect={handleAreaSelect}
+                                groupSelectorItems={groupSelectorItems}
+                                keywordCounts={keywordCounts}
+                                areaCounts={areaCounts}
+                                isLoading={data.isLoading}
+                                errorMessage={data.errorMessage}
+                                />
+                <MonthIndexButton year={year}
+                                  events={events}
+                                  isLoading={data.isLoading}
+                                  onMonthActivate={jumpToMonth}
+                                  display={{ base: 'inline-flex', lg: 'none' }}
+                                  flexShrink={0}
+                                  />
+              </SectionToolbar>
+              {hasActiveFilter && (
+                <ActiveFilterRow selectedKeyword={selectedKeyword}
                                  selectedGroupName={selectedGroupName}
                                  selectedAreaName={selectedAreaName}
                                  onClearKeyword={() => handleKeywordSelect(null)}
                                  onClearGroup={() => handleGroupSelect(null)}
                                  onClearArea={() => handleAreaSelect(null)}
                                  />
-              <Spacer />
-              <Box display={hasActiveFilter ? { base: 'none', md: 'block' } : 'block'} flexShrink={0}>
-                <YearSwitcher startYear={startYear} selectedYear={year} />
-              </Box>
-              <Box flexShrink={0}>
-                <ViewModeToggle />
-              </Box>
-            </Stack>
-            <Box className={'events-year-filters'}>
-              <EventFilterTabs selectedGroup={selectedGroup}
+              )}
+              {data.isLoading ? (
+                <SkeletonEventListView layout={'card'} />
+              ) : data.errorMessage ? (
+                <EmptyStateBox><ErrorEventBody message={data.errorMessage} /></EmptyStateBox>
+              ) : events.length === 0 ? (
+                <EmptyStateBox>
+                  <Text fontSize={'sm'} color={'gray.600'}>
+                    {hasActiveFilter ? '条件に合うイベントはありません' : `${year}年のイベントはありません`}
+                  </Text>
+                </EmptyStateBox>
+              ) : (
+                <EventListView items={listItems}
+                               layout={'card'}
                                selectedKeyword={selectedKeyword}
-                               selectedArea={selectedArea}
-                               onGroupSelect={handleGroupSelect}
-                               onKeywordSelect={handleKeywordSelect}
-                               onAreaSelect={handleAreaSelect}
-                               groupSelectorItems={groupSelectorItems}
-                               keywordCounts={keywordCounts}
-                               areaCounts={areaCounts}
+                               onKeywordClick={handleKeywordClick}
+                               enableSummarizer
+                               summaryDescriptionYear={year}
+                               />
+              )}
+            </Box>
+            {data.lastModified && (
+              <Box mt={'8'} px={{ base: '4', md: '0' }}>
+                <FooterLastModified lastModified={data.lastModified} />
+              </Box>
+            )}
+          </Box>
+
+          <Stack as={'aside'}
+                 aria-label={'年別ナビゲーション'}
+                 spacing={'4'}
+                 pt={{ lg: '3' }}
+                 px={{ base: '4', md: '0' }}
+                 position={{ lg: 'sticky' }}
+                 top={{ lg: '5rem' }}
+                 >
+            <Box display={{ base: 'none', lg: 'block' }}>
+              <MonthIndexPanel year={year}
+                               events={events}
                                isLoading={data.isLoading}
-                               errorMessage={data.errorMessage}
-                               showGroupBadges={false}
+                               onMonthActivate={jumpToMonth}
                                />
             </Box>
-            <Card variant={viewMode === 'grid' && (data.isLoading || (!data.errorMessage && events.length > 0)) ? 'unstyled' : {base: 'unstyled', md: 'outline'}}
-                  className={'events-year-content'}
-                  size={{base: 'sm', md: 'md'}}
-                  p={'0'}
-                  bg={viewMode === 'grid' && (data.isLoading || (!data.errorMessage && events.length > 0)) ? 'gray.100' : undefined}
-                  >
-              <CardBody>
-                {data.isLoading ? (
-                  <SkeletonEventListView viewMode={viewMode} />
-                ) : data.errorMessage ? (
-                  <ErrorEventBody message={ data.errorMessage } />
-                ) : events.length === 0 ? (
-                  <EmptyEventBody />
-                ) : (
-                  <EventListView items={events.map((event) => ({ event }))}
-                                 viewMode={viewMode}
-                                 selectedKeyword={selectedKeyword}
-                                 onKeywordClick={handleKeywordClick}
-                                 enableSummarizer
-                                 summaryDescriptionYear={year}
-                                 />
-                )}
-              </CardBody>
-            </Card>
-            {data.lastModified &&
-              <FooterLastModified lastModified={ data.lastModified } />
-            }
+            <YearArchiveNav startYear={startYear} selectedYear={year} />
           </Stack>
-
-          <Card variant={{base: 'unstyled', md: 'outline'}}
-                className={'events-year-footer-nav'}
-                size={{base: 'sm', md: 'md'}}
-                p={{base: '4', md: '0'}}
-                >
-            <CardBody>
-              <SelectYearButtons startYear={startYear}/>
-            </CardBody>
-          </Card>
-        </Stack>
+        </Grid>
         <SiteFooter />
         {isRecapReturnActive && <Box h={'24'} />}
       </Container>

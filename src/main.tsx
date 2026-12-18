@@ -11,6 +11,7 @@ import Events from './routes/Events.jsx'
 import Groups from './routes/Groups.jsx'
 import Group from './routes/Group.jsx'
 import Guide from './routes/Guide.jsx'
+import Widgets from './routes/Widgets.jsx'
 import { RECAP_YEAR, buildRecapPath } from './utils/recap'
 import Recap from './routes/Recap.jsx'
 import WidgetEvents from './routes/WidgetEvents.jsx'
@@ -25,11 +26,15 @@ const START_YEAR = 2010;
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <Root startYear={START_YEAR} />,
+    element: <Root />,
   },
   {
     path: "/guide",
     element: <Guide />,
+  },
+  {
+    path: "/widgets",
+    element: <Widgets />,
   },
   {
     path: "/events",
