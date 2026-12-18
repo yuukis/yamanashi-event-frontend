@@ -79,7 +79,7 @@ function Events() {
     : null;
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'イベントアーカイブ', href: '/events' }]} />
@@ -99,7 +99,7 @@ function Events() {
             <Stack spacing={'3'}>
               {data.isLoading && isSlowLoading && (
                 <Text fontSize={'xs'}
-                      color={'gray.500'}
+                      color={'fg.subtle'}
                       textAlign={'center'}
                       ml={{base: '4', md: '0'}}
                       mr={{base: '4', md: '0'}}

@@ -63,14 +63,14 @@ export function ChipBar({ items, selected, onSelect }: ChipBarProps) {
             flexShrink={0}
             isDisabled={item.disabled}
             {...(selected === item.value ? {
-              bg: 'gray.600',
-              color: 'white',
-              _hover: { bg: 'gray.700' },
+              bg: 'bg.invertedSoft',
+              color: 'fg.inverted',
+              _hover: { bg: 'bg.invertedSoftHover' },
             } : {
               variant: 'outline',
-              bg: 'white',
-              color: 'gray.600',
-              borderColor: 'gray.300',
+              bg: 'bg.surface',
+              color: 'fg.muted',
+              borderColor: 'border.strong',
             })}
             onClick={() => onSelect(selected === item.value ? null : item.value)}
             >
@@ -103,7 +103,7 @@ export function ChipBar({ items, selected, onSelect }: ChipBarProps) {
                top={'0'} bottom={'0'} left={'0'}
                w={'10'}
                pointerEvents={'none'}
-               bgGradient={'linear(to-l, rgba(255, 255, 255, 0), #ffffff)'}
+               bgGradient={'linear(to-l, transparent, bg.surface)'}
                />
         )}
         {hasOverflow && !isScrolledToEnd && (
@@ -111,7 +111,7 @@ export function ChipBar({ items, selected, onSelect }: ChipBarProps) {
                top={'0'} bottom={'0'} right={'0'}
                w={'10'}
                pointerEvents={'none'}
-               bgGradient={'linear(to-r, rgba(255, 255, 255, 0), #ffffff)'}
+               bgGradient={'linear(to-r, transparent, bg.surface)'}
                />
         )}
       </Box>

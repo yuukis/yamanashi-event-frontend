@@ -34,9 +34,9 @@ import { CONTENT_MAX_W } from '../utils/layout';
 import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
 
 const CARD_PROPS = {
-  bg: 'white',
+  bg: 'bg.surface',
   border: '1px solid',
-  borderColor: 'gray.200',
+  borderColor: 'border.default',
   borderRadius: 'xl',
 } as const;
 
@@ -69,8 +69,8 @@ const FAQS: Faq[] = [
 function GuideSection({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
     <Box as={'section'} aria-labelledby={id} px={{ base: '4', md: '0' }}>
-      <Heading as={'h2'} id={id} size={{ base: 'md', md: 'lg' }} color={'gray.800'}>{title}</Heading>
-      {description && <Text fontSize={'sm'} color={'gray.600'} mt={'1'}>{description}</Text>}
+      <Heading as={'h2'} id={id} size={{ base: 'md', md: 'lg' }} color={'fg.default'}>{title}</Heading>
+      {description && <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>{description}</Text>}
       <Box mt={'4'}>{children}</Box>
     </Box>
   );
@@ -84,7 +84,7 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
           gap={'1'}
           fontSize={'sm'}
           fontWeight={'bold'}
-          color={'primary.900'}
+          color={'fg.primary'}
           textDecoration={'none'}
           whiteSpace={'nowrap'}
           >
@@ -95,7 +95,7 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
 
 function ExternalTextLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} isExternal color={'primary.900'}>
+    <Link href={href} isExternal color={'fg.primary'}>
       {children}<ExternalLinkIcon mx={'2px'} aria-hidden />
     </Link>
   );
@@ -108,12 +108,12 @@ function Step({ number, title, children, action }: { number: number; title: stri
         <Center boxSize={'7'} flexShrink={0} borderRadius={'full'} bg={'primary.900'} color={'white'} fontSize={'sm'} fontWeight={'bold'} aria-hidden>
           {number}
         </Center>
-        <Heading as={'h3'} size={'sm'} color={'gray.800'} lineHeight={'short'}>
+        <Heading as={'h3'} size={'sm'} color={'fg.default'} lineHeight={'short'}>
           <Box as={'span'} position={'absolute'} w={'1px'} h={'1px'} overflow={'hidden'} clipPath={'inset(50%)'}>{`ステップ${number}: `}</Box>
           {title}
         </Heading>
       </HStack>
-      <Text fontSize={'sm'} color={'gray.600'} lineHeight={'tall'}>{children}</Text>
+      <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>{children}</Text>
       {action && <Box mt={'auto'} pt={'1'}>{action}</Box>}
     </ListItem>
   );
@@ -134,19 +134,19 @@ function UsageRow({ id, icon, title, link, children, actions }: {
               alignItems={'flex-start'}
               py={'4'}
               borderTop={'1px solid'}
-              borderColor={'gray.200'}
+              borderColor={'border.default'}
               _first={{ borderTop: 'none' }}
               scrollMarginTop={'24'}
               >
-      <Center boxSize={'10'} flexShrink={0} borderRadius={'lg'} bg={'cyan.50'} color={'primary.900'} aria-hidden>
+      <Center boxSize={'10'} flexShrink={0} borderRadius={'lg'} bg={'bg.primarySubtle'} color={'fg.primary'} aria-hidden>
         {icon}
       </Center>
       <Box flex={'1'} minW={0}>
         <Flex wrap={'wrap'} align={'baseline'} justify={'space-between'} columnGap={'4'} rowGap={'0.5'}>
-          <Heading as={'h3'} size={'sm'} color={'gray.800'}>{title}</Heading>
+          <Heading as={'h3'} size={'sm'} color={'fg.default'}>{title}</Heading>
           {link}
         </Flex>
-        <Text fontSize={'sm'} color={'gray.600'} lineHeight={'tall'} mt={'1'}>{children}</Text>
+        <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'} mt={'1'}>{children}</Text>
         {actions && <Wrap spacing={'2'} mt={'3'} shouldWrapChildren>{actions}</Wrap>}
       </Box>
     </ListItem>
@@ -161,7 +161,7 @@ function Guide() {
   }, []);
 
   return (
-    <Box bg={'gray.100'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'はじめての方へ', href: '/guide' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
@@ -193,13 +193,13 @@ function Guide() {
                         >
             <Accordion allowMultiple defaultIndex={[0]} {...CARD_PROPS} px={{ base: '4', md: '5' }} py={'1'}>
               {FAQS.map((faq, index) => (
-                <AccordionItem key={faq.question} borderTopWidth={index === 0 ? '0' : '1px'} borderBottomWidth={'0 !important'} borderColor={'gray.200'}>
+                <AccordionItem key={faq.question} borderTopWidth={index === 0 ? '0' : '1px'} borderBottomWidth={'0 !important'} borderColor={'border.default'}>
                   <AccordionButton px={'0'} py={'3.5'} gap={'3'} textAlign={'left'} _hover={{ bg: 'transparent' }}>
-                    <Text as={'span'} flex={'1'} fontSize={'md'} fontWeight={'bold'} color={'gray.800'}>{faq.question}</Text>
-                    <AccordionIcon color={'gray.500'} />
+                    <Text as={'span'} flex={'1'} fontSize={'md'} fontWeight={'bold'} color={'fg.default'}>{faq.question}</Text>
+                    <AccordionIcon color={'fg.subtle'} />
                   </AccordionButton>
                   <AccordionPanel px={'0'} pt={'0'} pb={'4'}>
-                    <Text fontSize={'sm'} color={'gray.600'} lineHeight={'tall'}>{faq.answer}</Text>
+                    <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>{faq.answer}</Text>
                   </AccordionPanel>
                 </AccordionItem>
               ))}
@@ -247,11 +247,11 @@ function Guide() {
           <GuideSection id={'guide-organizers'} title={'コミュニティを運営している方へ'}>
             <SimpleGrid columns={{ base: 1, md: 2 }} spacing={'3'}>
               <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
-                <HStack spacing={'2'} color={'primary.900'}>
+                <HStack spacing={'2'} color={'fg.primary'}>
                   <FiMail size={20} aria-hidden />
-                  <Heading as={'h3'} size={'sm'} color={'gray.800'}>掲載・情報の修正について</Heading>
+                  <Heading as={'h3'} size={'sm'} color={'fg.default'}>掲載・情報の修正について</Heading>
                 </HStack>
-                <Text fontSize={'sm'} color={'gray.600'} lineHeight={'tall'}>
+                <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
                   コミュニティやイベントの掲載、情報の修正・削除の相談は、運営者まで個別にご連絡ください。
                 </Text>
                 <Button as={'a'}
@@ -270,11 +270,11 @@ function Guide() {
                 </Button>
               </Stack>
               <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
-                <HStack spacing={'2'} color={'primary.900'}>
+                <HStack spacing={'2'} color={'fg.primary'}>
                   <FiGrid size={20} aria-hidden />
-                  <Heading as={'h3'} size={'sm'} color={'gray.800'}>ブログパーツ</Heading>
+                  <Heading as={'h3'} size={'sm'} color={'fg.default'}>ブログパーツ</Heading>
                 </HStack>
-                <Text fontSize={'sm'} color={'gray.600'} lineHeight={'tall'}>
+                <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
                   コミュニティのサイトやブログに、イベント一覧・カレンダー・次回の予定を埋め込めます。
                 </Text>
                 <Button as={'a'}
@@ -283,8 +283,8 @@ function Guide() {
                         mt={'1'}
                         borderRadius={'full'}
                         variant={'outline'}
-                        borderColor={'primary.900'}
-                        color={'primary.900'}
+                        borderColor={'fg.primary'}
+                        color={'fg.primary'}
                         rightIcon={<FiArrowRight />}
                         >
                   ブログパーツを見る
@@ -304,16 +304,16 @@ function Guide() {
                  fontSize={'sm'}
                  lineHeight={'tall'}
                  >
-              <Text as={'dt'} fontWeight={'bold'} color={'gray.800'}>運営</Text>
-              <Text as={'dd'} color={'gray.600'} mb={{ base: '2', md: '0' }}>
+              <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>運営</Text>
+              <Text as={'dd'} color={'fg.muted'} mb={{ base: '2', md: '0' }}>
                 <ExternalTextLink href={OPERATOR_PROFILE_URL}>しみず ゆうき</ExternalTextLink> が個人で運営しています。
               </Text>
-              <Text as={'dt'} fontWeight={'bold'} color={'gray.800'}>情報の集め方</Text>
-              <Text as={'dd'} color={'gray.600'} mb={{ base: '2', md: '0' }}>
+              <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>情報の集め方</Text>
+              <Text as={'dd'} color={'fg.muted'} mb={{ base: '2', md: '0' }}>
                 connpass や、各コミュニティが公開しているカレンダーなどから集めています。最新の内容は各イベントのページで確認してください。
               </Text>
-              <Text as={'dt'} fontWeight={'bold'} color={'gray.800'}>ご意見・不具合</Text>
-              <Text as={'dd'} color={'gray.600'}>
+              <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>ご意見・不具合</Text>
+              <Text as={'dd'} color={'fg.muted'}>
                 <ExternalTextLink href={SOURCE_REPOSITORY_URL}>GitHub</ExternalTextLink> または <ExternalTextLink href={OPERATOR_X_URL}>X</ExternalTextLink> からどうぞ。
               </Text>
             </Box>

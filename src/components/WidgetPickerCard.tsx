@@ -33,13 +33,13 @@ export function WidgetPickerCard({
           >
       <CardBody>
         <Stack spacing={'3'}>
-          <Heading size={'sm'} color={'gray.700'}>{ title }</Heading>
-          <Text fontSize={'sm'} color={'gray.600'} lineHeight={'1.8'} noOfLines={2}>{ description }</Text>
+          <Heading size={'sm'} color={'fg.secondary'}>{ title }</Heading>
+          <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'1.8'} noOfLines={2}>{ description }</Text>
           <Box position={'relative'}
                h={peekHeight}
                overflow={'hidden'}
                borderRadius={'md'}
-               bg={'white'}
+               bg={'bg.surface'}
                >
             <iframe src={previewPath}
                     title={`${title}のプレビュー`}

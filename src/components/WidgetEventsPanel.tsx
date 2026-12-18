@@ -36,22 +36,22 @@ export function WidgetEventsPanel({ isLoading, futureEvents, pastEvents, errorMe
   };
 
   return (
-    <Box ref={containerRef} bg={'white'} p={'4'} borderRadius={'md'} boxShadow={'inset 0 0 0 1px #e2e8f0'}>
+    <Box ref={containerRef} bg={'bg.surface'} p={'4'} borderRadius={'md'} boxShadow={'inset 0 0 0 1px #e2e8f0'}>
       {heading && (
         <Heading size={'md'} mb={'4'}>{ heading }</Heading>
       )}
 
-      <Heading size={'sm'} mb={'2'} color={'gray.600'}>直近開催イベント</Heading>
-      <Stack spacing={'1'} mb={'6'} divider={<Box borderBottomWidth={'1px'} borderColor={'gray.100'} />}>
+      <Heading size={'sm'} mb={'2'} color={'fg.muted'}>直近開催イベント</Heading>
+      <Stack spacing={'1'} mb={'6'} divider={<Box borderBottomWidth={'1px'} borderColor={'border.subtle'} />}>
         { renderList(futureEvents) }
       </Stack>
 
-      <Heading size={'sm'} mb={'2'} color={'gray.600'}>終了したイベント</Heading>
-      <Stack spacing={'1'} mb={'4'} divider={<Box borderBottomWidth={'1px'} borderColor={'gray.100'} />}>
+      <Heading size={'sm'} mb={'2'} color={'fg.muted'}>終了したイベント</Heading>
+      <Stack spacing={'1'} mb={'4'} divider={<Box borderBottomWidth={'1px'} borderColor={'border.subtle'} />}>
         { renderList(pastEvents) }
       </Stack>
 
-      <Text fontSize={'xs'} color={'gray.400'} textAlign={'right'}>
+      <Text fontSize={'xs'} color={'fg.faint'} textAlign={'right'}>
         Powered by{' '}
         <Link href={'https://hub.yamanashi.dev'} isExternal color={'primary.700'}>
           Yamanashi Developer Hub

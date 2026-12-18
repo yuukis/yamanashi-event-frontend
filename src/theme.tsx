@@ -1,6 +1,12 @@
 import { extendTheme } from '@chakra-ui/react'
+import { isLightOnlyPage } from './utils/colorMode'
 
 const theme = extendTheme({
+  config: {
+    initialColorMode: isLightOnlyPage ? 'light' : 'system',
+    useSystemColorMode: !isLightOnlyPage,
+    disableTransitionOnChange: true,
+  },
   fonts: {
     heading: 'Roboto,sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"',
     body: 'Roboto, sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"',
@@ -40,6 +46,71 @@ const theme = extendTheme({
       900: '#4c8835',
     },
   },
+  // ダークモードで値が変わる色。コンポーネントでは gray.800 や white を
+  // 直接書かずにこちらを使う。
+  semanticTokens: {
+    colors: {
+      'chakra-body-bg': { default: 'white', _dark: 'gray.900' },
+      'chakra-body-text': { default: 'gray.800', _dark: 'gray.100' },
+      'chakra-border-color': { default: 'gray.200', _dark: 'whiteAlpha.200' },
+      bg: {
+        // ページ全体の地
+        page: { default: 'gray.100', _dark: 'gray.900' },
+        // カード・パネルなど、地の上に載る面
+        surface: { default: 'white', _dark: '#1f2430' },
+        // 面の中で少しだけ沈ませる部分
+        subtle: { default: 'gray.50', _dark: '#252b38' },
+        // チップ・ホバーなど、面の中でもう一段濃くする部分
+        muted: { default: 'gray.100', _dark: 'whiteAlpha.100' },
+        emphasized: { default: 'gray.200', _dark: 'whiteAlpha.200' },
+        strong: { default: 'gray.300', _dark: 'whiteAlpha.300' },
+        // キーワードのチップ
+        chip: { default: 'blackAlpha.100', _dark: 'whiteAlpha.100' },
+        // 選択中のチップなど、反転させる部分
+        inverted: { default: 'gray.800', _dark: 'gray.100' },
+        invertedHover: { default: 'gray.700', _dark: 'gray.300' },
+        invertedSoft: { default: 'gray.600', _dark: 'gray.300' },
+        invertedSoftHover: { default: 'gray.700', _dark: 'gray.200' },
+        // 色付きの淡い地(バッジ・強調カードなど)
+        impactSubtle: { default: '#f9f1e8', _dark: 'rgba(255, 110, 97, 0.12)' },
+        impactSubtleHover: { default: '#f3e6d3', _dark: 'rgba(255, 110, 97, 0.2)' },
+        impactMuted: { default: 'impact.100', _dark: 'rgba(255, 110, 97, 0.22)' },
+        primarySubtle: { default: '#eaf6fb', _dark: 'rgba(74, 191, 227, 0.14)' },
+        primaryMuted: { default: 'primary.100', _dark: 'rgba(74, 191, 227, 0.24)' },
+        secondarySubtle: { default: '#eefaea', _dark: 'rgba(165, 222, 140, 0.12)' },
+        secondaryMuted: { default: 'secondary.100', _dark: 'rgba(165, 222, 140, 0.22)' },
+        purpleSubtle: { default: '#f3e8fb', _dark: 'rgba(183, 148, 244, 0.16)' },
+      },
+      fg: {
+        strong: { default: 'gray.900', _dark: 'white' },
+        default: { default: 'gray.800', _dark: 'gray.100' },
+        secondary: { default: 'gray.700', _dark: 'gray.200' },
+        muted: { default: 'gray.600', _dark: 'gray.400' },
+        subtle: { default: 'gray.500', _dark: 'gray.400' },
+        faint: { default: 'gray.400', _dark: 'gray.500' },
+        inverted: { default: 'white', _dark: 'gray.900' },
+        primary: { default: 'primary.900', _dark: 'primary.300' },
+        primarySoft: { default: 'primary.800', _dark: 'primary.400' },
+        impact: { default: 'impact.700', _dark: 'impact.300' },
+        impactStrong: { default: 'impact.900', _dark: 'impact.200' },
+        green: { default: 'secondary.900', _dark: 'secondary.300' },
+        purple: { default: 'purple.700', _dark: 'purple.200' },
+        teal: { default: 'teal.700', _dark: 'teal.200' },
+        error: { default: 'red.600', _dark: 'red.300' },
+      },
+      // フッターの富士山の影絵
+      fuji: {
+        mountain: { default: 'gray.200', _dark: '#232936' },
+        snow: { default: 'gray.50', _dark: '#2c3342' },
+      },
+      border: {
+        subtle: { default: 'gray.100', _dark: 'whiteAlpha.100' },
+        default: { default: 'gray.200', _dark: 'whiteAlpha.200' },
+        strong: { default: 'gray.300', _dark: 'whiteAlpha.300' },
+        emphasized: { default: 'gray.400', _dark: 'whiteAlpha.400' },
+      },
+    },
+  },
   styles: {
     global: {
       a: {
@@ -51,6 +122,13 @@ const theme = extendTheme({
     }
   },
   components: {
+    // @chakra-icons/bootstrap のアイコンは path に fill が無く、既定の黒で
+    // 描かれてしまう。color(文字色)に合わせて塗り、ダークモードでも見えるようにする。
+    Icon: {
+      baseStyle: {
+        fill: 'currentColor',
+      },
+    },
     Link: {
       baseStyle: {
         textDecoration: 'underline',

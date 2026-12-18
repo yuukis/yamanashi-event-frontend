@@ -19,6 +19,7 @@ import WidgetGroupEvents from './routes/WidgetGroupEvents.jsx'
 import WidgetNextEvent from './routes/WidgetNextEvent.jsx'
 import WidgetCalendar from './routes/WidgetCalendar.jsx'
 import AppTheme from './theme.tsx'
+import { colorModeManager } from './utils/colorMode'
 import { ChakraProvider } from '@chakra-ui/react'
 
 const START_YEAR = 2010;
@@ -80,7 +81,7 @@ const router = createBrowserRouter([
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ChakraProvider theme={AppTheme}>
+    <ChakraProvider theme={AppTheme} colorModeManager={colorModeManager}>
       <RouterProvider router={router} />
     </ChakraProvider>
   </React.StrictMode>,

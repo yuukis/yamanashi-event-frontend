@@ -60,7 +60,7 @@ function GroupBadge({ type }: { type: GroupBadgeType | null }) {
     return null;
   }
   return (
-    <Badge bg={'impact.100'} color={'impact.900'} fontSize={'2xs'} flexShrink={0}>
+    <Badge bg={'bg.impactMuted'} color={'fg.impactStrong'} fontSize={'2xs'} flexShrink={0}>
       {BADGE_LABELS[type]}
     </Badge>
   );
@@ -70,9 +70,9 @@ function GroupLogo({ imageUrl }: { imageUrl?: string | null }) {
   return (
     <Box boxSize={'7'}
          flexShrink={0}
-         bg={'white'}
+         bg={'bg.surface'}
          border={'1px solid'}
-         borderColor={'gray.200'}
+         borderColor={'border.default'}
          borderRadius={'md'}
          overflow={'hidden'}
          p={'0.5'}
@@ -100,15 +100,15 @@ function FilterMenu({
                   size={'sm'}
                   borderRadius={'full'}
                   variant={isActive ? 'solid' : 'outline'}
-                  bg={isActive ? 'gray.800' : 'white'}
-                  color={isActive ? 'white' : 'gray.700'}
-                  borderColor={'gray.300'}
+                  bg={isActive ? 'bg.inverted' : 'bg.surface'}
+                  color={isActive ? 'fg.inverted' : 'fg.secondary'}
+                  borderColor={'border.strong'}
                   fontWeight={'normal'}
                   leftIcon={icon}
                   rightIcon={<ChevronDownIcon />}
                   maxW={'14rem'}
-                  _hover={{ bg: isActive ? 'gray.700' : 'gray.50' }}
-                  _active={{ bg: isActive ? 'gray.700' : 'gray.100' }}
+                  _hover={{ bg: isActive ? 'bg.invertedHover' : 'bg.subtle' }}
+                  _active={{ bg: isActive ? 'bg.invertedHover' : 'bg.muted' }}
                   >
         <Text as={'span'} noOfLines={1}>{selectedLabel ?? label}</Text>
       </MenuButton>
@@ -167,7 +167,7 @@ export function EventFilterBar({
   };
   const clearItem = (type: FilterType) => (
     activeType === type ? (
-      <MenuItem key={'clear'} onClick={() => select(type, null)} color={'gray.600'}>
+      <MenuItem key={'clear'} onClick={() => select(type, null)} color={'fg.muted'}>
         すべて表示
       </MenuItem>
     ) : null
@@ -182,9 +182,9 @@ export function EventFilterBar({
               borderRadius={'full'}
               fontWeight={'normal'}
               variant={'outline'}
-              bg={isSelected ? 'gray.800' : 'white'}
-              color={isSelected ? 'white' : 'gray.700'}
-              borderColor={isSelected ? 'gray.800' : 'gray.300'}
+              bg={isSelected ? 'bg.inverted' : 'bg.surface'}
+              color={isSelected ? 'fg.inverted' : 'fg.secondary'}
+              borderColor={isSelected ? 'bg.inverted' : 'border.strong'}
               isDisabled={isDisabled}
               onClick={onClick}
               >
@@ -211,7 +211,7 @@ export function EventFilterBar({
                   <GroupLogo imageUrl={group.imageUrl} />
                   <Text noOfLines={1} flex={'1'}>{group.name}</Text>
                   <GroupBadge type={group.badge} />
-                  <Text color={'gray.500'} fontSize={'xs'}>{group.events.length}</Text>
+                  <Text color={'fg.subtle'} fontSize={'xs'}>{group.events.length}</Text>
                 </HStack>
               </MenuItem>
             ))}
@@ -228,7 +228,7 @@ export function EventFilterBar({
                 <HStack spacing={'3'} w={'100%'}>
                   {checkIcon(selectedKeyword === keyword)}
                   <Text flex={'1'}>{keyword}</Text>
-                  <Text color={'gray.500'} fontSize={'xs'}>{count}</Text>
+                  <Text color={'fg.subtle'} fontSize={'xs'}>{count}</Text>
                 </HStack>
               </MenuItem>
             ))}
@@ -246,7 +246,7 @@ export function EventFilterBar({
                 <HStack spacing={'3'} w={'100%'}>
                   {checkIcon(selectedArea === area)}
                   <Text flex={'1'}>{AREA_LABELS[area]}</Text>
-                  <Text color={'gray.500'} fontSize={'xs'}>{count}</Text>
+                  <Text color={'fg.subtle'} fontSize={'xs'}>{count}</Text>
                 </HStack>
               </MenuItem>
             ))}
@@ -258,9 +258,9 @@ export function EventFilterBar({
               size={'sm'}
               borderRadius={'full'}
               variant={activeType ? 'solid' : 'outline'}
-              bg={activeType ? 'gray.800' : 'white'}
-              color={activeType ? 'white' : 'gray.700'}
-              borderColor={'gray.300'}
+              bg={activeType ? 'bg.inverted' : 'bg.surface'}
+              color={activeType ? 'fg.inverted' : 'fg.secondary'}
+              borderColor={'border.strong'}
               fontWeight={'normal'}
               leftIcon={<FiFilter />}
               flexShrink={0}
@@ -292,7 +292,7 @@ export function EventFilterBar({
           <DrawerBody pb={'8'}>
             <Stack spacing={'5'}>
               <Stack spacing={'2'}>
-                <Heading as={'h4'} fontSize={'sm'} color={'gray.600'}>コミュニティ</Heading>
+                <Heading as={'h4'} fontSize={'sm'} color={'fg.muted'}>コミュニティ</Heading>
                 <Stack spacing={'0'}>
                   {groups.map((group) => (
                     <Button key={group.key}
@@ -302,7 +302,7 @@ export function EventFilterBar({
                             py={'2'}
                             px={'2'}
                             fontWeight={selectedGroup === group.key ? 'bold' : 'normal'}
-                            bg={selectedGroup === group.key ? 'gray.100' : undefined}
+                            bg={selectedGroup === group.key ? 'bg.muted' : undefined}
                             onClick={() => toggle('group', group.key, selectedGroup)}
                             >
                       <HStack spacing={'3'} w={'100%'}>
@@ -315,7 +315,7 @@ export function EventFilterBar({
                 </Stack>
               </Stack>
               <Stack spacing={'2'}>
-                <Heading as={'h4'} fontSize={'sm'} color={'gray.600'}>キーワード</Heading>
+                <Heading as={'h4'} fontSize={'sm'} color={'fg.muted'}>キーワード</Heading>
                 <Wrap spacing={'2'}>
                   {keywordCounts.map(([keyword]) => chip(
                     keyword,
@@ -326,7 +326,7 @@ export function EventFilterBar({
                 </Wrap>
               </Stack>
               <Stack spacing={'2'}>
-                <Heading as={'h4'} fontSize={'sm'} color={'gray.600'}>エリア</Heading>
+                <Heading as={'h4'} fontSize={'sm'} color={'fg.muted'}>エリア</Heading>
                 <Wrap spacing={'2'}>
                   {areaCounts.map(([area, count]) => chip(
                     area,

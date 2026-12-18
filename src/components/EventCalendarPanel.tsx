@@ -30,9 +30,9 @@ export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActiv
   return (
     <Box as={'section'}
          aria-label={'イベントカレンダー'}
-         bg={'white'}
+         bg={'bg.surface'}
          border={'1px solid'}
-         borderColor={'gray.200'}
+         borderColor={'border.default'}
          borderRadius={'xl'}
          p={'4'}
          >

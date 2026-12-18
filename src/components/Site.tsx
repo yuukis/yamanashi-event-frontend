@@ -127,7 +127,7 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
              py={{base: '1', md: '3'}}
              direction={'row'}
              alignItems={'center'}
-             bg={'white'}
+             bg={'bg.surface'}
              >
         <Link href={'/'} style={{textDecoration: 'none'}} _hover={{opacity: '0.6'}}>
           <Stack direction={'row'} spacing={'3'} alignItems={'center'}>
@@ -145,7 +145,7 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
               </Heading>
               <Text fontSize={{base: '0.625rem', md: 'xs'}}
                     lineHeight={'1.2'}
-                    color={'gray.500'}
+                    color={'fg.subtle'}
                     noOfLines={1}
                     >
                 山梨のITコミュニティが見つかる
@@ -163,9 +163,9 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
             <Link key={link.href}
                   href={link.href}
                   fontSize={'sm'}
-                  color={'gray.600'}
+                  color={'fg.muted'}
                   textDecoration={'none'}
-                  _hover={{color: 'gray.900', textDecoration: 'none'}}
+                  _hover={{color: 'fg.strong', textDecoration: 'none'}}
                   >
               {link.label}
             </Link>
@@ -221,7 +221,7 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
           引っ張られ、背面の固定ヘッダーが上端の隙間を埋める。 */}
       <Box ref={staticHeaderRef}
            w={'100%'}
-           bg={'white'}
+           bg={'bg.surface'}
            h={HEADER_HEIGHT}
            position={'relative'}
            zIndex={isNearPageTop ? 'banner' : undefined}
@@ -230,7 +230,7 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
         <SiteHeaderContent maxW={contentMaxW} />
       </Box>
       <Box w={'100%'}
-           bg={'white'}
+           bg={'bg.surface'}
            position={'fixed'}
            top={'0'}
            left={'0'}
@@ -248,32 +248,32 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
 
 export function SiteFooter() {
   return (
-    <Box as={'footer'} borderTop={'1px solid'} borderColor={'gray.100'} mt={'8'}>
+    <Box as={'footer'} borderTop={'1px solid'} borderColor={'border.subtle'} mt={'8'}>
       <FujiBackdrop />
       <Stack maxW={'980px'} m={'auto'} px={'4'} py={'6'} spacing={'4'} align={'center'}>
         <Wrap justify={'center'} spacing={'4'}>
           <WrapItem>
-            <Link href={'/'} fontSize={'sm'} color={'gray.600'} _hover={{color: 'gray.800'}}>
+            <Link href={'/'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               トップ
             </Link>
           </WrapItem>
           <WrapItem>
-            <Link href={'/guide'} fontSize={'sm'} color={'gray.600'} _hover={{color: 'gray.800'}}>
+            <Link href={'/guide'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               はじめての方へ
             </Link>
           </WrapItem>
           <WrapItem>
-            <Link href={'/events'} fontSize={'sm'} color={'gray.600'} _hover={{color: 'gray.800'}}>
+            <Link href={'/events'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               イベントアーカイブ
             </Link>
           </WrapItem>
           <WrapItem>
-            <Link href={'/groups'} fontSize={'sm'} color={'gray.600'} _hover={{color: 'gray.800'}}>
+            <Link href={'/groups'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               コミュニティ一覧
             </Link>
           </WrapItem>
           <WrapItem>
-            <Link href={'/widgets'} fontSize={'sm'} color={'gray.600'} _hover={{color: 'gray.800'}}>
+            <Link href={'/widgets'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               ブログパーツ
             </Link>
           </WrapItem>
@@ -304,7 +304,7 @@ export function SiteFooter() {
                 onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
                 >
           <Image src={icon} boxSize={'6'} alt={'Yamanashi Developer Hub'} />
-          <Heading size={'sm'} fontWeight={'normal'} color={'gray.600'}>
+          <Heading size={'sm'} fontWeight={'normal'} color={'fg.muted'}>
             <strong>Yamanashi</strong> Developer Hub
           </Heading>
         </HStack>
@@ -407,13 +407,13 @@ export function ICalendarButton() {
                 aria-label={isTodayHighlighted ? `${todayLabel}のイベントがあります` : 'イベントカレンダー'}
                 px={{base: '2', md: '4'}}
                 minW={{base: '10', md: 'auto'}}
-                bg={isTodayHighlighted ? '#f9f1e8' : undefined}
+                bg={isTodayHighlighted ? 'bg.impactSubtle' : undefined}
                 border={isTodayHighlighted ? '2px solid' : undefined}
                 borderColor={isTodayHighlighted ? 'impact.500' : undefined}
-                _hover={{bg: isTodayHighlighted ? '#f3e6d3' : 'gray.100'}}
+                _hover={{bg: isTodayHighlighted ? 'bg.impactSubtleHover' : 'bg.muted'}}
                 >
           <Box position={'relative'} display={'inline-flex'}>
-            <Calendar3 mr={{base: '0', md: '2'}} color={isTodayHighlighted ? 'impact.700' : undefined} />
+            <Calendar3 mr={{base: '0', md: '2'}} color={isTodayHighlighted ? 'fg.impact' : undefined} />
             {hasOngoingEvent && (
               <Box data-testid={'header-ongoing-dot'}
                    position={'absolute'}
@@ -431,7 +431,7 @@ export function ICalendarButton() {
           <Text display={{base: 'none', md: 'block'}}
                 fontWeight={isTodayHighlighted ? 'bold' : 'normal'}
                 fontSize={'sm'}
-                color={isTodayHighlighted ? 'impact.700' : undefined}
+                color={isTodayHighlighted ? 'fg.impact' : undefined}
                 >
             {isTodayHighlighted ? todayLabel : 'カレンダー'}
           </Text>
@@ -537,22 +537,22 @@ export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boole
   return (
     <>
     {!isExpanded ? (
-      <Box borderTop={'1px solid'} borderColor={'gray.100'} pt={'2'}>
+      <Box borderTop={'1px solid'} borderColor={'border.subtle'} pt={'2'}>
         <Button variant={'link'}
                 size={'xs'}
                 fontWeight={'normal'}
-                color={'gray.500'}
+                color={'fg.subtle'}
                 leftIcon={<FiCalendar />}
-                _hover={{color: 'gray.700'}}
+                _hover={{color: 'fg.secondary'}}
                 onClick={onExpand}
                 >
           お使いのカレンダーアプリでも見られます
         </Button>
       </Box>
     ) : (
-      <Stack borderTop={'1px solid'} borderColor={'gray.100'} pt={'3'} spacing={'3'}>
+      <Stack borderTop={'1px solid'} borderColor={'border.subtle'} pt={'3'} spacing={'3'}>
         <Stack spacing={'2'}>
-          <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>
+          <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>
             外部カレンダーに登録
           </Text>
           <HStack spacing={'2'} align={'stretch'}>
@@ -566,15 +566,15 @@ export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boole
               <Stack align={'center'}
                      spacing={'1'}
                      border={'1px solid'}
-                     borderColor={'gray.200'}
+                     borderColor={'border.default'}
                      borderRadius={'md'}
                      py={'2'}
-                     _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
+                     _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
                      >
                 <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(66,133,244,.12)'}>
                   <SiGoogle color={'#4285F4'} size={13} />
                 </Center>
-                <Text fontSize={'10px'} color={'gray.600'}>Google</Text>
+                <Text fontSize={'10px'} color={'fg.muted'}>Google</Text>
               </Stack>
             </Link>
             <Link href={OUTLOOK_CALENDAR_ADD_URL}
@@ -586,15 +586,15 @@ export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boole
               <Stack align={'center'}
                      spacing={'1'}
                      border={'1px solid'}
-                     borderColor={'gray.200'}
+                     borderColor={'border.default'}
                      borderRadius={'md'}
                      py={'2'}
-                     _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
+                     _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
                      >
                 <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(0,120,212,.12)'}>
                   <PiMicrosoftOutlookLogoFill color={'#0078D4'} size={15} />
                 </Center>
-                <Text fontSize={'10px'} color={'gray.600'}>Outlook</Text>
+                <Text fontSize={'10px'} color={'fg.muted'}>Outlook</Text>
               </Stack>
             </Link>
             <Link href={APPLE_CALENDAR_URL}
@@ -605,24 +605,24 @@ export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boole
               <Stack align={'center'}
                      spacing={'1'}
                      border={'1px solid'}
-                     borderColor={'gray.200'}
+                     borderColor={'border.default'}
                      borderRadius={'md'}
                      py={'2'}
-                     _hover={{bg: 'gray.50', borderColor: 'gray.300'}}
+                     _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
                      >
-                <Center boxSize={'26px'} borderRadius={'md'} bg={'gray.800'}>
+                <Center boxSize={'26px'} borderRadius={'md'} bg={'gray.800'} _dark={{ bg: 'gray.600' }}>
                   <SiApple color={'white'} size={13} />
                 </Center>
-                <Text fontSize={'10px'} color={'gray.600'}>Apple</Text>
+                <Text fontSize={'10px'} color={'fg.muted'}>Apple</Text>
               </Stack>
             </Link>
           </HStack>
         </Stack>
-        <Stack spacing={'2'} borderTop={'1px solid'} borderColor={'gray.100'} pt={'3'}>
-          <Text fontSize={'xs'} fontWeight={'bold'} color={'gray.600'}>
+        <Stack spacing={'2'} borderTop={'1px solid'} borderColor={'border.subtle'} pt={'3'}>
+          <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>
             iCalendar URL
           </Text>
-          <Text fontSize={'xs'} color={'gray.500'}>
+          <Text fontSize={'xs'} color={'fg.subtle'}>
             URLを直接お使いになりたい方はこちらをご利用ください。
           </Text>
           <HStack spacing={'2'}>

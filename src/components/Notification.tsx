@@ -253,7 +253,8 @@ export function NotificationButton() {
             h: '8px',
             borderRadius: 'full',
             bg: 'purple.500',
-            border: '2px solid white',
+            border: '2px solid',
+            borderColor: 'bg.surface',
           } : undefined}
         />
       </PopoverTrigger>
@@ -297,7 +298,7 @@ export function NotificationButton() {
             {isLocalStorageOk && (
               <Stack spacing={'1'} maxH={'240px'} overflowY={'auto'} overflowX={'hidden'}>
                 {newEvents.length === 0 ? (
-                  <Text fontSize={'xs'} color={'gray.500'} textAlign={'center'} py={'6'}>新着イベントはありません</Text>
+                  <Text fontSize={'xs'} color={'fg.subtle'} textAlign={'center'} py={'6'}>新着イベントはありません</Text>
                 ) : (
                   newEvents.map((event) => (
                     <Button key={event.uid} variant={'ghost'} justifyContent={'flex-start'}
@@ -309,7 +310,7 @@ export function NotificationButton() {
                             }}
                             >
                       <Stack spacing={'0'} align={'flex-start'} w={'full'} minW={0}>
-                        <Text fontSize={'xs'} color={'gray.500'}>{formatNewEventStartLabel(event.started_at)}</Text>
+                        <Text fontSize={'xs'} color={'fg.subtle'}>{formatNewEventStartLabel(event.started_at)}</Text>
                         <Box position={'relative'} w={'full'}>
                           {unacknowledgedUids.has(event.uid) && (
                             // テキストの流れに含めずボタンの左パディング内に絶対
@@ -358,7 +359,7 @@ export function NotificationButton() {
               <Spacer />
             </Button>
           ) : (
-            <Text fontSize={'xs'} color={'red.500'}>
+            <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>
               ブラウザの共有メニューから「ホーム画面に追加」を行うと、通知が有効になります
             </Text>
           )}

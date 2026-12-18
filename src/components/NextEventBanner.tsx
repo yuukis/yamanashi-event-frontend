@@ -24,7 +24,7 @@ type NextEventBannerProps = {
 };
 
 const EVENT_THUMBNAIL_HEIGHT = '96px';
-const DEFAULT_BORDER_SHADOW = 'inset 0 0 0 1px #e2e8f0';
+const DEFAULT_BORDER_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-border-default)';
 const STATUS_BORDER_SHADOW = 'inset 0 0 0 2px #ff6e61';
 
 function EventThumbnail({ nextEvent }: { nextEvent: ApiEvent }) {
@@ -42,10 +42,10 @@ function EventThumbnail({ nextEvent }: { nextEvent: ApiEvent }) {
 function GroupLogo({ group }: { group: ApiGroupDetail | null }) {
   return (
     <Box boxSize={'12'}
-         bg={'gray.50'}
+         bg={'bg.subtle'}
          borderRadius={'md'}
          border={'1px solid'}
-         borderColor={'gray.100'}
+         borderColor={'border.subtle'}
          display={'flex'}
          alignItems={'center'}
          justifyContent={'center'}
@@ -55,7 +55,7 @@ function GroupLogo({ group }: { group: ApiGroupDetail | null }) {
       {group?.image_url ? (
         <Image src={group.image_url} boxSize={'100%'} fit={'contain'} alt={group.title} />
       ) : (
-        <People boxSize={'5'} color={'gray.400'} />
+        <People boxSize={'5'} color={'fg.faint'} />
       )}
     </Box>
   );
@@ -66,7 +66,7 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
 
   if (isLoading) {
     return (
-      <Box bg={'white'} h={EVENT_THUMBNAIL_HEIGHT} borderRadius={'md'} overflow={'hidden'} boxShadow={DEFAULT_BORDER_SHADOW}>
+      <Box bg={'bg.surface'} h={EVENT_THUMBNAIL_HEIGHT} borderRadius={'md'} overflow={'hidden'} boxShadow={DEFAULT_BORDER_SHADOW}>
         <HStack spacing={'3'} align={'stretch'} h={'100%'}>
           <Skeleton flexShrink={0} h={'100%'} w={'50%'} maxW={'170px'} />
           <Box minW={0} flex={'1'} py={'3'} pr={'3'} display={'flex'} flexDirection={'column'} justifyContent={'center'}>
@@ -80,7 +80,7 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
 
   if (errorMessage) {
     return (
-      <Box bg={'white'} h={EVENT_THUMBNAIL_HEIGHT} p={'3'} display={'flex'} alignItems={'center'} borderRadius={'md'} overflow={'hidden'} boxShadow={DEFAULT_BORDER_SHADOW}>
+      <Box bg={'bg.surface'} h={EVENT_THUMBNAIL_HEIGHT} p={'3'} display={'flex'} alignItems={'center'} borderRadius={'md'} overflow={'hidden'} boxShadow={DEFAULT_BORDER_SHADOW}>
         <WidgetEventError message={errorMessage || undefined} />
       </Box>
     );
@@ -88,11 +88,11 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
 
   if (!nextEvent) {
     return (
-      <Box bg={'white'} h={EVENT_THUMBNAIL_HEIGHT} p={'3'} borderRadius={'md'} overflow={'hidden'} boxShadow={DEFAULT_BORDER_SHADOW}>
+      <Box bg={'bg.surface'} h={EVENT_THUMBNAIL_HEIGHT} p={'3'} borderRadius={'md'} overflow={'hidden'} boxShadow={DEFAULT_BORDER_SHADOW}>
         <HStack spacing={'3'} align={'center'} h={'100%'}>
           <GroupLogo group={group} />
           <Box minW={0} flex={'1'}>
-            <Text fontSize={'sm'} color={'gray.600'}>現在予定されているイベントはありません。</Text>
+            <Text fontSize={'sm'} color={'fg.muted'}>現在予定されているイベントはありません。</Text>
           </Box>
         </HStack>
       </Box>
@@ -113,7 +113,7 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
   const show_status_badge = (is_today || is_ongoing) && !has_ended;
 
   return (
-    <Box bg={'white'}
+    <Box bg={'bg.surface'}
          h={EVENT_THUMBNAIL_HEIGHT}
          position={'relative'}
          borderRadius={'md'}
@@ -125,13 +125,13 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
             display={'block'}
             h={'100%'}
             textDecoration={'none'}
-            _hover={{ textDecoration: 'none', bg: 'gray.50' }}
+            _hover={{ textDecoration: 'none', bg: 'bg.subtle' }}
             >
         <HStack spacing={'3'} align={'stretch'} h={'100%'}>
           <EventThumbnail nextEvent={nextEvent} />
           <Box minW={0} flex={'1'} py={'3'} pr={'3'} display={'flex'} flexDirection={'column'} justifyContent={'center'} overflow={'hidden'}>
             {now_year !== start_year && (
-              <Text fontSize={'xs'} fontWeight={'light'} color={'gray.600'}>{ start_year }</Text>
+              <Text fontSize={'xs'} fontWeight={'light'} color={'fg.muted'}>{ start_year }</Text>
             )}
             <HStack spacing={'1'}
                     align={'baseline'}
@@ -140,14 +140,14 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
                     mt={now_year !== start_year ? '-1' : '0'}
                     >
               <HStack spacing={'0'} align={'baseline'} flexShrink={0}>
-                <Text fontSize={'md'} fontWeight={'bold'} color={'gray.700'}>{ start_month }</Text>
-                <Text fontSize={'md'} fontWeight={'light'} color={'gray.700'}>/{ start_day }</Text>
+                <Text fontSize={'md'} fontWeight={'bold'} color={'fg.secondary'}>{ start_month }</Text>
+                <Text fontSize={'md'} fontWeight={'light'} color={'fg.secondary'}>/{ start_day }</Text>
               </HStack>
-              <Text fontSize={'xs'} color={'gray.600'} minW={0} overflow={'hidden'} textOverflow={'ellipsis'}>
+              <Text fontSize={'xs'} color={'fg.muted'} minW={0} overflow={'hidden'} textOverflow={'ellipsis'}>
                 ({ start_dow }) { start_time }-
               </Text>
             </HStack>
-            <Text fontSize={'sm'} fontWeight={'bold'} color={'primary.800'} noOfLines={2}>
+            <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.primarySoft'} noOfLines={2}>
               { nextEvent.title }
             </Text>
           </Box>
@@ -164,8 +164,8 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
                top={'2'}
                left={'2'}
                pointerEvents={'none'}
-               bg={'#f9f1e8'}
-               color={'impact.700'}
+               bg={'bg.impactSubtle'}
+               color={'fg.impact'}
                border={'1px solid'}
                borderColor={'impact.500'}
                fontSize={'xs'}

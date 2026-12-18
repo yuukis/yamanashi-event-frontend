@@ -21,7 +21,7 @@ export const SectionToolbar = forwardRef<HTMLDivElement, SectionToolbarProps>(fu
            position={'sticky'}
            top={STICKY_HEADING_TOP}
            zIndex={'docked'}
-           bg={'gray.100'}
+           bg={'bg.page'}
            px={{ base: '4', md: '0' }}
            py={'3'}
            align={'center'}
@@ -46,11 +46,11 @@ type SectionHeadingProps = HeadingProps & {
 export function SectionHeading({ count, countUnit = '件', children, ...rest }: SectionHeadingProps) {
   return (
     <HStack spacing={'2'} align={'baseline'} flexShrink={0}>
-      <Heading as={'h2'} size={{ base: 'md', md: 'lg' }} color={'gray.800'} {...rest}>
+      <Heading as={'h2'} size={{ base: 'md', md: 'lg' }} color={'fg.default'} {...rest}>
         {children}
       </Heading>
       {count !== undefined && count !== null && (
-        <Text fontSize={'sm'} color={'gray.600'} whiteSpace={'nowrap'}>
+        <Text fontSize={'sm'} color={'fg.muted'} whiteSpace={'nowrap'}>
           {count}{countUnit}
         </Text>
       )}
@@ -61,9 +61,9 @@ export function SectionHeading({ count, countUnit = '件', children, ...rest }: 
 // 白地・角丸・薄い枠のパネル。サイドバーやプロフィール欄に使う。
 export function SurfaceCard({ children, ...rest }: BoxProps) {
   return (
-    <Box bg={'white'}
+    <Box bg={'bg.surface'}
          border={'1px solid'}
-         borderColor={'gray.200'}
+         borderColor={'border.default'}
          borderRadius={'xl'}
          p={{ base: '4', md: '5' }}
          {...rest}
@@ -75,9 +75,9 @@ export function SurfaceCard({ children, ...rest }: BoxProps) {
 
 export function EmptyStateBox({ children, ...rest }: BoxProps) {
   return (
-    <Box bg={'white'}
+    <Box bg={'bg.surface'}
          border={'1px dashed'}
-         borderColor={'gray.300'}
+         borderColor={'border.strong'}
          borderRadius={{ base: 'none', md: 'xl' }}
          p={'6'}
          textAlign={'center'}
@@ -100,7 +100,7 @@ type ActiveFilterRowProps = {
 export function ActiveFilterRow(props: ActiveFilterRowProps) {
   return (
     <HStack px={{ base: '4', md: '0' }} pb={'3'} spacing={'2'}>
-      <Text fontSize={'sm'} color={'gray.600'}>絞り込み中:</Text>
+      <Text fontSize={'sm'} color={'fg.muted'}>絞り込み中:</Text>
       <ActiveFilterBadge {...props} />
     </HStack>
   );
@@ -113,11 +113,11 @@ export function PageIntro({ title, description, actions }: { title: ReactNode; d
            spacing={'3'}
            >
       <Box flex={'1'} minW={0}>
-        <Heading as={'h1'} size={{ base: 'lg', md: 'xl' }} color={'gray.800'} lineHeight={'short'}>
+        <Heading as={'h1'} size={{ base: 'lg', md: 'xl' }} color={'fg.default'} lineHeight={'short'}>
           {title}
         </Heading>
         {description && (
-          <Text fontSize={'sm'} color={'gray.600'} mt={'1'}>{description}</Text>
+          <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>{description}</Text>
         )}
       </Box>
       {actions}

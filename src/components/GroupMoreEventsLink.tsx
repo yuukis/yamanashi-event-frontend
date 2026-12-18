@@ -23,7 +23,7 @@ export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMore
              borderRadius={'md'}
              border={'1px solid'}
              borderColor={'impact.500'}
-             bg={'#f9f1e8'}
+             bg={'bg.impactSubtle'}
              px={'4'} py={'3'}
              mx={{base: '4', md: '0'}}
              mt={{base: '4', md: '2'}}
@@ -32,9 +32,9 @@ export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMore
              transition={'border-color 120ms ease-out, box-shadow 120ms ease-out'}
              >
       <Box boxSize={IMAGE_SIZE}
-           bg={'white'}
+           bg={'bg.surface'}
            border={'1px solid'}
-           borderColor={'impact.100'}
+           borderColor={'bg.impactMuted'}
            borderRadius={'md'}
            display={'flex'}
            alignItems={'center'}
@@ -56,14 +56,14 @@ export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMore
                    minW={'0'}
                    >
         <Box minW={'0'}>
-          <Text fontSize={'sm'} fontWeight={'bold'} color={'impact.700'} noOfLines={1}>
+          <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.impact'} noOfLines={1}>
             {groupName}
           </Text>
-          <Text fontSize={'xs'} color={'gray.600'}>
+          <Text fontSize={'xs'} color={'fg.muted'}>
             全イベントを見る
           </Text>
         </Box>
-        <ChevronRightIcon color={'impact.600'}
+        <ChevronRightIcon color={'fg.impact'}
                            flexShrink={0}
                            transition={'transform 120ms ease-out'}
                            _groupHover={{ transform: 'translateX(2px)' }}

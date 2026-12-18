@@ -96,15 +96,15 @@ export function WidgetPreviewCard({
   const content = (
     <Stack spacing={'3'}>
       {showTitle && (
-        <Heading size={'sm'} color={'gray.700'}>{ title }</Heading>
+        <Heading size={'sm'} color={'fg.secondary'}>{ title }</Heading>
       )}
-      <Text fontSize={'sm'} color={'gray.600'} lineHeight={'1.8'}>{ description }</Text>
+      <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'1.8'}>{ description }</Text>
       { controls }
       <Stack direction={isSideBySide ? {base: 'column', md: 'row'} : 'column'}
              spacing={isSideBySide ? '4' : '3'}
              align={'flex-start'}
              >
-        <Box bg={'white'}
+        <Box bg={'bg.surface'}
              w={isSideBySide ? {base: '100%', md: SIDE_BY_SIDE_PREVIEW_WIDTH} : '100%'}
              flexShrink={0}
              >

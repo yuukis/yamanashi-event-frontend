@@ -42,7 +42,7 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
 
   return (
     <HStack p={'2'} align={'flex-start'} spacing={'3'} data-widget-event-item>
-      <Stack spacing={'0'} minW={'3.2rem'} flexShrink={0} color={'gray.600'}>
+      <Stack spacing={'0'} minW={'3.2rem'} flexShrink={0} color={'fg.muted'}>
         {now_year !== start_year && (
           <Text fontSize={'xs'} fontWeight={'light'}>{ start_year }</Text>
         )}
@@ -52,8 +52,8 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
         </HStack>
         <Text fontSize={'xs'} mt={'-1'}>({ start_dow }) { start_time }-</Text>
         {(is_today || is_ongoing) && !has_ended ? (
-          <Badge bg={'#f9f1e8'}
-                 color={'impact.700'}
+          <Badge bg={'bg.impactSubtle'}
+                 color={'fg.impact'}
                  border={'1px solid'}
                  borderColor={'impact.500'}
                  fontSize={'xs'}
@@ -64,8 +64,8 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
             { is_ongoing ? '開催中' : '本日開催' }
           </Badge>
         ) : is_new ? (
-          <Badge bg={'#f3e8fb'}
-                 color={'purple.700'}
+          <Badge bg={'bg.purpleSubtle'}
+                 color={'fg.purple'}
                  border={'1px solid'}
                  borderColor={'purple.500'}
                  fontSize={'xs'}
@@ -79,15 +79,15 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
       </Stack>
       <Box minW={0} flex={'1'}>
         <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={2}>
-          <Link href={event.event_url} color={'primary.800'} isExternal>{ event.title }</Link>
+          <Link href={event.event_url} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
         </Text>
         {address_array.length > 0 && (
-          <Text fontSize={'xs'} color={'gray.600'} noOfLines={1}>{ address_array.join(' ') }</Text>
+          <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{ address_array.join(' ') }</Text>
         )}
         {event.group_name ? (
-          <Text fontSize={'xs'} color={'gray.500'} noOfLines={1}>{ event.group_name }</Text>
+          <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1}>{ event.group_name }</Text>
         ) : event.owner_name ? (
-          <Text fontSize={'xs'} color={'gray.500'} noOfLines={1}>{ event.owner_name }</Text>
+          <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1}>{ event.owner_name }</Text>
         ) : null}
       </Box>
     </HStack>
@@ -115,7 +115,7 @@ export function WidgetEventSkeleton() {
 export function WidgetEventEmpty() {
   return (
     <Box p={'2'}>
-      <Text fontSize={'sm'} color={'gray.500'}>イベントはありません</Text>
+      <Text fontSize={'sm'} color={'fg.subtle'}>イベントはありません</Text>
     </Box>
   );
 }

@@ -23,7 +23,7 @@ export function PageBreadcrumb({ items, maxW = '980px' }: { items: PageBreadcrum
       <StructuredData id={'structured-data-breadcrumb'} data={structuredData} />
       <Container maxW={maxW} w={'100%'} px={{base: '4', md: '4'}} pt={{base: '3', md: '4'}}>
         <Breadcrumb spacing={'1'}
-                    separator={<ChevronRightIcon color={'gray.400'} />}
+                    separator={<ChevronRightIcon color={'fg.faint'} />}
                     fontSize={'xs'}
                     >
           {allItems.map((item, index) => {
@@ -31,10 +31,10 @@ export function PageBreadcrumb({ items, maxW = '980px' }: { items: PageBreadcrum
             return (
               <BreadcrumbItem key={item.href} isCurrentPage={isCurrentPage}>
                 <BreadcrumbLink href={item.href}
-                                color={isCurrentPage ? 'gray.600' : 'gray.500'}
+                                color={isCurrentPage ? 'fg.muted' : 'fg.subtle'}
                                 fontWeight={isCurrentPage ? 'medium' : 'normal'}
                                 textDecoration={isCurrentPage ? 'none' : 'underline'}
-                                _hover={{color: 'primary.800'}}
+                                _hover={{color: 'fg.primarySoft'}}
                                 noOfLines={1}
                                 >
                   {index === 0 ? (

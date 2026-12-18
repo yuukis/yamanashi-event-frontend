@@ -158,9 +158,12 @@ describe('ActiveFilterBadge', () => {
   });
 
   it('clears immediately without the pulse delay when prefers-reduced-motion is set', () => {
+    // Chakra の色モードも端末設定の変化を購読するので、リスナー登録も用意する
     vi.spyOn(window, 'matchMedia').mockReturnValue({
       matches: true,
-    } as MediaQueryList);
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as MediaQueryList);
 
     const onClearKeyword = vi.fn();
     renderWithChakra(

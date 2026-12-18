@@ -31,7 +31,7 @@ export function CopySnippetBlock({ code, label = '埋め込み用スニペット
                 fontSize={'xs'}
                 rows={code.split('\n').length}
                 resize={'none'}
-                bg={'gray.50'}
+                bg={'bg.subtle'}
                 pr={'24'}
                 onFocus={(e) => e.target.select()}
                 />

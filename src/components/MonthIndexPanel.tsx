@@ -45,8 +45,8 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
                   aria-label={`${month}月(${count}件)へ移動`}
                   onClick={() => firstDateKey && onMonthActivate(firstDateKey)}
                   >
-            <Text as={'span'} fontSize={'sm'} fontWeight={'bold'} color={'gray.800'}>{month}月</Text>
-            <Text as={'span'} fontSize={'xs'} color={count > 0 ? 'gray.600' : 'gray.400'}>{count}件</Text>
+            <Text as={'span'} fontSize={'sm'} fontWeight={'bold'} color={'fg.default'}>{month}月</Text>
+            <Text as={'span'} fontSize={'xs'} color={count > 0 ? 'fg.muted' : 'fg.faint'}>{count}件</Text>
           </Button>
         )
       ))}
@@ -58,7 +58,7 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
 export function MonthIndexPanel(props: MonthIndexProps) {
   return (
     <SurfaceCard as={'nav'} aria-label={`${props.year}年の月別インデックス`} p={'4'}>
-      <Heading as={'h2'} size={'xs'} color={'gray.700'} mb={'3'}>月から探す</Heading>
+      <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>月から探す</Heading>
       <MonthIndexGrid {...props} />
     </SurfaceCard>
   );
@@ -85,10 +85,10 @@ export function MonthIndexButton({ year, events, isLoading, onMonthActivate, ...
                   icon={<FiCalendar />}
                   size={'sm'}
                   variant={'outline'}
-                  bg={'white'}
+                  bg={'bg.surface'}
                   borderRadius={'full'}
-                  borderColor={'gray.300'}
-                  color={'gray.700'}
+                  borderColor={'border.strong'}
+                  color={'fg.secondary'}
                   isDisabled={isLoading}
                   onClick={onOpen}
                   {...buttonProps}

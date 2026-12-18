@@ -38,7 +38,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
           <Center key={day}
                   h={'6'}
                   fontSize={'xs'}
-                  color={index === 0 ? 'impact.700' : index === 6 ? 'primary.800' : 'gray.500'}
+                  color={index === 0 ? 'fg.impact' : index === 6 ? 'fg.primarySoft' : 'fg.subtle'}
                   >
             {day}
           </Center>
@@ -55,8 +55,8 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
           const hasEvent = dayEvents.length > 0;
           const isActivatable = hasEvent && !!onDayActivate;
           const isToday = day.key === todayKey;
-          const bg = hasEvent ? 'secondary.100' : 'white';
-          const color = isToday ? 'impact.700' : day.isCurrentMonth ? 'gray.800' : 'gray.300';
+          const bg = hasEvent ? 'bg.secondaryMuted' : 'bg.surface';
+          const color = isToday ? 'fg.impact' : day.isCurrentMonth ? 'fg.default' : 'border.strong';
           const dayLabel = `${day.date.getMonth() + 1}月${day.date.getDate()}日`;
           const activateDay = () => {
             if (!isActivatable) {
@@ -69,7 +69,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
                     h={fillHeight ? '100%' : '9'}
                     borderRadius={'md'}
                     border={isToday ? '2px solid' : '1px solid'}
-                    borderColor={isToday ? 'impact.500' : 'gray.100'}
+                    borderColor={isToday ? 'impact.500' : 'border.subtle'}
                     bg={bg}
                     color={color}
                     fontSize={isToday ? 'md' : 'sm'}
@@ -109,9 +109,9 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
         })}
       </Grid>
       {isLoading ? (
-        <Text fontSize={'xs'} color={'gray.500'}>イベント日を読み込み中です</Text>
+        <Text fontSize={'xs'} color={'fg.subtle'}>イベント日を読み込み中です</Text>
       ) : errorMessage ? (
-        <Text fontSize={'xs'} color={'impact.700'}>イベント日を取得できませんでした</Text>
+        <Text fontSize={'xs'} color={'fg.impact'}>イベント日を取得できませんでした</Text>
       ) : null}
     </Stack>
   );
