@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { YEAR_HEADING_ANCHOR_ID } from '../components/YearSwitcher';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
@@ -238,8 +237,7 @@ function List({ startYear} : {startYear: number}) {
               </Box>
             )}
             <Box as={'section'} aria-labelledby={YEAR_EVENTS_TITLE_ID}>
-              <SectionToolbar id={YEAR_HEADING_ANCHOR_ID}
-                              ref={yearHeadingRef}
+              <SectionToolbar ref={yearHeadingRef}
                               isStuck={isYearHeadingStuck}
                               >
                 {/* スクロール中も何年の一覧かが分かるよう、見出しに年を入れる。

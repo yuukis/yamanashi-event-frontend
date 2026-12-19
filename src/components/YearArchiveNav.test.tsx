@@ -17,7 +17,7 @@ describe('YearArchiveNav', () => {
     const yearLinks = Array.from(nav.querySelectorAll('a')).filter((link) => /^\d{4}$/.test(link.textContent ?? ''));
     expect(yearLinks.map((link) => link.textContent)).toEqual(['2026', '2025', '2024', '2023']);
     expect(screen.getByRole('link', { name: '2025' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('href', '/events/2024#year-heading');
+    expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('href', '/events/2024');
     expect(screen.getByRole('link', { name: '2024' })).not.toHaveAttribute('aria-current');
   });
 });
@@ -33,8 +33,8 @@ describe('YearStepper', () => {
 
     renderWithChakra(<YearStepper startYear={2010} year={2025} />);
 
-    expect(screen.getByRole('link', { name: /2024年/ })).toHaveAttribute('href', '/events/2024#year-heading');
-    expect(screen.getByRole('link', { name: /2026年/ })).toHaveAttribute('href', '/events/2026#year-heading');
+    expect(screen.getByRole('link', { name: /2024年/ })).toHaveAttribute('href', '/events/2024');
+    expect(screen.getByRole('link', { name: /2026年/ })).toHaveAttribute('href', '/events/2026');
   });
 
   it('hides the links that would leave the archive range', () => {
