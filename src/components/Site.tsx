@@ -41,7 +41,13 @@ import { fetchEvents } from '../utils/api';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { subscribeHeaderVisibility, getHeaderVisible, getNearPageTop, HEADER_HEIGHT } from '../utils/headerVisibility';
 import { jumpToAnchor } from '../utils/hashScroll';
-import { buildCalendarDays, buildEventsByDate, useTodayDate } from '../utils/calendar';
+import {
+  buildCalendarDays,
+  buildEventsByDate,
+  clampMonthOffset,
+  getMonthOffsetRange,
+  useTodayDate,
+} from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiEvent } from '../types/events';
 
@@ -267,9 +273,12 @@ export function ICalendarButton() {
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [monthOffset, setMonthOffset] = useState(0);
+  const [requestedMonthOffset, setRequestedMonthOffset] = useState(0);
   const [isIcalExpanded, setIsIcalExpanded] = useState(false);
   const today = useTodayDate();
+  // 取得したイベントがある月の範囲だけ移動できる(トップのパネル・ウィジェットと同じ)。
+  const monthRange = useMemo(() => getMonthOffsetRange(events, today), [events, today]);
+  const monthOffset = clampMonthOffset(requestedMonthOffset, monthRange);
   const monthStart = useMemo(
     () => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1),
     [monthOffset, today],
@@ -344,7 +353,7 @@ export function ICalendarButton() {
   const todayLabel = hasOngoingEvent ? '開催中' : '本日開催';
 
   const closePopover = () => {
-    setMonthOffset(0);
+    setRequestedMonthOffset(0);
     setIsIcalExpanded(false);
     onClose();
   };
@@ -391,15 +400,15 @@ export function ICalendarButton() {
         <PopoverHeader>
           <HStack spacing={'2'} pr={'8'}>
             <MonthStepButton direction={'prev'}
-                             isDisabled={monthOffset <= -1}
-                             onStep={() => setMonthOffset((current) => Math.max(current - 1, -1))}
+                             isDisabled={monthOffset <= monthRange.min}
+                             onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
                              />
             <Text fontSize={'md'} flex={'1'} textAlign={'center'} fontWeight={'bold'}>
               {monthLabel}
             </Text>
             <MonthStepButton direction={'next'}
-                             isDisabled={monthOffset >= 1}
-                             onStep={() => setMonthOffset((current) => Math.min(current + 1, 1))}
+                             isDisabled={monthOffset >= monthRange.max}
+                             onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
                              />
           </HStack>
         </PopoverHeader>
