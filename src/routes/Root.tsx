@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
-import { FUTURE_EVENTS_ANCHOR_ID } from '../components/YearSwitcher';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '../components/PageLayout';
@@ -41,6 +40,8 @@ import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 
+// 直近の開催予定の見出し。外から /#future-events-heading でここへ飛べるよう id を残す
+const FUTURE_EVENTS_ANCHOR_ID = 'future-events-heading';
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
 const PAST_EVENTS_TITLE_ID = 'past-events-title';
 const RECENT_PAST_DAYS = 30;
