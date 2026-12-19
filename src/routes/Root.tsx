@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
-import { FUTURE_EVENTS_ANCHOR_ID } from '../components/YearSwitcher';
+import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
+import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '../components/PageLayout';
@@ -130,14 +130,14 @@ function Root() {
         eventsResponse = await fetchEvents();
         groups = await fetchGroups();
       }
-      catch (err: any) {
+      catch (err: unknown) {
         const data = {
           isLoading: false,
           pastEvents: [],
           futureEvents: [],
           groups: [],
           lastModified: null,
-          errorMessage: err.message
+          errorMessage: err instanceof Error ? err.message : String(err)
         }
         setData(data);
         return;
@@ -269,8 +269,7 @@ function Root() {
             </Box>
             <Box ref={headerBoundaryRef} />
             <Box as={'section'} aria-labelledby={FUTURE_EVENTS_TITLE_ID}>
-              <SectionToolbar id={FUTURE_EVENTS_ANCHOR_ID}
-                              ref={futureHeadingRef}
+              <SectionToolbar ref={futureHeadingRef}
                               isStuck={isFutureHeadingStuck}
                               >
                 <SectionHeading id={FUTURE_EVENTS_TITLE_ID}

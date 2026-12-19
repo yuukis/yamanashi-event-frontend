@@ -112,7 +112,7 @@ async function readSummaryStream(
 
   const reader = stream.getReader();
   try {
-    while (true) {
+    for (;;) {
       const { done, value } = await reader.read();
       if (done) {
         return;

@@ -25,7 +25,8 @@ import {
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
 import { FiArchive, FiArrowRight, FiBell, FiGrid, FiMail, FiSearch, FiStar } from 'react-icons/fi';
-import { SiteHeader, SiteFooter, useFixedHeaderBoundary } from '../components/Site';
+import { SiteHeader, SiteFooter } from '../components/Site';
+import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { PageIntro } from '../components/PageLayout';
 import { SyncButton } from '../components/Sync';

@@ -13,7 +13,6 @@ vi.mock('../utils/api', () => ({
 vi.mock('../components/Site', () => ({
   SiteHeader: () => null,
   SiteFooter: () => null,
-  useFixedHeaderBoundary: () => ({ current: null }),
 }));
 
 describe('Widgets', () => {

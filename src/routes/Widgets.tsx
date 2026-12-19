@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Container, Select } from '@chakra-ui/react';
-import { SiteHeader, SiteFooter, useFixedHeaderBoundary } from '../components/Site';
+import { SiteHeader, SiteFooter } from '../components/Site';
+import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { PageIntro } from '../components/PageLayout';
 import { WidgetPartsSection } from '../components/WidgetPartsSection';

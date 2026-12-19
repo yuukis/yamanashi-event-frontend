@@ -7,7 +7,6 @@ import { GUIDE_SYNC_ANCHOR, OPERATOR_X_URL } from '../utils/site';
 vi.mock('../components/Site', () => ({
   SiteHeader: () => null,
   SiteFooter: () => null,
-  useFixedHeaderBoundary: () => ({ current: null }),
 }));
 
 vi.mock('../components/Sync', () => ({

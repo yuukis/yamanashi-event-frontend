@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
+import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { StructuredData } from '../components/StructuredData';
