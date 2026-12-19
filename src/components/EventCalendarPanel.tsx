@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { Box, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { MiniEventCalendar } from './MiniEventCalendar';
-import { ICalendarSubscribe } from './Site';
 import { buildCalendarDays, buildEventsByDate, useTodayDate } from '../utils/calendar';
 import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
 import { jumpToAnchor } from '../utils/hashScroll';
@@ -18,7 +17,6 @@ type EventCalendarPanelProps = {
 export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActivate }: EventCalendarPanelProps) {
   const today = useTodayDate();
   const [monthOffset, setMonthOffset] = useState(0);
-  const [isIcalExpanded, setIsIcalExpanded] = useState(false);
   const monthStart = useMemo(
     () => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1),
     [monthOffset, today],
@@ -59,7 +57,6 @@ export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActiv
                            errorMessage={errorMessage}
                            onDayActivate={(_dayEvents, dayKey) => (onDayActivate ? onDayActivate(dayKey) : jumpToAnchor(getEventDateAnchorId(dayKey)))}
                            />
-        <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />
       </Stack>
     </Box>
   );

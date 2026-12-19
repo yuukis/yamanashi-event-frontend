@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified, ICalendarSubscribeOptions } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
@@ -27,6 +27,7 @@ import {
 } from '@chakra-ui/react';
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
+import { FiCalendar } from 'react-icons/fi';
 import { sortByStartedAtAsc, sortByStartedAtDesc } from '../utils/eventSort';
 import { enrichEventsWithGroups, isFutureEvent, isPastEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
@@ -106,6 +107,7 @@ function Root() {
 
   const [isPastExpanded, setIsPastExpanded] = useState(() => window.location.hash.length > 1);
   const [pendingJumpAnchorId, setPendingJumpAnchorId] = useState<string | null>(null);
+  const [isIcalExpanded, setIsIcalExpanded] = useState(false);
 
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: futureHeadingRef, isStuck: isFutureHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
@@ -413,6 +415,17 @@ function Root() {
                       >
                 X で @ymns_tech_event をフォロー
               </Button>
+              <Button size={'sm'}
+                      variant={'outline'}
+                      fontWeight={'normal'}
+                      leftIcon={<FiCalendar />}
+                      justifyContent={'flex-start'}
+                      aria-expanded={isIcalExpanded}
+                      onClick={() => setIsIcalExpanded((current) => !current)}
+                      >
+                カレンダーアプリに登録
+              </Button>
+              {isIcalExpanded && <ICalendarSubscribeOptions />}
               <Text fontSize={'xs'} color={'fg.muted'}>
                 ブラウザへの通知は、画面右上のベルから設定できます。
               </Text>
