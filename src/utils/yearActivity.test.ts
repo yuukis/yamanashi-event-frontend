@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildYearActivityCells, formatYearActivityDayLabel, isYearActivityDay } from './yearActivity';
+import { buildYearActivityCells, formatYearActivityDayLabel, getTodayScrollLeft, isYearActivityDay } from './yearActivity';
 import type { ApiEvent } from '../types/events';
 
 function makeEvent(started_at: string, open_status = 'close'): ApiEvent {
@@ -87,6 +87,18 @@ describe('buildYearActivityCells', () => {
     const days = buildYearActivityCells(events, 2026, '2026-12-19').filter(isYearActivityDay);
 
     expect(days.reduce((sum, day) => sum + day.events.length, 0)).toBe(1);
+  });
+});
+
+describe('getTodayScrollLeft', () => {
+  it('scrolls so that today and the trailing space end at the right edge', () => {
+    // 6月ごろ: 今日のマスの右端が 340px、表示幅 300px、右に 26px 残す
+    expect(getTodayScrollLeft(340, 300, 26)).toBe(66);
+  });
+
+  it('stays at the left edge when today is already visible', () => {
+    // 1月ごろ: 今日が左の方にあるならスクロールしない
+    expect(getTodayScrollLeft(60, 300, 26)).toBe(0);
   });
 });
 

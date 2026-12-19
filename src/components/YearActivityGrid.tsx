@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Box, Skeleton, Stack, Text, Tooltip } from '@chakra-ui/react';
-import { buildYearActivityCells, formatYearActivityDayLabel, isYearActivityDay, type YearActivityDay } from '../utils/yearActivity';
+import { buildYearActivityCells, formatYearActivityDayLabel, getTodayScrollLeft, isYearActivityDay, type YearActivityDay } from '../utils/yearActivity';
 import { useTodayDate } from '../utils/calendar';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent } from '../types/events';
@@ -17,6 +17,8 @@ const EMPTY_RING = 'inset 0 0 0 1px var(--chakra-colors-blackAlpha-50)';
 // 箱の内側に余白を取り、その分だけカードの余白を減らす
 const RING_SPACE = '3px';
 const CARD_PADDING = `calc(var(--chakra-space-3) - ${RING_SPACE})`;
+// 横スクロールの初期位置で、今日の列より右に見せておく幅(約2週分)
+const TODAY_TRAILING_SPACE_PX = 26;
 
 type YearActivityGridProps<T extends ApiEvent> = {
   year: number;
@@ -59,14 +61,23 @@ export function YearActivityGrid<T extends ApiEvent>({ year, events, allEvents, 
   const cellRefs = useRef(new Map<string, HTMLButtonElement>());
   const isCurrentYear = todayKey.startsWith(`${year}-`);
 
-  // 幅が足りず横スクロールになるときは、今年なら今日のあたりを見せる
+  // 幅が足りず横スクロールになるときは、今年なら今日の列を右端の少し手前に
+  // 置き、今日までの実績が見えるようにする。ほかの年は1月から見せる
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el || isLoading) {
       return;
     }
-    el.scrollLeft = isCurrentYear ? el.scrollWidth : 0;
-  }, [isCurrentYear, isLoading, year]);
+    const todayCell = isCurrentYear
+      ? el.querySelector<HTMLElement>(`[data-activity-day="${todayKey}"]`)
+      : null;
+    if (!todayCell) {
+      el.scrollLeft = 0;
+      return;
+    }
+    const todayRight = todayCell.getBoundingClientRect().right - el.getBoundingClientRect().left + el.scrollLeft;
+    el.scrollLeft = getTodayScrollLeft(todayRight, el.clientWidth, TODAY_TRAILING_SPACE_PX);
+  }, [isCurrentYear, isLoading, todayKey, year]);
 
   const moveFocus = (e: KeyboardEvent, index: number) => {
     const nextIndex = {

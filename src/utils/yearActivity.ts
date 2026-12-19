@@ -77,6 +77,13 @@ function groupByDate<T extends ApiEvent>(events: T[], year: number): Map<string,
   return eventsByDate;
 }
 
+// 横スクロールの初期位置。今日のマスの右端(スクロールの中での位置)の
+// さらに trailing だけ右までが、表示幅の右端に収まるようにする。
+// 収まるなら 0(左端のまま)。右側の上限はブラウザが丸める。
+export function getTodayScrollLeft(todayRight: number, viewportWidth: number, trailing: number): number {
+  return Math.max(0, todayRight + trailing - viewportWidth);
+}
+
 const WEEK_DAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 // 例: 「12月27日(日) 2件・開催予定」
