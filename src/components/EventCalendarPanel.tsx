@@ -48,8 +48,9 @@ export function EventCalendarPanel({
   const calendarDays = useMemo(() => buildCalendarDays(monthStart), [monthStart]);
   const eventsByDate = useMemo(() => buildEventsByDate(events, calendarDays), [calendarDays, events]);
   const isAtEarliestMonth = monthOffset <= monthRange.min;
-  // 一覧に無い過去は年別アーカイブにある。表示中の最初の月の前月が属する年へ案内する。
-  const archiveYear = new Date(monthStart.getFullYear(), monthStart.getMonth() - 1, 1).getFullYear();
+  // 一覧に無い過去は年別アーカイブにある。一覧のデータは月の途中から始まることも
+  // あるため、最初の月そのものを含む年(=その月の前半とそれより前の月を持つ年)へ案内する。
+  const archiveYear = monthStart.getFullYear();
 
   return (
     <Box as={'section'}

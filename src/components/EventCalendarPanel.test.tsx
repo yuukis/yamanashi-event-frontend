@@ -53,13 +53,13 @@ describe('EventCalendarPanel', () => {
       .toHaveAttribute('href', '/events/2025');
   });
 
-  it('points the archive link to the previous year when the earliest month is January', () => {
+  it('points the archive link to the year of the earliest month, which also holds that whole month', () => {
     renderWithChakra(
       <EventCalendarPanel events={[]} isLoading={false} errorMessage={''} />,
     );
 
-    expect(screen.getByRole('link', { name: 'これより前は 2025年のアーカイブへ →' }))
-      .toHaveAttribute('href', '/events/2025');
+    expect(screen.getByRole('link', { name: 'これより前は 2026年のアーカイブへ →' }))
+      .toHaveAttribute('href', '/events/2026');
   });
 
   it('hides the archive link while loading', () => {

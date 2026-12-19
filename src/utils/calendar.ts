@@ -75,6 +75,10 @@ export function getMonthOffsetRange<T extends { started_at: string }>(
 
   events.forEach((event) => {
     const offset = toMonthIndex(new Date(event.started_at)) - todayIndex;
+    // 日時を読めないイベントは範囲に入れない(NaN が範囲全体を壊すため)。
+    if (Number.isNaN(offset)) {
+      return;
+    }
     min = Math.min(min, offset);
     max = Math.max(max, offset);
   });

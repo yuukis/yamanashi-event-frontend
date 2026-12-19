@@ -50,6 +50,16 @@ describe('getMonthOffsetRange', () => {
     expect(range).toEqual({ min: -5, max: 2 });
   });
 
+  it('ignores events whose started_at cannot be parsed', () => {
+    const range = getMonthOffsetRange([
+      { started_at: '' },
+      { started_at: 'not a date' },
+      { started_at: '2026-03-05T19:00:00+09:00' },
+    ], today);
+
+    expect(range).toEqual({ min: 0, max: 2 });
+  });
+
   it('always includes the current month', () => {
     expect(getMonthOffsetRange([], today)).toEqual({ min: 0, max: 0 });
     expect(getMonthOffsetRange([{ started_at: '2026-04-01T10:00:00+09:00' }], today)).toEqual({ min: 0, max: 3 });
