@@ -40,8 +40,6 @@ import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 
-// 直近の開催予定の見出し。外から /#future-events-heading でここへ飛べるよう id を残す
-const FUTURE_EVENTS_ANCHOR_ID = 'future-events-heading';
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
 const PAST_EVENTS_TITLE_ID = 'past-events-title';
 const RECENT_PAST_DAYS = 30;
@@ -271,8 +269,7 @@ function Root() {
             </Box>
             <Box ref={headerBoundaryRef} />
             <Box as={'section'} aria-labelledby={FUTURE_EVENTS_TITLE_ID}>
-              <SectionToolbar id={FUTURE_EVENTS_ANCHOR_ID}
-                              ref={futureHeadingRef}
+              <SectionToolbar ref={futureHeadingRef}
                               isStuck={isFutureHeadingStuck}
                               >
                 <SectionHeading id={FUTURE_EVENTS_TITLE_ID}
