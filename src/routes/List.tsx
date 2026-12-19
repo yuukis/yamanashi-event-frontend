@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { YEAR_HEADING_ANCHOR_ID } from '../components/YearSwitcher';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
@@ -10,6 +9,7 @@ import { StructuredData } from '../components/StructuredData';
 import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { MonthIndexButton, MonthIndexPanel } from '../components/MonthIndexPanel';
 import { YearArchiveNav, YearStepper } from '../components/YearArchiveNav';
+import { YearActivityGrid } from '../components/YearActivityGrid';
 import '../style.css';
 import {
   Container,
@@ -200,7 +200,7 @@ function List({ startYear} : {startYear: number}) {
 
   const isLoaded = !data.isLoading && !data.errorMessage;
   const listItems = buildDateAnchoredItems(events);
-  const jumpToMonth = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
+  const jumpToDate = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
 
   return (
     <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
@@ -226,9 +226,18 @@ function List({ startYear} : {startYear: number}) {
           <Box as={'main'} minW={0}>
             {/* sticky 化した見出しバーは座標が動かず境界にできないため、目印として使う */}
             <Box ref={headerBoundaryRef} />
+            {!data.errorMessage && (
+              <Box px={{ base: '4', md: '0' }} pt={'1'}>
+                <YearActivityGrid year={year}
+                                  events={events}
+                                  allEvents={hasActiveFilter ? data.events : undefined}
+                                  isLoading={data.isLoading}
+                                  onDayActivate={jumpToDate}
+                                  />
+              </Box>
+            )}
             <Box as={'section'} aria-labelledby={YEAR_EVENTS_TITLE_ID}>
-              <SectionToolbar id={YEAR_HEADING_ANCHOR_ID}
-                              ref={yearHeadingRef}
+              <SectionToolbar ref={yearHeadingRef}
                               isStuck={isYearHeadingStuck}
                               >
                 {/* スクロール中も何年の一覧かが分かるよう、見出しに年を入れる。
@@ -256,7 +265,7 @@ function List({ startYear} : {startYear: number}) {
                 <MonthIndexButton year={year}
                                   events={events}
                                   isLoading={data.isLoading}
-                                  onMonthActivate={jumpToMonth}
+                                  onMonthActivate={jumpToDate}
                                   display={{ base: 'inline-flex', lg: 'none' }}
                                   flexShrink={0}
                                   />
@@ -309,7 +318,7 @@ function List({ startYear} : {startYear: number}) {
               <MonthIndexPanel year={year}
                                events={events}
                                isLoading={data.isLoading}
-                               onMonthActivate={jumpToMonth}
+                               onMonthActivate={jumpToDate}
                                />
             </Box>
             <YearArchiveNav startYear={startYear} selectedYear={year} />

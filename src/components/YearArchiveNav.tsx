@@ -1,10 +1,10 @@
 import { Button, HStack, Heading, Link, Wrap, WrapItem } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
-import { YEAR_HEADING_ANCHOR_ID } from './YearSwitcher';
 
+// 年を切り替えたらページの先頭(見出しと草)から見せるため、アンカーは付けない
 function buildYearPath(year: number): string {
-  return `/events/${year}#${YEAR_HEADING_ANCHOR_ID}`;
+  return `/events/${year}`;
 }
 
 function listYears(startYear: number, selectedYear: number): number[] {

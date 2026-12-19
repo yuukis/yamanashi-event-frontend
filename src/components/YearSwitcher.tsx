@@ -1,7 +1,6 @@
 import { Button, ButtonGroup, Menu, MenuButton, MenuList, MenuItem, Portal } from '@chakra-ui/react';
 import { ChevronDownIcon } from '@chakra-ui/icons';
 
-export const YEAR_HEADING_ANCHOR_ID = 'year-heading';
 export const FUTURE_EVENTS_ANCHOR_ID = 'future-events-heading';
 
 const HIGHLIGHT_BG = 'bg.primarySubtle';
@@ -13,7 +12,7 @@ type YearSwitcherProps = {
 };
 
 function goToYear(year: number) {
-  window.open(`/events/${year}#${YEAR_HEADING_ANCHOR_ID}`, '_self');
+  window.open(`/events/${year}`, '_self');
 }
 
 function goToRecent() {

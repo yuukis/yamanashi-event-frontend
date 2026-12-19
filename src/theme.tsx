@@ -107,6 +107,17 @@ const theme = extendTheme({
         upcomingHigh: { default: 'impact.600', _dark: 'impact.300' },
         bar: { default: 'teal.400', _dark: 'teal.400' },
         barHover: { default: 'teal.600', _dark: 'teal.200' },
+        // 年別ページの草(1日1マス)。1件・2件・3件以上の3段階で、多い日ほど
+        // ライトでは濃く、ダークでは明るくする。開催予定を含む日は impact 系
+        dayEmpty: { default: 'gray.100', _dark: 'whiteAlpha.100' },
+        // 絞り込みで一覧から外れたイベントだけがある日
+        dayHidden: { default: 'gray.200', _dark: 'whiteAlpha.200' },
+        dayPast1: { default: 'teal.200', _dark: 'teal.700' },
+        dayPast2: { default: 'teal.400', _dark: 'teal.500' },
+        dayPast3: { default: 'teal.600', _dark: 'teal.300' },
+        dayUpcoming1: { default: 'impact.300', _dark: 'impact.700' },
+        dayUpcoming2: { default: 'impact.600', _dark: 'impact.600' },
+        dayUpcoming3: { default: 'impact.700', _dark: 'impact.300' },
       },
       // フッターの富士山の影絵
       fuji: {
