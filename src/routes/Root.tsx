@@ -397,6 +397,7 @@ function Root() {
                  pt={'3'}
                  >
             <EventCalendarPanel events={[...futureEvents, ...pastEvents]}
+                                rangeEvents={[...data.futureEvents, ...data.pastEvents]}
                                 notice={hasActiveFilter ? (
                                   <ActiveFilterBadge selectedKeyword={selectedKeyword}
                                                      selectedGroupName={selectedGroupName}
