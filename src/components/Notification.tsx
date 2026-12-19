@@ -234,7 +234,8 @@ export function NotificationButton() {
     return outputArray;
   }
 
-  const isNotifyAvailableOnIOS = isIOS && (window.navigator as any).standalone;
+  // iOS のホーム画面に追加して開いたときだけ true になる Safari 独自のプロパティ
+  const isNotifyAvailableOnIOS = isIOS && (window.navigator as Navigator & { standalone?: boolean }).standalone;
 
   return (
     <Popover isOpen={isOpen} onOpen={onOpen} onClose={onClose} placement='bottom-end'>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from "react-router-dom";
-import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary, useIsHeadingStuck } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
+import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';

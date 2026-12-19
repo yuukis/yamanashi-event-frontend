@@ -1,5 +1,5 @@
 import icon from "../assets/images/icon.png"
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { NotificationButton } from '../components/Notification';
 import { FujiBackdrop } from './FujiBackdrop';
 import { useSyncCodeFromUrl } from '../utils/sync';
@@ -38,7 +38,7 @@ import { keyframes } from '@emotion/react';
 import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
 import { fetchEvents } from '../utils/api';
 import { subscribeNow, getNow } from '../utils/nowTicker';
-import { subscribeHeaderVisibility, getHeaderVisible, getNearPageTop, setFixedHeaderBoundary, HEADER_HEIGHT } from '../utils/headerVisibility';
+import { subscribeHeaderVisibility, getHeaderVisible, getNearPageTop, HEADER_HEIGHT } from '../utils/headerVisibility';
 import { jumpToAnchor } from '../utils/hashScroll';
 import { buildCalendarDays, buildEventsByDate, useTodayDate } from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
@@ -56,59 +56,7 @@ const GOOGLE_CALENDAR_ADD_URL = `https://calendar.google.com/calendar/render?cid
 const OUTLOOK_CALENDAR_ADD_URL = `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(ICAL_URL)}&name=${encodeURIComponent(ICAL_CALENDAR_NAME)}`;
 const APPLE_CALENDAR_URL = ICAL_WEBCAL_URL;
 
-// 固定ヘッダーの表示境界をマークする ref を返す。各ページの本文先頭に付ける。
-export function useFixedHeaderBoundary<T extends HTMLElement>() {
-  const boundaryRef = useRef<T>(null);
-
-  useEffect(() => {
-    setFixedHeaderBoundary(boundaryRef.current);
-    return () => setFixedHeaderBoundary(null);
-  }, []);
-
-  return boundaryRef;
-}
-
 export const STICKY_HEADING_TOP = '0';
-
-export function useIsHeadingStuck<T extends HTMLElement>() {
-  const [isStuck, setIsStuck] = useState(false);
-  const cleanupRef = useRef<() => void>();
-
-  const ref = useCallback((el: T | null) => {
-    cleanupRef.current?.();
-    cleanupRef.current = undefined;
-
-    if (!el) {
-      return;
-    }
-
-    let rafId: number | null = null;
-    const checkStuck = () => {
-      rafId = null;
-      setIsStuck(el.getBoundingClientRect().top <= 0);
-    };
-    const onScroll = () => {
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(checkStuck);
-      }
-    };
-
-    checkStuck();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    cleanupRef.current = () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
-    };
-  }, []);
-
-  useEffect(() => () => cleanupRef.current?.(), []);
-
-  return { ref, isStuck };
-}
 
 export const STICKY_HEADING_STUCK_SHADOW = '0 6px 6px -6px rgba(0, 0, 0, 0.2)';
 
@@ -732,8 +680,7 @@ export function GithubButton({ label }: { label?: string } = {}) {
   )
 }
 
-export function FooterLastModified(prop: any) {
-  
+export function FooterLastModified(prop: { lastModified: string }) {
   const lastModified = new Date(prop.lastModified);
   const lastModifiedString = lastModified ? lastModified.toLocaleString() : '---';
 

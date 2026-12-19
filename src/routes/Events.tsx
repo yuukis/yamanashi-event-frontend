@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { SiteHeader, SiteFooter, FooterLastModified, useFixedHeaderBoundary } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
+import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { YearSummaryCard, YearSummaryCardSkeleton } from '../components/YearSummaryCard';
 import { ErrorEventBody } from '../components/ErrorEventBody';
