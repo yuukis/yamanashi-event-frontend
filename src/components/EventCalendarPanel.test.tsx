@@ -30,13 +30,13 @@ describe('EventCalendarPanel', () => {
 
     fireEvent.click(nextButton);
     expect(screen.getByText('2026年2月')).toBeInTheDocument();
-    expect(nextButton).toBeDisabled();
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true');
 
     fireEvent.click(prevButton);
     fireEvent.click(prevButton);
     fireEvent.click(prevButton);
     expect(screen.getByText('2025年11月')).toBeInTheDocument();
-    expect(prevButton).toBeDisabled();
+    expect(prevButton).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('shows a link to the yearly archive only on the earliest month', () => {

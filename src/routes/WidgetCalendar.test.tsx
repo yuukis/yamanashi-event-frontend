@@ -183,18 +183,18 @@ describe('WidgetCalendar', () => {
 
     const nextButton = await screen.findByLabelText('次月を表示');
     const prevButton = screen.getByLabelText('前月を表示');
-    await waitFor(() => expect(nextButton).not.toBeDisabled());
+    await waitFor(() => expect(nextButton).not.toHaveAttribute('aria-disabled'));
 
     fireEvent.click(nextButton);
     fireEvent.click(nextButton);
     expect(await screen.findByText('2026年3月')).toBeInTheDocument();
-    expect(nextButton).toBeDisabled();
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true');
 
     for (let i = 0; i < 4; i++) {
       fireEvent.click(prevButton);
     }
     expect(await screen.findByText('2025年11月')).toBeInTheDocument();
-    expect(prevButton).toBeDisabled();
+    expect(prevButton).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('keeps the current month only when there are no events', async () => {
@@ -203,8 +203,8 @@ describe('WidgetCalendar', () => {
 
     await waitFor(() => expect(fetchEvents).toHaveBeenCalled());
     expect(await screen.findByText('2026年1月')).toBeInTheDocument();
-    expect(screen.getByLabelText('次月を表示')).toBeDisabled();
-    expect(screen.getByLabelText('前月を表示')).toBeDisabled();
+    expect(screen.getByLabelText('次月を表示')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByLabelText('前月を表示')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('lists every event of the day in the overlay, in the order provided', async () => {

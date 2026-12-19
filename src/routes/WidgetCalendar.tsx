@@ -3,7 +3,6 @@ import {
   Box,
   Heading,
   HStack,
-  IconButton,
   Stack,
   Text,
   Link,
@@ -14,8 +13,8 @@ import {
   ModalCloseButton,
   ModalBody,
 } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { MiniEventCalendar } from '../components/MiniEventCalendar';
+import { MonthStepButton } from '../components/MonthStepButton';
 import { WidgetEventItem } from '../components/WidgetEventItem';
 import {
   buildCalendarDays,
@@ -128,21 +127,15 @@ function WidgetCalendar() {
          boxShadow={'inset 0 0 0 1px #e2e8f0'}
          >
       <HStack spacing={'2'} mb={'3'} flexShrink={0}>
-        <IconButton aria-label='前月を表示'
-                    icon={<ChevronLeftIcon />}
-                    size={'xs'}
-                    variant={'outline'}
-                    isDisabled={monthOffset <= monthRange.min}
-                    onClick={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
-                    />
+        <MonthStepButton direction={'prev'}
+                         isDisabled={monthOffset <= monthRange.min}
+                         onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
+                         />
         <Heading size={'sm'} flex={'1'} textAlign={'center'}>{ monthLabel }</Heading>
-        <IconButton aria-label='次月を表示'
-                    icon={<ChevronRightIcon />}
-                    size={'xs'}
-                    variant={'outline'}
-                    isDisabled={monthOffset >= monthRange.max}
-                    onClick={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
-                    />
+        <MonthStepButton direction={'next'}
+                         isDisabled={monthOffset >= monthRange.max}
+                         onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
+                         />
       </HStack>
 
       <Box data-testid={'calendar-fill-wrapper'}

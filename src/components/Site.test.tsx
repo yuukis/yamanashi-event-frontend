@@ -95,6 +95,25 @@ describe('ICalendarButton', () => {
     expect(screen.queryByTestId('header-ongoing-dot')).not.toBeInTheDocument();
   });
 
+  it('keeps the popover open and the focus on the button when stepping to the last month', async () => {
+    mockEvents([]);
+    await openIcalPopover();
+
+    const nextButton = screen.getByRole('button', { name: '次月を表示' });
+    nextButton.focus();
+    fireEvent.click(nextButton);
+
+    expect(await screen.findByText('2026年2月')).toBeInTheDocument();
+    // disabled にするとブラウザがフォーカスを body へ外し、closeOnBlur で閉じてしまう。
+    expect(nextButton).not.toBeDisabled();
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true');
+    expect(nextButton).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'お使いのカレンダーアプリでも見られます' })).toBeInTheDocument();
+
+    fireEvent.click(nextButton);
+    expect(screen.getByText('2026年2月')).toBeInTheDocument();
+  });
+
   describe('external calendar registration panel', () => {
     it('stays collapsed behind a discovery link until it is clicked', async () => {
       mockEvents([]);

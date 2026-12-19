@@ -4,6 +4,7 @@ import { NotificationButton } from '../components/Notification';
 import { FujiBackdrop } from './FujiBackdrop';
 import { useSyncCodeFromUrl } from '../utils/sync';
 import { MiniEventCalendar } from '../components/MiniEventCalendar';
+import { MonthStepButton } from './MonthStepButton';
 import {
   Heading,
   Box,
@@ -28,7 +29,7 @@ import {
   WrapItem,
   useDisclosure
 } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon, RepeatClockIcon } from "@chakra-ui/icons";
+import { RepeatClockIcon } from "@chakra-ui/icons";
 import { Github, Calendar3 } from '@chakra-icons/bootstrap';
 import { FiCopy, FiCheck, FiCalendar } from 'react-icons/fi';
 import { SiGoogle, SiApple } from 'react-icons/si';
@@ -389,23 +390,17 @@ export function ICalendarButton() {
         <PopoverArrow />
         <PopoverHeader>
           <HStack spacing={'2'} pr={'8'}>
-            <IconButton aria-label='前月を表示'
-                        icon={<ChevronLeftIcon />}
-                        size={'xs'}
-                        variant={'outline'}
-                        isDisabled={monthOffset <= -1}
-                        onClick={() => setMonthOffset((current) => Math.max(current - 1, -1))}
-                        />
+            <MonthStepButton direction={'prev'}
+                             isDisabled={monthOffset <= -1}
+                             onStep={() => setMonthOffset((current) => Math.max(current - 1, -1))}
+                             />
             <Text fontSize={'md'} flex={'1'} textAlign={'center'} fontWeight={'bold'}>
               {monthLabel}
             </Text>
-            <IconButton aria-label='次月を表示'
-                        icon={<ChevronRightIcon />}
-                        size={'xs'}
-                        variant={'outline'}
-                        isDisabled={monthOffset >= 1}
-                        onClick={() => setMonthOffset((current) => Math.min(current + 1, 1))}
-                        />
+            <MonthStepButton direction={'next'}
+                             isDisabled={monthOffset >= 1}
+                             onStep={() => setMonthOffset((current) => Math.min(current + 1, 1))}
+                             />
           </HStack>
         </PopoverHeader>
         <PopoverCloseButton />

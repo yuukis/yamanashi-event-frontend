@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Box, HStack, IconButton, Link, Stack, Text } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
+import { Box, HStack, Link, Stack, Text } from '@chakra-ui/react';
 import { MiniEventCalendar } from './MiniEventCalendar';
+import { MonthStepButton } from './MonthStepButton';
 import {
   buildCalendarDays,
   buildEventsByDate,
@@ -62,21 +62,17 @@ export function EventCalendarPanel({
          >
       <Stack spacing={'3'}>
         <HStack spacing={'2'}>
-          <IconButton aria-label={'前月を表示'}
-                      icon={<ChevronLeftIcon />}
-                      size={'xs'}
-                      variant={'ghost'}
-                      isDisabled={isAtEarliestMonth}
-                      onClick={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
-                      />
+          <MonthStepButton direction={'prev'}
+                           variant={'ghost'}
+                           isDisabled={isAtEarliestMonth}
+                           onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
+                           />
           <Text flex={'1'} textAlign={'center'} fontWeight={'bold'}>{monthLabel}</Text>
-          <IconButton aria-label={'次月を表示'}
-                      icon={<ChevronRightIcon />}
-                      size={'xs'}
-                      variant={'ghost'}
-                      isDisabled={monthOffset >= monthRange.max}
-                      onClick={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
-                      />
+          <MonthStepButton direction={'next'}
+                           variant={'ghost'}
+                           isDisabled={monthOffset >= monthRange.max}
+                           onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
+                           />
         </HStack>
         {notice}
         <MiniEventCalendar calendarDays={calendarDays}
