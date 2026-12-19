@@ -8,6 +8,7 @@ import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '
 import { GroupMoreEventsLink } from '../components/GroupMoreEventsLink';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { EventCalendarPanel } from '../components/EventCalendarPanel';
+import { ActiveFilterBadge } from '../components/ActiveFilterBadge';
 import { StructuredData } from '../components/StructuredData';
 import { RecapBanner } from '../components/RecapBanner';
 import '../style.css';
@@ -396,6 +397,15 @@ function Root() {
                  pt={'3'}
                  >
             <EventCalendarPanel events={[...futureEvents, ...pastEvents]}
+                                notice={hasActiveFilter ? (
+                                  <ActiveFilterBadge selectedKeyword={selectedKeyword}
+                                                     selectedGroupName={selectedGroupName}
+                                                     selectedAreaName={selectedAreaName}
+                                                     onClearKeyword={() => handleKeywordSelect(null)}
+                                                     onClearGroup={() => handleGroupSelect(null)}
+                                                     onClearArea={() => handleAreaSelect(null)}
+                                                     />
+                                ) : null}
                                 isLoading={data.isLoading}
                                 errorMessage={data.errorMessage}
                                 onDayActivate={handleDayActivate}

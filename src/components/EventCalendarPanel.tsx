@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Box, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { MiniEventCalendar } from './MiniEventCalendar';
@@ -12,9 +12,11 @@ type EventCalendarPanelProps = {
   isLoading: boolean;
   errorMessage: string;
   onDayActivate?: (dayKey: string) => void;
+  // 絞り込み中の表示など、月見出しの下に置く要素。
+  notice?: ReactNode;
 };
 
-export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActivate }: EventCalendarPanelProps) {
+export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActivate, notice }: EventCalendarPanelProps) {
   const today = useTodayDate();
   const [monthOffset, setMonthOffset] = useState(0);
   const monthStart = useMemo(
@@ -50,6 +52,7 @@ export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActiv
                       onClick={() => setMonthOffset((current) => current + 1)}
                       />
         </HStack>
+        {notice}
         <MiniEventCalendar calendarDays={calendarDays}
                            todayKey={formatEventDateKey(today)}
                            eventsByDate={eventsByDate}
