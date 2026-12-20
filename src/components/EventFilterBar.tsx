@@ -29,6 +29,7 @@ import { getGroupBadge, type GroupBadgeType } from '../utils/groupBadge';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { AREA_LABELS, type AreaKey } from '../utils/eventAreas';
+import { useLogoBackground } from '../utils/logoBackground';
 
 type FilterType = 'group' | 'keyword' | 'area';
 
@@ -67,10 +68,12 @@ function GroupBadge({ type }: { type: GroupBadgeType | null }) {
 }
 
 function GroupLogo({ imageUrl }: { imageUrl?: string | null }) {
+  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは面の色のままにする
+  const logoBackground = useLogoBackground(imageUrl);
   return (
     <Box boxSize={'7'}
          flexShrink={0}
-         bg={'bg.surface'}
+         bg={imageUrl ? logoBackground : 'bg.surface'}
          border={'1px solid'}
          borderColor={'border.default'}
          borderRadius={'md'}
