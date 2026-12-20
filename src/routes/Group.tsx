@@ -31,8 +31,8 @@ import {
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@chakra-ui/icons';
 import { FiCode, FiRss } from 'react-icons/fi';
 import { People } from '@chakra-icons/bootstrap';
-import { sortByStartedAtAsc, sortByStartedAtDesc } from '../utils/eventSort';
-import { enrichEventsWithGroups, isVisibleEvent, isFutureEvent, isPastEvent } from '../utils/eventGroups';
+import { useEventsByTiming } from '../utils/eventTiming';
+import { enrichEventsWithGroups, isVisibleEvent } from '../utils/eventGroups';
 import { countKeywords } from '../utils/eventKeywords';
 import { fetchGroup, fetchGroupEvents, fetchGroupStartYear } from '../utils/api';
 import type { GroupEventsPage } from '../utils/api';
@@ -462,8 +462,7 @@ function Group() {
     };
   }, [group]);
 
-  const upcomingEvents = data.events.filter(isFutureEvent).sort(sortByStartedAtAsc);
-  const pastEvents = data.events.filter(isPastEvent).sort(sortByStartedAtDesc);
+  const { futureEvents: upcomingEvents, pastEvents } = useEventsByTiming(data.events);
   // 開催イベント数はAPIの総件数ヘッダーが取得できればそれを、できなければ
   // 読み込み済み件数を使う。ヘッダーが読めず、かつまだ続きがある場合は
   // 「N件以上」として、まだ全体の数ではないことを示す。

@@ -97,7 +97,12 @@ export function NotificationButton() {
     };
   }, []);
 
-  const candidateEvents = useMemo(() => events.filter(isFutureEvent), [events]);
+  // 開始済みのイベントは新着にならず(selectNewEventUids)、60秒ごとに
+  // 作り直すと下の書き込みも毎回走るため、取得時の時刻で一度だけ絞り込む。
+  const candidateEvents = useMemo(() => {
+    const fetchedAt = getNow();
+    return events.filter((event) => isFutureEvent(event, fetchedAt));
+  }, [events]);
 
   useEffect(() => {
     if (!isLocalStorageOk || candidateEvents.length === 0) {

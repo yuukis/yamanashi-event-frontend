@@ -205,8 +205,9 @@ async function buildRootPageData(): Promise<BotPageData> {
     fetchJson<ApiGroup[]>(withFields(GROUPS_API_URL, GROUPS_FIELDS)),
   ]);
   const events = enrichEventsWithGroups(rawEvents, groups);
-  const futureEvents = limitEvents(events.filter(isFutureEvent).sort(sortByStartedAtAsc));
-  const pastEvents = limitEvents(events.filter(isPastEvent).sort(sortByStartedAtDesc));
+  const now = new Date();
+  const futureEvents = limitEvents(events.filter((event) => isFutureEvent(event, now)).sort(sortByStartedAtAsc));
+  const pastEvents = limitEvents(events.filter((event) => isPastEvent(event, now)).sort(sortByStartedAtDesc));
 
   const bodyHtml = [
     '<h1>Yamanashi Developer Hub</h1>',
@@ -320,8 +321,9 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
     fetchJson<ApiEvent[]>(withGroupEventsParams(`${GROUPS_API_URL}/${encodedKey}/events`, EVENTS_FIELDS)),
   ]);
   const events = enrichEventsWithGroups(rawEvents, [group]).filter(isVisibleEvent);
-  const upcomingEvents = limitEvents(events.filter(isFutureEvent).sort(sortByStartedAtAsc));
-  const pastEvents = limitEvents(events.filter(isPastEvent).sort(sortByStartedAtDesc));
+  const now = new Date();
+  const upcomingEvents = limitEvents(events.filter((event) => isFutureEvent(event, now)).sort(sortByStartedAtAsc));
+  const pastEvents = limitEvents(events.filter((event) => isPastEvent(event, now)).sort(sortByStartedAtDesc));
 
   const links = buildGroupExternalLinks(group)
     .map((link) => `<li><a href="${escapeHtml(link.url)}" rel="nofollow">${escapeHtml(link.label)}</a></li>`)

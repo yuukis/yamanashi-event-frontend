@@ -46,27 +46,54 @@ describe('enrichEventsWithGroups', () => {
 });
 
 describe('isVisibleEvent / isPastEvent / isFutureEvent', () => {
+  // makeEvent の既定の開催時刻(10:00〜12:00)の途中
+  const NOW = new Date('2026-01-10T11:00:00+09:00');
+
   it('treats cancelled events as not visible and not future', () => {
     const event = makeEvent({ open_status: 'cancelled' });
 
     expect(isVisibleEvent(event)).toBe(false);
-    expect(isFutureEvent(event)).toBe(false);
+    expect(isFutureEvent(event, NOW)).toBe(false);
   });
 
   it('treats close events as past and not future', () => {
     const event = makeEvent({ open_status: 'close' });
 
     expect(isVisibleEvent(event)).toBe(true);
-    expect(isPastEvent(event)).toBe(true);
-    expect(isFutureEvent(event)).toBe(false);
+    expect(isPastEvent(event, NOW)).toBe(true);
+    expect(isFutureEvent(event, NOW)).toBe(false);
   });
 
   it('treats other statuses as future and visible', () => {
     const event = makeEvent({ open_status: 'open' });
 
     expect(isVisibleEvent(event)).toBe(true);
-    expect(isPastEvent(event)).toBe(false);
-    expect(isFutureEvent(event)).toBe(true);
+    expect(isPastEvent(event, NOW)).toBe(false);
+    expect(isFutureEvent(event, NOW)).toBe(true);
+  });
+
+  it.each(['open', 'preopen'])('treats %s events as past once ended_at has passed', (open_status) => {
+    const event = makeEvent({ open_status });
+    const endedAt = new Date('2026-01-10T12:00:00+09:00');
+    const afterEnd = new Date('2026-01-10T12:00:01+09:00');
+
+    expect(isPastEvent(event, endedAt)).toBe(false);
+    expect(isFutureEvent(event, endedAt)).toBe(true);
+    expect(isPastEvent(event, afterEnd)).toBe(true);
+    expect(isFutureEvent(event, afterEnd)).toBe(false);
+  });
+
+  it('keeps cancelled events out of both lists after they would have ended', () => {
+    const event = makeEvent({ open_status: 'cancelled' });
+    const afterEnd = new Date('2026-01-10T13:00:00+09:00');
+
+    expect(isPastEvent(event, afterEnd)).toBe(false);
+    expect(isFutureEvent(event, afterEnd)).toBe(false);
+  });
+
+  it('falls back to open_status when ended_at cannot be parsed', () => {
+    expect(isFutureEvent(makeEvent({ ended_at: '' }), NOW)).toBe(true);
+    expect(isPastEvent(makeEvent({ ended_at: '', open_status: 'close' }), NOW)).toBe(true);
   });
 });
 

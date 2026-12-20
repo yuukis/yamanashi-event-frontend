@@ -6,6 +6,12 @@ import { updateTrackingData, getTrackingDataSnapshot } from '../utils/newEventTr
 import type { NewEventTrackingData } from '../utils/newEventTracking';
 
 const FIXED_NOW = new Date('2026-01-10T12:00:00+09:00');
+
+vi.mock('./nowTicker', () => ({
+  subscribeNow: () => () => {},
+  getNow: () => FIXED_NOW,
+}));
+
 const EMPTY_TRACKING_DATA: NewEventTrackingData = { version: 1, records: {}, dismissedUids: [], acknowledgedDotUids: [] };
 
 describe('useWidgetEvents', () => {

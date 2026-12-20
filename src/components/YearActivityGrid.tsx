@@ -1,7 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
 import { Box, Skeleton, Stack, Text, Tooltip } from '@chakra-ui/react';
 import { buildYearActivityCells, formatYearActivityDayLabel, getTodayScrollLeft, isYearActivityDay, type YearActivityDay } from '../utils/yearActivity';
-import { useTodayDate } from '../utils/calendar';
+import { getNow, subscribeNow } from '../utils/nowTicker';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent } from '../types/events';
 
@@ -41,10 +41,11 @@ function getDayColor(day: YearActivityDay): string {
 // 一覧のその日へ移動する。絞り込みで外れた日のグレーのマスには何も出さない。キーボードでは開催日のマスだけを矢印キーで
 // 渡り歩けるようにし、Tab で止まるのは1マスだけにする。
 export function YearActivityGrid<T extends ApiEvent>({ year, events, allEvents, isLoading, onDayActivate }: YearActivityGridProps<T>) {
-  const todayKey = formatEventDateKey(useTodayDate());
+  const now = useSyncExternalStore(subscribeNow, getNow);
+  const todayKey = formatEventDateKey(now);
   const cells = useMemo(
-    () => buildYearActivityCells(events, year, todayKey, allEvents),
-    [events, year, todayKey, allEvents],
+    () => buildYearActivityCells(events, year, now, allEvents),
+    [events, year, now, allEvents],
   );
   const eventDays = useMemo(
     () => cells.filter((cell): cell is YearActivityDay<T> => isYearActivityDay(cell) && cell.level > 0),
