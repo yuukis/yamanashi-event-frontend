@@ -2,6 +2,7 @@ import { LinkBox, LinkOverlay, Box, Image, Text } from '@chakra-ui/react';
 import { ChevronRightIcon } from '@chakra-ui/icons';
 import { People } from '@chakra-icons/bootstrap';
 import { buildGroupPagePath } from '../utils/groupPage';
+import { useLogoBackground } from '../utils/logoBackground';
 
 const IMAGE_SIZE = '40px';
 
@@ -12,6 +13,8 @@ type GroupMoreEventsLinkProps = {
 };
 
 export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMoreEventsLinkProps) {
+  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
+  const logoBackground = useLogoBackground(imageUrl);
   return (
     <LinkBox as={'div'}
              role={'group'}
@@ -32,7 +35,7 @@ export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMore
              transition={'border-color 120ms ease-out, box-shadow 120ms ease-out'}
              >
       <Box boxSize={IMAGE_SIZE}
-           bg={'bg.surface'}
+           bg={imageUrl ? logoBackground : 'bg.surface'}
            border={'1px solid'}
            borderColor={'bg.impactMuted'}
            borderRadius={'md'}
