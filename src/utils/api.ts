@@ -60,6 +60,18 @@ export const GROUP_DETAIL_FIELDS = [
   'archive_url',
 ].join(',');
 
+// 応答が返らないままの通信があると、それを待ち続けて以降の自動更新も止まるため、打ち切る。
+export const REQUEST_TIMEOUT_MS = 30000;
+
+// 障害時などに 200 で HTML や壊れた JSON が返ると、axios は文字列のまま渡してくる。
+// そのまま使うと描画中に例外になるため、取得の失敗として扱う。
+function ensureArray<T>(data: unknown): T[] {
+  if (!Array.isArray(data)) {
+    throw new Error('Unexpected API response');
+  }
+  return data as T[];
+}
+
 const inFlightEventsRequests = new Map<string, Promise<{ events: ApiEvent[]; lastModified: string | null }>>();
 
 export async function fetchEvents(fields: string = EVENTS_FIELDS): Promise<{ events: ApiEvent[]; lastModified: string | null }> {
@@ -68,9 +80,9 @@ export async function fetchEvents(fields: string = EVENTS_FIELDS): Promise<{ eve
     return inFlight;
   }
 
-  const request = axios.get(EVENTS_API_URL, { params: { fields } })
+  const request = axios.get(EVENTS_API_URL, { params: { fields }, timeout: REQUEST_TIMEOUT_MS })
     .then((res) => ({
-      events: res.data as ApiEvent[],
+      events: ensureArray<ApiEvent>(res.data),
       lastModified: res.headers['last-modified'] ?? null,
     }))
     .finally(() => {
@@ -90,9 +102,9 @@ export async function fetchUpcomingEvents(fields: string = EVENTS_FIELDS): Promi
     return inFlight;
   }
 
-  const request = axios.get(`${EVENTS_API_URL}/upcoming`, { params: { fields } })
+  const request = axios.get(`${EVENTS_API_URL}/upcoming`, { params: { fields }, timeout: REQUEST_TIMEOUT_MS })
     .then((res) => ({
-      events: res.data as ApiEvent[],
+      events: ensureArray<ApiEvent>(res.data),
       lastModified: res.headers['last-modified'] ?? null,
     }))
     .finally(() => {
@@ -175,8 +187,8 @@ export async function fetchGroup(groupKey: string, fields: string = GROUP_DETAIL
 }
 
 export async function fetchGroups(fields: string = GROUPS_FIELDS): Promise<ApiGroup[]> {
-  const res = await axios.get(GROUPS_API_URL, { params: { fields } });
-  return res.data as ApiGroup[];
+  const res = await axios.get(GROUPS_API_URL, { params: { fields }, timeout: REQUEST_TIMEOUT_MS });
+  return ensureArray<ApiGroup>(res.data);
 }
 
 export async function fetchEventsSummary(): Promise<{ summary: ApiEventsSummary; lastModified: string | null }> {

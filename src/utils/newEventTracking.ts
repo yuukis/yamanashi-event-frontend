@@ -51,6 +51,8 @@ export function isNotYetStarted(event: { started_at: string }, now: Date): boole
 
 // 開始済みのイベントはselectNewEventUidsの条件1により二度と新着に
 // ならないため、open_statusの更新を待たずここでプルーニングする。
+// candidateEvents にないイベントの記録も消すため、取得した直後の一覧で呼ぶこと。
+// 古い一覧で呼ぶと、別のタブが新しく記録した既読・消去まで消してしまう。
 export function mergeTrackingData(
   previous: NewEventTrackingData,
   candidateEvents: NewEventCandidate[],
@@ -70,6 +72,24 @@ export function mergeTrackingData(
     dismissedUids: previous.dismissedUids.filter((uid) => candidateUids.has(uid)),
     acknowledgedDotUids: previous.acknowledgedDotUids.filter((uid) => candidateUids.has(uid)),
   };
+}
+
+// 記録のないイベントを追加するだけで、既存の記録は消さない。取得から時間が
+// 経っているかもしれない一覧で記録するときに使う。
+export function addTrackingRecords(
+  previous: NewEventTrackingData,
+  candidateEvents: NewEventCandidate[],
+  now: Date,
+): NewEventTrackingData {
+  const records = { ...previous.records };
+
+  for (const event of candidateEvents) {
+    if (isNotYetStarted(event, now)) {
+      records[event.uid] ??= { firstSeenAt: now.toISOString() };
+    }
+  }
+
+  return { ...previous, records };
 }
 
 export function selectNewEventUids(

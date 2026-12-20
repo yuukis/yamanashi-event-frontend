@@ -100,7 +100,23 @@ describe('newEventTrackingStore', () => {
       expect(() => mod.updateTrackingData((previous) => ({ ...previous, dismissedUids: ['e1'] }))).not.toThrow();
       expect(mod.getTrackingDataSnapshot().dismissedUids).toEqual(['e1']);
 
+      // 保存できない間も、続けて更新した内容が失われない。
+      mod.updateTrackingData((previous) => ({ ...previous, acknowledgedDotUids: ['e2'] }));
+      expect(mod.getTrackingDataSnapshot()).toMatchObject({ dismissedUids: ['e1'], acknowledgedDotUids: ['e2'] });
+
       setItemSpy.mockRestore();
+    });
+
+    it('keeps changes another tab saved after this tab loaded its copy', async () => {
+      mod.getTrackingDataSnapshot();
+      vi.resetModules();
+      const otherTab = await import('./newEventTrackingStore');
+      otherTab.updateTrackingData((previous) => ({ ...previous, dismissedUids: ['e1'] }));
+
+      mod.updateTrackingData((previous) => ({ ...previous, acknowledgedDotUids: ['e2'] }));
+
+      const stored = JSON.parse(window.localStorage.getItem(mod.NEW_EVENT_TRACKING_STORAGE_KEY)!);
+      expect(stored).toMatchObject({ dismissedUids: ['e1'], acknowledgedDotUids: ['e2'] });
     });
   });
 

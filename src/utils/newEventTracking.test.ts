@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   EMPTY_TRACKING_DATA,
   acknowledgeNewEventDot,
+  addTrackingRecords,
   dismissNewEvents,
   isEventNew,
   isNotYetStarted,
@@ -84,6 +85,28 @@ describe('mergeTrackingData', () => {
     expect(result.records).toEqual({});
     expect(result.dismissedUids).toEqual([]);
     expect(result.acknowledgedDotUids).toEqual([]);
+  });
+});
+
+describe('addTrackingRecords', () => {
+  it('adds unseen events that have not started and leaves everything else untouched', () => {
+    const previous: NewEventTrackingData = {
+      version: 1,
+      records: { other: { firstSeenAt: '2026-01-01T00:00:00+09:00' }, e1: { firstSeenAt: '2026-01-02T00:00:00+09:00' } },
+      dismissedUids: ['other'],
+      acknowledgedDotUids: ['other'],
+    };
+
+    const result = addTrackingRecords(previous, [
+      makeCandidate({ uid: 'e1' }),
+      makeCandidate({ uid: 'e2' }),
+      makeCandidate({ uid: 'started', started_at: '2026-01-09T00:00:00+09:00' }),
+    ], NOW);
+
+    expect(result).toEqual({
+      ...previous,
+      records: { ...previous.records, e2: { firstSeenAt: NOW.toISOString() } },
+    });
   });
 });
 

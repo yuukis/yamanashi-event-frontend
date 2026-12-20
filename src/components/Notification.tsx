@@ -22,6 +22,7 @@ import {
 import { FaXTwitter } from 'react-icons/fa6';
 import { isIOS } from 'react-device-detect';
 import { fetchUpcomingEvents } from '../utils/api';
+import { useAutoRefresh } from '../utils/autoRefresh';
 import { isFutureEvent } from '../utils/eventGroups';
 import { sortByStartedAtAsc } from '../utils/eventSort';
 import { subscribeNow, getNow } from '../utils/nowTicker';
@@ -29,6 +30,7 @@ import { getEventAnchorId } from '../utils/eventAnchors';
 import { jumpToAnchor } from '../utils/hashScroll';
 import {
   acknowledgeNewEventDot,
+  addTrackingRecords,
   dismissNewEvents,
   mergeTrackingData,
   selectNewEventUids,
@@ -79,23 +81,25 @@ export function NotificationButton() {
 
   const isUnmountedRef = useRef(false);
 
+  const loadEvents = async () => {
+    const res = await fetchUpcomingEvents(NOTIFICATION_EVENT_FIELDS);
+    if (!isUnmountedRef.current) {
+      setEvents(res.events);
+    }
+  };
+
   useEffect(() => {
     isUnmountedRef.current = false;
-
-    fetchUpcomingEvents(NOTIFICATION_EVENT_FIELDS)
-      .then((res) => {
-        if (!isUnmountedRef.current) {
-          setEvents(res.events);
-        }
-      })
-      .catch(() => {
-        // 新着一覧が空のまま表示されるだけなので、取得失敗時は何もしない
-      });
+    loadEvents().catch(() => {
+      // 新着一覧が空のまま表示されるだけなので、取得失敗時は何もしない
+    });
 
     return () => {
       isUnmountedRef.current = true;
     };
   }, []);
+
+  useAutoRefresh(loadEvents);
 
   // 開始済みのイベントは新着にならず(selectNewEventUids)、60秒ごとに
   // 作り直すと下の書き込みも毎回走るため、取得時の時刻で一度だけ絞り込む。
@@ -127,8 +131,9 @@ export function NotificationButton() {
   const hasDot = isLocalStorageOk && unacknowledgedUids.size > 0;
 
   const onOpen = () => {
+    // 一覧が古いこともあるため、ここでは記録を消さない(整理は取得直後だけ行う)。
     if (isLocalStorageOk && candidateEvents.length > 0) {
-      updateTrackingData((previous) => mergeTrackingData(previous, candidateEvents, now));
+      updateTrackingData((previous) => addTrackingRecords(previous, candidateEvents, now));
     }
     openDisclosure();
   };

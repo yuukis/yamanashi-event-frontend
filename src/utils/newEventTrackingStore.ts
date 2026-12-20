@@ -4,6 +4,7 @@ export const NEW_EVENT_TRACKING_STORAGE_KEY = 'yamanashi-event-hub.new-event-tra
 
 let current: NewEventTrackingData = EMPTY_TRACKING_DATA;
 let hasLoaded = false;
+let hasSaveFailed = false;
 const listeners = new Set<() => void>();
 
 export function isLocalStorageAvailable(): boolean {
@@ -33,7 +34,9 @@ function loadFromStorage(): NewEventTrackingData {
 function saveToStorage(data: NewEventTrackingData): void {
   try {
     window.localStorage.setItem(NEW_EVENT_TRACKING_STORAGE_KEY, JSON.stringify(data));
+    hasSaveFailed = false;
   } catch {
+    hasSaveFailed = true;
     // 容量超過・プライベートブラウジング等での書き込み失敗は無視する
     // (メモリ上のcurrentはこのセッション内では引き続き正しい値を保つ)
   }
@@ -57,7 +60,11 @@ export function subscribeTrackingData(listener: () => void): () => void {
 export function updateTrackingData(
   updater: (previous: NewEventTrackingData) => NewEventTrackingData,
 ): NewEventTrackingData {
-  current = updater(getTrackingDataSnapshot());
+  // 別のタブが保存した既読・消去を古い内容で上書きしないよう、書き込む直前に読み直す。
+  // 保存できない環境では、メモリ上の値だけが正しいのでそちらを使う。
+  const previous = hasSaveFailed ? current : loadFromStorage();
+  hasLoaded = true;
+  current = updater(previous);
   saveToStorage(current);
   listeners.forEach((listener) => listener());
   return current;
