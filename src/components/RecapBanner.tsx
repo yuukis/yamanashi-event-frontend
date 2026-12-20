@@ -26,7 +26,8 @@ export function RecapBanner() {
           <LinkOverlay href={buildRecapPath(seasonYear)} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
             <Text fontWeight={'bold'} fontSize={{base: 'sm', md: 'md'}}>あなたの{seasonYear}年をふりかえろう</Text>
           </LinkOverlay>
-          <Text fontSize={'xs'} opacity={0.9}>参加したイベントに★をつけると、1年の記録を画像にしてシェアできます</Text>
+          {/* opacity で薄くすると文字が LinkOverlay より手前に重なり、クリックできなくなる */}
+          <Text fontSize={'xs'} color={'whiteAlpha.900'}>参加したイベントに★をつけると、1年の記録を画像にしてシェアできます</Text>
         </Box>
         <FiArrowRight aria-hidden={'true'} />
       </Flex>
