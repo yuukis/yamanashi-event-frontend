@@ -1,6 +1,14 @@
+// トップで移動先がまだ描画されていない(「最近開催されたイベント」が
+// 畳まれている等)ときに投げるイベント。トップが受け取って一覧を開き、
+// 描画後に改めて移動する。detail はアンカーID。
+export const ANCHOR_NOT_RENDERED_EVENT = 'anchor-not-rendered';
+
 export function jumpToAnchor(anchorId: string): void {
   if (window.location.pathname === '/') {
     jumpToAnchorInPage(anchorId);
+    if (!document.getElementById(anchorId)) {
+      window.dispatchEvent(new CustomEvent<string>(ANCHOR_NOT_RENDERED_EVENT, { detail: anchorId }));
+    }
     return;
   }
 
