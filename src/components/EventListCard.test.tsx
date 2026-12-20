@@ -318,6 +318,69 @@ describe.each([
     });
   });
 
+  describe('長押し', () => {
+    const touchAt = (clientX: number) => ({ touches: [{ clientX, clientY: 10 }] });
+    const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('タブレットでは「…」と同じメニューを開き、離してもリンクを開かず、メニューも閉じない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+
+      fireEvent.touchStart(link, touchAt(10));
+      expect(fireEvent.contextMenu(link)).toBe(false);
+      wait(700);
+      expect(screen.getByRole('button', { name: 'イベントのメニュー' })).toHaveAttribute('aria-expanded', 'true');
+      // preventDefault されると false が返る(続くクリックが起きない)
+      expect(fireEvent.touchEnd(link)).toBe(false);
+      wait(700);
+      expect(screen.getByRole('button', { name: 'イベントのメニュー', hidden: true })).toHaveAttribute('aria-expanded', 'true');
+      // 偽のタイマーでは表示のアニメーションが進まないため、role ではなく文言で探す
+      expect(screen.getByText('情報提供元のページを開く')).toBeInTheDocument();
+    });
+
+    it('タブレットの短いタップはリンクに任せ、指を動かしたときもメニューを開かない', () => {
+      mockMatchMedia(true);
+      const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+
+      fireEvent.touchStart(link, touchAt(10));
+      wait(100);
+      expect(fireEvent.touchEnd(link)).toBe(true);
+      fireEvent.touchStart(link, touchAt(10));
+      fireEvent.touchMove(link, touchAt(40));
+      wait(700);
+      fireEvent.touchEnd(link);
+
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'イベントのメニュー' })).toHaveAttribute('aria-expanded', 'false');
+      windowOpenSpy.mockRestore();
+    });
+
+    it('マウスの右クリックではブラウザのメニューを出す', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      expect(fireEvent.contextMenu(screen.getByRole('link', { name: pastEvent.title }))).toBe(true);
+    });
+
+    it('スマホでは下から出るメニューを開く', () => {
+      mockMatchMedia(false);
+      renderWithChakra(<Component event={pastEvent} />);
+
+      fireEvent.touchStart(screen.getByText(pastEvent.title), touchAt(10));
+      wait(700);
+      expect(screen.getByRole('button', { name: 'キャンセル' })).toBeInTheDocument();
+    });
+  });
+
   describe('PC のメニュー', () => {
     beforeEach(() => mockMatchMedia(true));
 

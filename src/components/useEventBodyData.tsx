@@ -99,6 +99,7 @@ export function useEventBodyData(data: EventBodyProps) {
   const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const movedRef = useRef(false);
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const { isOpen: isMenuOpen, onOpen: onMenuOpen, onClose: onMenuClose } = useDisclosure();
   const { isOpen: isMarkPopoverOpen, onOpen: onMarkPopoverOpen, onClose: onMarkPopoverClose } = useDisclosure();
   const toast = useToast();
 
@@ -214,6 +215,11 @@ export function useEventBodyData(data: EventBodyProps) {
     if (isScrolling) {
       return;
     }
+    // Portal で描くメニューや吹き出しの中のタッチも React の親子関係で届くため、
+    // カードの外のものは除く
+    if (!cardRef.current?.contains(e.target as Node)) {
+      return;
+    }
 
     const touch = e.touches[0];
     touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
@@ -222,7 +228,11 @@ export function useEventBodyData(data: EventBodyProps) {
     const timer = setTimeout(() => {
       if (!movedRef.current && !isScrollingRef.current) {
         isLongPressRef.current = true;
-        onOpen();
+        if (isDesktopScreenSize) {
+          onMenuOpen();
+        } else {
+          onOpen();
+        }
       }
     }, 600);
     pressTimerRef.current = timer;
@@ -242,16 +252,29 @@ export function useEventBodyData(data: EventBodyProps) {
       }
     }
   };
-  const handleTouchEnd = () => {
+  const handleTouchEnd = (e: React.TouchEvent) => {
     if (pressTimerRef.current) {
       clearTimeout(pressTimerRef.current);
       pressTimerRef.current = null;
     }
 
-    if (!isScrolling && !isLongPressRef.current && !movedRef.current && touchStartPosRef.current) {
+    // 長押しのあと指を離したときのクリックで、リンクやタグが押されないようにする
+    if (isLongPressRef.current && e.cancelable) {
+      e.preventDefault();
+    }
+
+    // PC の表示(タブレット)では、タップはカード全体のリンクに任せる
+    if (!isDesktopScreenSize && !isScrolling && !isLongPressRef.current && !movedRef.current && touchStartPosRef.current) {
       window.open(event_url, '_self');
     }
     resetState();
+  };
+  // タブレットの長押しで、ブラウザのリンクのメニューが重ならないようにする。
+  // マウスの右クリックではこれまでどおり出す。
+  const handleContextMenu = (e: React.MouseEvent) => {
+    if (touchStartPosRef.current) {
+      e.preventDefault();
+    }
   };
   const resetState = () => {
     isLongPressRef.current = false;
@@ -313,6 +336,9 @@ export function useEventBodyData(data: EventBodyProps) {
     isOpen,
     onOpen,
     onClose,
+    isMenuOpen,
+    onMenuOpen,
+    onMenuClose,
     isMarkPopoverOpen,
     onMarkPopoverClose,
 
@@ -330,6 +356,7 @@ export function useEventBodyData(data: EventBodyProps) {
     handleTouchStart,
     handleTouchMove,
     handleTouchEnd,
+    handleContextMenu,
     resetState,
   };
 }
