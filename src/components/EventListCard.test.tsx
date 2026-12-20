@@ -599,3 +599,21 @@ describe.each([
     });
   });
 });
+
+describe('EventListCard の開催中の強調', () => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
+  });
+
+  it.each([
+    ['開催中', '2026-01-10T11:00:00+09:00', '2026-01-10T13:00:00+09:00', true],
+    ['本日開催(開始前)', '2026-01-10T18:00:00+09:00', '2026-01-10T20:00:00+09:00', false],
+    ['終了後', '2026-01-10T09:00:00+09:00', '2026-01-10T11:00:00+09:00', false],
+  ])('%s', (_label, started_at, ended_at, isEmphasized) => {
+    const { container } = renderWithChakra(<EventListCard event={makeEvent({ started_at, ended_at })} />);
+    const ring = getComputedStyle(container.querySelector('[data-event-card]')!).boxShadow;
+    expect(ring.includes('impact-500')).toBe(isEmphasized);
+    expect(screen.queryAllByTestId('card-ongoing-dot')).toHaveLength(isEmphasized ? 1 : 0);
+  });
+});
