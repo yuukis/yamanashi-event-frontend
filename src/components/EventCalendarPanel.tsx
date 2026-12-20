@@ -20,7 +20,6 @@ type EventCalendarPanelProps = {
   rangeEvents?: ApiEvent[];
   isLoading: boolean;
   errorMessage: string;
-  onDayActivate?: (dayKey: string) => void;
   // 絞り込み中の表示など、月見出しの下に置く要素。
   notice?: ReactNode;
 };
@@ -30,7 +29,6 @@ export function EventCalendarPanel({
   rangeEvents,
   isLoading,
   errorMessage,
-  onDayActivate,
   notice,
 }: EventCalendarPanelProps) {
   const today = useTodayDate();
@@ -81,7 +79,7 @@ export function EventCalendarPanel({
                            eventsByDate={eventsByDate}
                            isLoading={isLoading}
                            errorMessage={errorMessage}
-                           onDayActivate={(_dayEvents, dayKey) => (onDayActivate ? onDayActivate(dayKey) : jumpToAnchor(getEventDateAnchorId(dayKey)))}
+                           onDayActivate={(_dayEvents, dayKey) => jumpToAnchor(getEventDateAnchorId(dayKey))}
                            />
         {isAtEarliestMonth && !isLoading && !errorMessage && (
           <Link href={`/events/${archiveYear}`}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { jumpToAnchor, jumpToAnchorInPage, scrollToCurrentHash, EVENT_CARD_HIGHLIGHT_EVENT } from './hashScroll';
+import { jumpToAnchor, jumpToAnchorInPage, scrollToCurrentHash, EVENT_CARD_HIGHLIGHT_EVENT, ANCHOR_NOT_RENDERED_EVENT } from './hashScroll';
 
 describe('scrollToCurrentHash', () => {
   beforeEach(() => {
@@ -172,6 +172,32 @@ describe('jumpToAnchor', () => {
     expect(window.location.hash).toBe('#event-item-e1');
     expect(target.scrollIntoView).toHaveBeenCalled();
 
+    document.body.removeChild(target);
+  });
+
+  it('asks the page to render the target when the anchor is not in the DOM yet on "/"', () => {
+    const listener = vi.fn();
+    window.addEventListener(ANCHOR_NOT_RENDERED_EVENT, listener);
+
+    jumpToAnchor('date-20260105');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect((listener.mock.calls[0][0] as CustomEvent<string>).detail).toBe('date-20260105');
+    window.removeEventListener(ANCHOR_NOT_RENDERED_EVENT, listener);
+  });
+
+  it('does not ask for rendering when the anchor already exists', () => {
+    const listener = vi.fn();
+    window.addEventListener(ANCHOR_NOT_RENDERED_EVENT, listener);
+    const target = document.createElement('div');
+    target.id = 'date-20260106';
+    target.scrollIntoView = vi.fn();
+    document.body.appendChild(target);
+
+    jumpToAnchor('date-20260106');
+
+    expect(listener).not.toHaveBeenCalled();
+    window.removeEventListener(ANCHOR_NOT_RENDERED_EVENT, listener);
     document.body.removeChild(target);
   });
 

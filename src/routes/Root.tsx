@@ -34,10 +34,9 @@ import { enrichEventsWithGroups, isFutureEvent, isPastEvent, countGroups, filter
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
 import { fetchEvents, fetchGroups } from '../utils/api';
-import { getEventDateAnchorId } from '../utils/eventAnchors';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
-import { jumpToAnchor, scrollToCurrentHash } from '../utils/hashScroll';
+import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiGroup, EventWithGroup } from '../types/events';
@@ -171,11 +170,26 @@ function Root() {
     window.requestAnimationFrame(scrollToCurrentHash);
   }, [data.errorMessage, data.isLoading, data.futureEvents, data.pastEvents]);
 
+  // ヘッダーのカレンダーや通知、右カラムのパネルから、まだ描画されていない
+  // (畳まれた)日付・イベントへ移動しようとしたら、一覧を開いてから移動する。
+  useEffect(() => {
+    const handleAnchorNotRendered = (event: Event) => {
+      setIsPastExpanded(true);
+      setPendingJumpAnchorId((event as CustomEvent<string>).detail);
+    };
+    window.addEventListener(ANCHOR_NOT_RENDERED_EVENT, handleAnchorNotRendered);
+    return () => {
+      window.removeEventListener(ANCHOR_NOT_RENDERED_EVENT, handleAnchorNotRendered);
+    };
+  }, []);
+
   useEffect(() => {
     if (!pendingJumpAnchorId) {
       return;
     }
-    jumpToAnchor(pendingJumpAnchorId);
+    // jumpToAnchor ではなくページ内移動を使う。開いても見つからない(絞り込みで
+    // 除外されている等)場合に ANCHOR_NOT_RENDERED_EVENT を投げ直して繰り返さないため。
+    jumpToAnchorInPage(pendingJumpAnchorId);
     setPendingJumpAnchorId(null);
   }, [pendingJumpAnchorId, isPastExpanded]);
 
@@ -227,14 +241,6 @@ function Root() {
   const visiblePastEvents = isPastFullyShown ? pastEvents : recentPastEvents;
   const futureListItems = buildDateAnchoredItems(futureEvents, anchoredDateKeys);
   const pastListItems = buildDateAnchoredItems(visiblePastEvents, anchoredDateKeys);
-
-  const handleDayActivate = (dayKey: string) => {
-    const anchorId = getEventDateAnchorId(dayKey);
-    if (!document.getElementById(anchorId)) {
-      setIsPastExpanded(true);
-    }
-    setPendingJumpAnchorId(anchorId);
-  };
 
   return (
     <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
@@ -409,7 +415,6 @@ function Root() {
                                 ) : null}
                                 isLoading={data.isLoading}
                                 errorMessage={data.errorMessage}
-                                onDayActivate={handleDayActivate}
                                 />
             <RecapBanner />
             <Stack bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={'4'} spacing={'3'}>
