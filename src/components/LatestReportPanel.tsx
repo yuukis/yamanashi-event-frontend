@@ -1,0 +1,29 @@
+import { Heading, HStack, Link } from '@chakra-ui/react';
+import { SurfaceCard } from './PageLayout';
+import { EventReportSummary } from './EventReportCard';
+import { getEventReports, REPORTS_PATH } from '../utils/eventReports';
+
+// トップページから開催レポートの専用ページへの入口。最新の1件だけを見せる。
+export function LatestReportPanel({ layout }: { layout: 'stacked' | 'inline' }) {
+  const latestReport = getEventReports()[0];
+  if (!latestReport) {
+    return null;
+  }
+  return (
+    <SurfaceCard as={'section'} aria-label={'開催レポート'} p={'4'}>
+      <HStack justify={'space-between'} spacing={'3'} mb={'3'}>
+        <Heading as={'h2'} size={'xs'} color={'fg.secondary'}>開催レポート</Heading>
+        <Link href={REPORTS_PATH}
+              fontSize={'sm'}
+              fontWeight={'bold'}
+              color={'fg.primary'}
+              textDecoration={'none'}
+              aria-label={'開催レポートの一覧を見る'}
+              >
+          一覧を見る →
+        </Link>
+      </HStack>
+      <EventReportSummary report={latestReport} layout={layout} />
+    </SurfaceCard>
+  );
+}

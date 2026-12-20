@@ -1,3 +1,5 @@
+import { REPORTS_PATH } from './eventReports';
+import type { EventReport } from '../data/eventReports';
 import type { ApiGroup, ApiGroupDetail, EventWithGroup } from '../types/events';
 import { SITE_URL } from './site';
 import { htmlToText } from './htmlText';
@@ -122,6 +124,21 @@ export function buildGroupsIndexJsonLd(groups: ApiGroup[]): Record<string, unkno
         name: group.title,
         url: buildGroupPageUrl(group.key),
       },
+    })),
+  };
+}
+
+export function buildReportsJsonLd(reports: readonly EventReport[]): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    url: `${SITE_URL}${REPORTS_PATH}`,
+    numberOfItems: reports.length,
+    itemListElement: reports.map((report, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: report.url,
+      name: report.title,
     })),
   };
 }

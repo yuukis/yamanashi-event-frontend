@@ -11,6 +11,7 @@ import { EventCalendarPanel } from '../components/EventCalendarPanel';
 import { ActiveFilterBadge } from '../components/ActiveFilterBadge';
 import { StructuredData } from '../components/StructuredData';
 import { RecapBanner } from '../components/RecapBanner';
+import { LatestReportPanel } from '../components/LatestReportPanel';
 import '../style.css';
 import {
   Container,
@@ -389,6 +390,11 @@ function Root() {
                 、コミュニティが提供するイベントカレンダー、過去イベントアーカイブから取得しています。
               </Text>
             </Stack>
+
+            {/* PC では右カラムに出す */}
+            <Box display={{ base: 'block', lg: 'none' }} mt={'8'} px={{ base: '4', md: '0' }}>
+              <LatestReportPanel layout={'inline'} />
+            </Box>
           </Box>
 
           <Stack as={'aside'}
@@ -414,6 +420,7 @@ function Root() {
                                 errorMessage={data.errorMessage}
                                 />
             <RecapBanner />
+            <LatestReportPanel layout={'stacked'} />
             <Stack bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={'4'} spacing={'3'}>
               <Heading as={'h2'} size={'xs'} color={'fg.secondary'}>新着イベントを受け取る</Heading>
               <Button as={'a'}
