@@ -37,6 +37,7 @@ import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 import { FaXTwitter } from 'react-icons/fa6';
 import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
 import { fetchEvents } from '../utils/api';
+import { useAutoRefresh } from '../utils/autoRefresh';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { subscribeHeaderVisibility, getHeaderVisible, getNearPageTop, HEADER_HEIGHT } from '../utils/headerVisibility';
 import { jumpToAnchor } from '../utils/hashScroll';
@@ -324,6 +325,18 @@ export function ICalendarButton() {
       isUnmountedRef.current = true;
     };
   }, []);
+
+  // 読み込み中の表示に切り替えず、失敗時も表示中の内容を残す。
+  useAutoRefresh(() => {
+    fetchEvents()
+      .then((res) => {
+        if (!isUnmountedRef.current) {
+          setEvents(res.events);
+          setErrorMessage('');
+        }
+      })
+      .catch(() => {});
+  });
 
   const openCalendar = () => {
     if (errorMessage) {

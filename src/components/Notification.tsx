@@ -22,6 +22,7 @@ import {
 import { FaXTwitter } from 'react-icons/fa6';
 import { isIOS } from 'react-device-detect';
 import { fetchUpcomingEvents } from '../utils/api';
+import { useAutoRefresh } from '../utils/autoRefresh';
 import { isFutureEvent } from '../utils/eventGroups';
 import { sortByStartedAtAsc } from '../utils/eventSort';
 import { subscribeNow, getNow } from '../utils/nowTicker';
@@ -79,9 +80,7 @@ export function NotificationButton() {
 
   const isUnmountedRef = useRef(false);
 
-  useEffect(() => {
-    isUnmountedRef.current = false;
-
+  const loadEvents = () => {
     fetchUpcomingEvents(NOTIFICATION_EVENT_FIELDS)
       .then((res) => {
         if (!isUnmountedRef.current) {
@@ -89,13 +88,21 @@ export function NotificationButton() {
         }
       })
       .catch(() => {
-        // 新着一覧が空のまま表示されるだけなので、取得失敗時は何もしない
+        // 新着一覧が空のまま(自動更新なら前回の内容のまま)表示されるだけなので、
+        // 取得失敗時は何もしない
       });
+  };
+
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    loadEvents();
 
     return () => {
       isUnmountedRef.current = true;
     };
   }, []);
+
+  useAutoRefresh(loadEvents);
 
   // 開始済みのイベントは新着にならず(selectNewEventUids)、60秒ごとに
   // 作り直すと下の書き込みも毎回走るため、取得時の時刻で一度だけ絞り込む。

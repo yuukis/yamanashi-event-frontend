@@ -1,0 +1,89 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { renderWithChakra } from '../test/test-utils';
+import { makeEvent } from '../test/fixtures';
+import { fetchEvents, fetchGroups, fetchUpcomingEvents } from '../utils/api';
+import { AUTO_REFRESH_INTERVAL_MS } from '../utils/autoRefresh';
+import { scrollToCurrentHash } from '../utils/hashScroll';
+import Root from './Root';
+
+vi.mock('../utils/api', () => ({
+  fetchEvents: vi.fn(),
+  fetchGroups: vi.fn(),
+  fetchUpcomingEvents: vi.fn(),
+}));
+
+vi.mock('../utils/hashScroll', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../utils/hashScroll')>(),
+  scrollToCurrentHash: vi.fn(),
+}));
+
+const FIRST = makeEvent({ uid: 'first', title: '最初のイベント', started_at: '2026-01-20T10:00:00+09:00', ended_at: '2026-01-20T12:00:00+09:00' });
+const ADDED = makeEvent({ uid: 'added', title: '追加されたイベント', started_at: '2026-01-21T10:00:00+09:00', ended_at: '2026-01-21T12:00:00+09:00' });
+
+async function advance(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+  // 描画後の effect が予約する requestAnimationFrame まで進める。
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(100);
+  });
+}
+
+async function renderRoot() {
+  renderWithChakra(<MemoryRouter><Root /></MemoryRouter>);
+  await advance(1000);
+}
+
+describe('Root auto refresh', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-10T12:00:00+09:00'));
+    vi.mocked(fetchEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
+    vi.mocked(fetchUpcomingEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
+    vi.mocked(fetchGroups).mockReset().mockResolvedValue([]);
+    vi.mocked(scrollToCurrentHash).mockClear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows a newly published event without reloading or scrolling', async () => {
+    await renderRoot();
+    expect(screen.getAllByText('最初のイベント').length).toBeGreaterThan(0);
+    expect(screen.queryByText('追加されたイベント')).not.toBeInTheDocument();
+    expect(scrollToCurrentHash).toHaveBeenCalledTimes(1);
+
+    vi.mocked(fetchUpcomingEvents).mockClear();
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED], lastModified: null });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+
+    expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
+    expect(fetchUpcomingEvents).toHaveBeenCalled();
+    expect(scrollToCurrentHash).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the current list when a refresh fails', async () => {
+    await renderRoot();
+
+    vi.mocked(fetchEvents).mockRejectedValue(new Error('Network Error'));
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+
+    expect(screen.getAllByText('最初のイベント').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Network Error/)).not.toBeInTheDocument();
+  });
+
+  it('recovers from an initial failure on the next refresh', async () => {
+    vi.mocked(fetchEvents).mockRejectedValue(new Error('Network Error'));
+    await renderRoot();
+    expect(screen.queryByText('最初のイベント')).not.toBeInTheDocument();
+
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST], lastModified: null });
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+
+    expect(screen.getAllByText('最初のイベント').length).toBeGreaterThan(0);
+  });
+});

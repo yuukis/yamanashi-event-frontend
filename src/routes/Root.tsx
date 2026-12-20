@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SiteHeader, SiteFooter, FooterLastModified, ICalendarSubscribeOptions } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
@@ -35,6 +35,7 @@ import { enrichEventsWithGroups, countGroups, filterEventsByGroup } from '../uti
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
 import { fetchEvents, fetchGroups } from '../utils/api';
+import { useAutoRefresh } from '../utils/autoRefresh';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
@@ -124,49 +125,55 @@ function Root() {
     }
   }, [searchParams, setSearchParams]);
 
-  useEffect(() => {
-    const getData = async () => {
-      let eventsResponse = null;
-      let groups = null;
-      try {
-        eventsResponse = await fetchEvents();
-        groups = await fetchGroups();
-      }
-      catch (err: unknown) {
-        const data = {
-          isLoading: false,
-          events: [],
-          groups: [],
-          lastModified: null,
-          errorMessage: err instanceof Error ? err.message : String(err)
-        }
-        setData(data);
+  const isUnmountedRef = useRef(false);
+
+  const loadData = async () => {
+    try {
+      const eventsResponse = await fetchEvents();
+      const groups = await fetchGroups();
+      if (isUnmountedRef.current) {
         return;
       }
-
-      const events = enrichEventsWithGroups(
-        eventsResponse.events,
-        groups,
-      );
-      const data = {
+      setData({
         isLoading: false,
-        events,
+        events: enrichEventsWithGroups(eventsResponse.events, groups),
         groups,
         lastModified: eventsResponse.lastModified,
         errorMessage: ''
-      }
-      setData(data);
+      });
     }
-    getData();
+    catch (err: unknown) {
+      if (isUnmountedRef.current) {
+        return;
+      }
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      // 自動更新に失敗しても、表示できている一覧は消さずに残す。
+      setData((previous) => (
+        previous.isLoading || previous.errorMessage
+          ? { isLoading: false, events: [], groups: [], lastModified: null, errorMessage }
+          : previous
+      ));
+    }
+  };
+
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    void loadData();
+    return () => {
+      isUnmountedRef.current = true;
+    };
   }, []);
 
+  useAutoRefresh(() => void loadData());
+
+  // 自動更新のたびに閲覧位置が動かないよう、data.events の変化ではスクロールしない。
   useEffect(() => {
     if (data.isLoading || data.errorMessage) {
       return;
     }
 
     window.requestAnimationFrame(scrollToCurrentHash);
-  }, [data.errorMessage, data.isLoading, data.events]);
+  }, [data.errorMessage, data.isLoading]);
 
   // ヘッダーのカレンダーや通知、右カラムのパネルから、まだ描画されていない
   // (畳まれた)日付・イベントへ移動しようとしたら、一覧を開いてから移動する。
