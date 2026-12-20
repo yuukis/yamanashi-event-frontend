@@ -41,11 +41,15 @@ import { useLogoBackground } from '../utils/logoBackground';
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import { EventActionsDrawer } from './EventActionsDrawer';
 import { ShareButton, XShareButton } from './ShareButtons';
+import { ongoingDotPulse } from '../utils/animations';
 import { copyEventLink } from '../utils/copyEventLink';
 import { useEventBodyData, type EventBodyProps } from './useEventBodyData';
 
 const VISIBLE_KEYWORD_COUNT = 3;
 const SOON_DAYS = 14;
+// 開催中のカードは枠を2px に見せる。border を太くすると中身がずれるため、影で1px 足す。
+// 外側に足すと、同じ幅の固定見出し(SectionToolbar)の両脇からはみ出して見えるため、内側に描く。
+const ONGOING_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-impact-500)';
 
 type DayLabel = { text: string; emphasis: boolean };
 
@@ -340,20 +344,24 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                  },
                }}
                columnGap={{ base: '3', md: '4' }}
-               bg={'bg.surface'}
+               bg={d.is_ongoing ? 'bg.impactSubtle' : 'bg.surface'}
                border={'1px solid'}
-               borderColor={'border.default'}
+               borderColor={d.is_ongoing ? 'impact.500' : 'border.default'}
                borderRadius={'xl'}
-               boxShadow={'xs'}
+               boxShadow={d.is_ongoing ? ONGOING_RING_SHADOW : 'xs'}
                p={{ base: '4', md: '5' }}
                transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
-               _hover={{ md: { boxShadow: 'md', borderColor: 'border.strong' } }}
+               _hover={{
+                 md: d.is_ongoing
+                   ? { boxShadow: `${ONGOING_RING_SHADOW}, var(--chakra-shadows-md)` }
+                   : { boxShadow: 'md', borderColor: 'border.strong' },
+               }}
                {...(!d.isDesktopScreenSize && {
                  onTouchStart: d.handleTouchStart,
                  onTouchMove: d.handleTouchMove,
                  onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
-                 _active: { bg: 'bg.subtle' },
+                 _active: { bg: d.is_ongoing ? 'bg.impactSubtleHover' : 'bg.subtle' },
                })}
                >
         <Box id={getEventAnchorId(d.event.uid)}
@@ -390,6 +398,20 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                    bg={dayLabel.emphasis ? 'impact.700' : 'bg.muted'}
                    color={dayLabel.emphasis ? 'white' : 'fg.secondary'}
                    >
+              {d.is_ongoing && (
+                <Box as={'span'}
+                     data-testid={'card-ongoing-dot'}
+                     display={'inline-block'}
+                     boxSize={'6px'}
+                     mr={'1.5'}
+                     borderRadius={'full'}
+                     bg={'white'}
+                     verticalAlign={'middle'}
+                     animation={`${ongoingDotPulse} 1.6s ease-in-out infinite`}
+                     sx={{ '@media (prefers-reduced-motion: reduce)': { animation: 'none' } }}
+                     aria-hidden
+                     />
+              )}
               {dayLabel.text}
             </Badge>
           )}

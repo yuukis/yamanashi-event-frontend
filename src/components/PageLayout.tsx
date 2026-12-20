@@ -22,7 +22,10 @@ export const SectionToolbar = forwardRef<HTMLDivElement, SectionToolbarProps>(fu
            top={STICKY_HEADING_TOP}
            zIndex={'docked'}
            bg={'bg.page'}
-           px={{ base: '4', md: '0' }}
+           // PC ではカードと同じ幅になり、カードの外側に出る影が両脇に見えてしまうため、
+           // 左右に少し広げて隠す(広げた分は余白で戻し、見出しの位置は変えない)。
+           mx={{ base: '0', md: '-1' }}
+           px={{ base: '4', md: '1' }}
            py={'3'}
            align={'center'}
            minH={'3.5rem'}

@@ -35,7 +35,6 @@ import { FiCopy, FiCheck, FiCalendar } from 'react-icons/fi';
 import { SiGoogle, SiApple } from 'react-icons/si';
 import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 import { FaXTwitter } from 'react-icons/fa6';
-import { keyframes } from '@emotion/react';
 import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
 import { fetchEvents } from '../utils/api';
 import { subscribeNow, getNow } from '../utils/nowTicker';
@@ -49,12 +48,8 @@ import {
   useTodayDate,
 } from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
+import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
-
-const todayBadgePulse = keyframes`
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.2); }
-`;
 
 const ICAL_URL = `${SITE_URL}/event.ics`;
 const ICAL_CALENDAR_NAME = 'ITイベント - 山梨県';
@@ -381,7 +376,7 @@ export function ICalendarButton() {
                    h={'8px'}
                    borderRadius={'full'}
                    bg={'impact.600'}
-                   animation={`${todayBadgePulse} 1.6s ease-in-out infinite`}
+                   animation={`${ongoingDotPulse} 1.6s ease-in-out infinite`}
                    sx={{'@media (prefers-reduced-motion: reduce)': {animation: 'none'}}}
                    />
             )}
