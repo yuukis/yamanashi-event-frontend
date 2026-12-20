@@ -15,17 +15,19 @@ function WidgetNextEvent() {
   // 取得が終わるまでは null
   const [events, setEvents] = useState<ApiEvent[] | null>(null);
   const [group, setGroup] = useState<ApiGroupDetail | null>(null);
+  const [isGroupUnavailable, setIsGroupUnavailable] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const { futureEvents } = useEventsByTiming(events ?? NO_EVENTS);
   const nextEvent = futureEvents[0] ?? null;
   // コミュニティの情報は、次回の予定がないときの表示にだけ使う。
   // 表示中に最後の予定が終わった場合も、その時点で取得する。
-  const needsGroup = events !== null && !nextEvent && !group;
+  const needsGroup = events !== null && !nextEvent && !group && !isGroupUnavailable;
 
   useEffect(() => {
     setEvents(null);
     setGroup(null);
+    setIsGroupUnavailable(false);
     setErrorMessage('');
     if (!groupKey) {
       return;
@@ -58,9 +60,10 @@ function WidgetNextEvent() {
           setGroup(fetchedGroup);
         }
       })
-      .catch((err: unknown) => {
+      .catch(() => {
+        // イベントは取得できているので、エラーにせずロゴなしで予定なしを表示する
         if (!cancelled) {
-          setErrorMessage(extractErrorMessage(err));
+          setIsGroupUnavailable(true);
         }
       });
     return () => {

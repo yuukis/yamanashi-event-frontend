@@ -80,13 +80,17 @@ describe('WidgetNextEvent', () => {
     expect(screen.getByText('Network Error')).toBeInTheDocument();
   });
 
-  it('shows the error when fetching the group fails', async () => {
-    mockEvents([]);
+  it('still shows the empty state when the group cannot be fetched after the last event ends', async () => {
+    mockEvents([makeEvent({ title: 'Ongoing' })]);
     vi.mocked(fetchGroup).mockRejectedValue(new Error('Network Error'));
 
     await renderWidget();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60000);
+    });
 
-    expect(screen.getByText('Network Error')).toBeInTheDocument();
+    expect(screen.getByText(NO_EVENT_TEXT)).toBeInTheDocument();
+    expect(screen.queryByText('Network Error')).not.toBeInTheDocument();
     expect(fetchGroup).toHaveBeenCalledTimes(1);
   });
 });
