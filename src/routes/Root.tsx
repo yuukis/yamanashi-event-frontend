@@ -133,8 +133,10 @@ function Root() {
       const eventsResponse = await fetchEvents();
       // 自動更新でコミュニティだけ取得できなくても、新しいイベントは前回の
       // コミュニティ情報と組み合わせて表示する。
+      let groupsError: unknown = null;
       const groups = await fetchGroups().catch((err: unknown) => {
         if (loadedGroupsRef.current) {
+          groupsError = err;
           return loadedGroupsRef.current;
         }
         throw err;
@@ -150,6 +152,10 @@ function Root() {
         lastModified: eventsResponse.lastModified,
         errorMessage: ''
       });
+      // 一覧は更新したうえで失敗として扱い、コミュニティ情報を早めに取り直す。
+      if (groupsError) {
+        throw groupsError;
+      }
     }
     catch (err: unknown) {
       if (isUnmountedRef.current) {

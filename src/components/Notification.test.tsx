@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { act, screen, fireEvent } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { NotificationButton } from './Notification';
 import { makeEvent } from '../test/fixtures';
-import { updateTrackingData } from '../utils/newEventTrackingStore';
-import { mergeTrackingData, type NewEventTrackingData } from '../utils/newEventTracking';
+import { getTrackingDataSnapshot, updateTrackingData } from '../utils/newEventTrackingStore';
+import { addTrackingRecords, type NewEventTrackingData } from '../utils/newEventTracking';
 import { fetchUpcomingEvents } from '../utils/api';
 import { jumpToAnchor } from '../utils/hashScroll';
 import { getEventAnchorId } from '../utils/eventAnchors';
@@ -28,7 +28,7 @@ vi.mock('../utils/hashScroll', () => ({
 
 vi.mock('../utils/newEventTracking', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../utils/newEventTracking')>();
-  return { ...actual, mergeTrackingData: vi.fn(actual.mergeTrackingData) };
+  return { ...actual, addTrackingRecords: vi.fn(actual.addTrackingRecords) };
 });
 
 function makeFutureEvent(overrides: Partial<EventWithGroup> = {}) {
@@ -156,20 +156,42 @@ describe('NotificationButton', () => {
     expect(screen.queryByTestId('new-event-dot-e1')).not.toBeInTheDocument();
   });
 
-  it('re-runs mergeTrackingData exactly once when the popover is opened with a single click, not only on the initial fetch', async () => {
+  it('runs addTrackingRecords exactly once when the popover is opened with a single click', async () => {
     mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Event' })]);
     renderWithChakra(<NotificationButton />);
 
     await screen.findByRole('button', { name: '新着イベントの通知があります' });
-    const callsAfterMount = vi.mocked(mergeTrackingData).mock.calls.length;
-    expect(callsAfterMount).toBeGreaterThan(0);
+    vi.mocked(addTrackingRecords).mockClear();
 
     openPopover();
     await screen.findByText('Event');
 
     // PopoverTrigger自身がクリックでonOpenを呼ぶため、IconButton側にも
     // onClickを付けると二重に走ってしまう回帰を防ぐ(ちょうど1回であること)。
-    expect(vi.mocked(mergeTrackingData).mock.calls.length).toBe(callsAfterMount + 1);
+    expect(addTrackingRecords).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what another tab dismissed when the popover is opened with an older list', async () => {
+    mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Event' })]);
+    renderWithChakra(<NotificationButton />);
+    await screen.findByRole('button', { name: '新着イベントの通知があります' });
+
+    // 別のタブが、このタブの一覧にまだないイベントを記録して消去した状態。
+    act(() => {
+      updateTrackingData((previous) => ({
+        ...previous,
+        records: { ...previous.records, e2: { firstSeenAt: FIXED_NOW.toISOString() } },
+        dismissedUids: ['e2'],
+        acknowledgedDotUids: ['e2'],
+      }));
+    });
+    openPopover();
+    await screen.findByText('Event');
+
+    const data = getTrackingDataSnapshot();
+    expect(data.records).toHaveProperty('e2');
+    expect(data.dismissedUids).toEqual(['e2']);
+    expect(data.acknowledgedDotUids).toEqual(['e2']);
   });
 
   it('hides the new-events area when LocalStorage is unavailable, but keeps the description and notify button', async () => {

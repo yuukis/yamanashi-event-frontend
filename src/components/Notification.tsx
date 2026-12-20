@@ -30,6 +30,7 @@ import { getEventAnchorId } from '../utils/eventAnchors';
 import { jumpToAnchor } from '../utils/hashScroll';
 import {
   acknowledgeNewEventDot,
+  addTrackingRecords,
   dismissNewEvents,
   mergeTrackingData,
   selectNewEventUids,
@@ -130,8 +131,9 @@ export function NotificationButton() {
   const hasDot = isLocalStorageOk && unacknowledgedUids.size > 0;
 
   const onOpen = () => {
+    // 一覧が古いこともあるため、ここでは記録を消さない(整理は取得直後だけ行う)。
     if (isLocalStorageOk && candidateEvents.length > 0) {
-      updateTrackingData((previous) => mergeTrackingData(previous, candidateEvents, now));
+      updateTrackingData((previous) => addTrackingRecords(previous, candidateEvents, now));
     }
     openDisclosure();
   };

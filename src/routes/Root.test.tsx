@@ -84,6 +84,12 @@ describe('Root auto refresh', () => {
     await advance(AUTO_REFRESH_INTERVAL_MS);
 
     expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
+
+    // コミュニティ情報は、次の定期更新を待たず1分後に取り直す。
+    vi.mocked(fetchGroups).mockClear().mockResolvedValue([]);
+    await advance(60000);
+    expect(fetchGroups).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
   });
 
   it('recovers from an initial failure on the next refresh', async () => {
