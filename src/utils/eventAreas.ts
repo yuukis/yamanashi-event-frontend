@@ -89,6 +89,30 @@ export function getEventMunicipality(event: ApiEvent): string | null {
   return match && MUNICIPALITY_AREA[match[1]] ? match[1] : null;
 }
 
+const HOME_PREFECTURE = '山梨県';
+
+// 住所の先頭(郵便番号や「日本」の後ろ)にある都道府県名。途中の文字列まで
+// 探すと、建物名などに含まれる地名を拾ってしまうため先頭に限る。
+const PREFECTURE_PATTERN = new RegExp(
+  '^(?:日本[、,\\s]*)?(?:〒?\\s*[0-9０-９]{3}[-－‐−ー]?[0-9０-９]{4}\\s*)?('
+  + '北海道|東京都|京都府|大阪府'
+  + '|(?:青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜'
+  + '|静岡|愛知|三重|滋賀|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎'
+  + '|熊本|大分|宮崎|鹿児島|沖縄)県)',
+);
+
+// 山梨県外のイベントの都道府県名。県内や、住所から読み取れない場合は null。
+export function getOutsidePrefecture(event: ApiEvent): string | null {
+  const prefecture = event.address?.trim().match(PREFECTURE_PATTERN)?.[1];
+  return prefecture && prefecture !== HOME_PREFECTURE ? prefecture : null;
+}
+
+// カードで会場名に添える地名。県内は市町村名、県外は都道府県名。
+// 県外を先に見るのは、南部町のように県外にも同名の町村があるため。
+export function getEventLocality(event: ApiEvent): string | null {
+  return getOutsidePrefecture(event) ?? getEventMunicipality(event);
+}
+
 export function getEventArea(event: ApiEvent): AreaKey {
   const address = event.address?.trim();
   if (address) {

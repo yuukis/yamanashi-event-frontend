@@ -20,7 +20,7 @@ import { People } from '@chakra-icons/bootstrap';
 import { FiGlobe, FiMapPin } from 'react-icons/fi';
 import { SurfaceCard } from './PageLayout';
 import { buildGroupPagePath } from '../utils/groupPage';
-import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
+import { getEventArea, getEventLocality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
 import type { ApiEvent, ApiGroup } from '../types/events';
 import { useLogoBackground } from '../utils/logoBackground';
@@ -130,7 +130,7 @@ function EventThumbnail({ event, group }: { event: ApiEvent; group: ApiGroup }) 
 
 function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext: boolean; group: ApiGroup; now: Date }) {
   const isOnline = getEventArea(event) === 'online';
-  const place = isOnline ? 'オンライン' : (getEventMunicipality(event) ?? event.place);
+  const place = isOnline ? 'オンライン' : (getEventLocality(event) ?? event.place);
   return (
     <LinkBox as={'article'}
              role={'group'}

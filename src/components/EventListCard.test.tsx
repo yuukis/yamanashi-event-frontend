@@ -104,6 +104,26 @@ describe.each([
   });
 });
 
+describe.each([
+  ['EventListCard', EventListCard],
+  ['EventListRow', EventListRow],
+])('%s の場所', (_name, Component) => {
+  beforeEach(() => {
+    mockMatchMedia(true);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
+  });
+
+  it.each([
+    ['県内は市町村名を添える', '山梨県甲府市丸の内1-1-1', '株式会社サンプル', '甲府市 · 株式会社サンプル'],
+    ['県外は都道府県名を添える', '〒130-0013 東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', '東京都 · SUMIDA INNOVATION CORE'],
+    ['県外で会場名がなければ住所だけを出す', '東京都墨田区錦糸4-17-1', undefined, '東京都墨田区錦糸4-17-1'],
+  ])('%s', (_case, address, place, expected) => {
+    renderWithChakra(<Component event={{ ...pastEvent, address, place }} />);
+    expect(screen.getByText(expected)).toBeInTheDocument();
+  });
+});
+
 // 星の吹き出しや「…」メニューをカードの中に描くと、カードの重なり順(zIndex)や
 // 一覧の枠(overflow: hidden)に閉じ込められ、次のカードに隠れたり枠の外で切れたりする。
 // 見え方そのものは jsdom では確かめられないため、カードの外(body 直下の Portal)に

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getEventArea, countAreas, filterEventsByArea } from './eventAreas';
+import { getEventArea, getEventLocality, getOutsidePrefecture, countAreas, filterEventsByArea } from './eventAreas';
 import { makeEvent } from '../test/fixtures';
 
 describe('getEventArea', () => {
@@ -53,6 +53,41 @@ describe('getEventArea', () => {
 
   it('classifies as other when only a place name is given with no address (unresolvable municipality)', () => {
     expect(getEventArea(makeEvent({ address: null, place: '山梨県立図書館イベントスペース東面' }))).toBe('other');
+  });
+});
+
+describe('getOutsidePrefecture', () => {
+  it.each([
+    ['〒130-0013 東京都墨田区錦糸４丁目１７−１ 6・4F', '東京都'],
+    ['京都府京都市中京区1-1', '京都府'],
+    ['北海道札幌市中央区1-1', '北海道'],
+    ['日本、〒390-0811 長野県松本市中央1-1', '長野県'],
+    ['神奈川県横浜市西区1-1', '神奈川県'],
+  ])('県外の住所 %s から %s を読み取る', (address, expected) => {
+    expect(getOutsidePrefecture(makeEvent({ address }))).toBe(expected);
+  });
+
+  it.each([
+    ['山梨県甲府市丸の内1-1-1'],
+    ['〒400-0031 山梨県甲府市丸の内1-1-1'],
+    ['甲府市丸の内1-1-1 東京都ビル'],
+    ['2-chōme-35-1 Marunouchi, Kofu Yamanashi'],
+    ['オンライン'],
+    [''],
+    [null],
+  ])('県内や都道府県名のない住所(%s)では null を返す', (address) => {
+    expect(getOutsidePrefecture(makeEvent({ address }))).toBeNull();
+  });
+});
+
+describe('getEventLocality', () => {
+  it('県内は市町村名、県外は都道府県名を返す', () => {
+    expect(getEventLocality(makeEvent({ address: '山梨県甲府市丸の内1-1-1' }))).toBe('甲府市');
+    expect(getEventLocality(makeEvent({ address: '東京都墨田区錦糸4-17-1' }))).toBe('東京都');
+  });
+
+  it('県内と同じ名前の町が県外にあっても、都道府県名を返す', () => {
+    expect(getEventLocality(makeEvent({ address: '青森県三戸郡南部町1-1' }))).toBe('青森県');
   });
 });
 

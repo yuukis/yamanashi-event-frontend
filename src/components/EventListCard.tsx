@@ -33,7 +33,7 @@ import { FaXTwitter } from 'react-icons/fa6';
 import { FiArchive, FiExternalLink, FiGlobe, FiLink, FiMap, FiMapPin, FiMoreHorizontal } from 'react-icons/fi';
 import { People, Star, StarFill } from '@chakra-icons/bootstrap';
 import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
-import { getEventArea, getEventMunicipality } from '../utils/eventAreas';
+import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { buildEventShareUrl, buildXShareUrl, toEventShareContext } from '../utils/share';
 import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
@@ -131,10 +131,13 @@ type EventCardData = ReturnType<typeof useEventBodyData>;
 
 function getPlace(d: EventCardData) {
   const isOnline = getEventArea(d.event) === 'online';
-  const municipality = getEventMunicipality(d.event);
+  // 県外で会場名がないときは住所をそのまま出す。住所に都道府県名が入っている
+  // ので、前に添えると「東京都 · 東京都…」と重なってしまう。
+  const isAddressOnlyOutside = !d.event.place && getOutsidePrefecture(d.event) !== null;
+  const locality = isAddressOnlyOutside ? null : getEventLocality(d.event);
   const placeText = isOnline
     ? (d.event.place || 'オンライン')
-    : [municipality, d.event.place || d.event.address].filter(Boolean).join(' · ');
+    : [locality, d.event.place || d.event.address].filter(Boolean).join(' · ');
   return { isOnline, placeText };
 }
 
