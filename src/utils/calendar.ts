@@ -54,6 +54,42 @@ export function buildEventsByDate<T extends { started_at: string }>(
   return eventMap;
 }
 
+export type MonthOffsetRange = {
+  min: number;
+  max: number;
+};
+
+function toMonthIndex(date: Date): number {
+  return date.getFullYear() * 12 + date.getMonth();
+}
+
+// 今月を0として、イベントがある最初の月から最後の月までを月オフセットで返す。
+// 今月は必ず範囲に含める(イベントが無い・読み込み中でも今月は表示する)。
+export function getMonthOffsetRange<T extends { started_at: string }>(
+  events: T[],
+  today: Date,
+): MonthOffsetRange {
+  const todayIndex = toMonthIndex(today);
+  let min = 0;
+  let max = 0;
+
+  events.forEach((event) => {
+    const offset = toMonthIndex(new Date(event.started_at)) - todayIndex;
+    // 日時を読めないイベントは範囲に入れない(NaN が範囲全体を壊すため)。
+    if (Number.isNaN(offset)) {
+      return;
+    }
+    min = Math.min(min, offset);
+    max = Math.max(max, offset);
+  });
+
+  return { min, max };
+}
+
+export function clampMonthOffset(offset: number, range: MonthOffsetRange): number {
+  return Math.min(Math.max(offset, range.min), range.max);
+}
+
 function getMillisecondsUntilNextDay(): number {
   const now = new Date();
   const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);

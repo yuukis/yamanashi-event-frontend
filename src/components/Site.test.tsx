@@ -95,6 +95,49 @@ describe('ICalendarButton', () => {
     expect(screen.queryByTestId('header-ongoing-dot')).not.toBeInTheDocument();
   });
 
+  it('keeps the popover open and the focus on the button when stepping to the last month', async () => {
+    mockEvents([makeEvent({ uid: 'feb', started_at: '2026-02-05T19:00:00+09:00', ended_at: '2026-02-05T21:00:00+09:00' })]);
+    await openIcalPopover();
+
+    const nextButton = screen.getByRole('button', { name: '次月を表示' });
+    await waitFor(() => expect(nextButton).not.toHaveAttribute('aria-disabled'));
+    nextButton.focus();
+    fireEvent.click(nextButton);
+
+    expect(await screen.findByText('2026年2月')).toBeInTheDocument();
+    // disabled にするとブラウザがフォーカスを body へ外し、closeOnBlur で閉じてしまう。
+    expect(nextButton).not.toBeDisabled();
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true');
+    expect(nextButton).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'お使いのカレンダーアプリでも見られます' })).toBeInTheDocument();
+
+    fireEvent.click(nextButton);
+    expect(screen.getByText('2026年2月')).toBeInTheDocument();
+  });
+
+  it('limits month navigation to the range of the fetched events, beyond one month', async () => {
+    mockEvents([
+      makeEvent({ uid: 'past', started_at: '2025-10-20T19:00:00+09:00', ended_at: '2025-10-20T21:00:00+09:00' }),
+      makeEvent({ uid: 'future', started_at: '2026-03-05T19:00:00+09:00', ended_at: '2026-03-05T21:00:00+09:00' }),
+    ]);
+    await openIcalPopover();
+
+    const nextButton = screen.getByRole('button', { name: '次月を表示' });
+    const prevButton = screen.getByRole('button', { name: '前月を表示' });
+    await waitFor(() => expect(nextButton).not.toHaveAttribute('aria-disabled'));
+
+    fireEvent.click(nextButton);
+    fireEvent.click(nextButton);
+    expect(await screen.findByText('2026年3月')).toBeInTheDocument();
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true');
+
+    for (let i = 0; i < 5; i++) {
+      fireEvent.click(prevButton);
+    }
+    expect(screen.getByText('2025年10月')).toBeInTheDocument();
+    expect(prevButton).toHaveAttribute('aria-disabled', 'true');
+  });
+
   describe('external calendar registration panel', () => {
     it('stays collapsed behind a discovery link until it is clicked', async () => {
       mockEvents([]);

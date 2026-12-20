@@ -4,6 +4,7 @@ import { NotificationButton } from '../components/Notification';
 import { FujiBackdrop } from './FujiBackdrop';
 import { useSyncCodeFromUrl } from '../utils/sync';
 import { MiniEventCalendar } from '../components/MiniEventCalendar';
+import { MonthStepButton } from './MonthStepButton';
 import {
   Heading,
   Box,
@@ -28,7 +29,7 @@ import {
   WrapItem,
   useDisclosure
 } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon, RepeatClockIcon } from "@chakra-ui/icons";
+import { RepeatClockIcon } from "@chakra-ui/icons";
 import { Github, Calendar3 } from '@chakra-icons/bootstrap';
 import { FiCopy, FiCheck, FiCalendar } from 'react-icons/fi';
 import { SiGoogle, SiApple } from 'react-icons/si';
@@ -40,7 +41,13 @@ import { fetchEvents } from '../utils/api';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { subscribeHeaderVisibility, getHeaderVisible, getNearPageTop, HEADER_HEIGHT } from '../utils/headerVisibility';
 import { jumpToAnchor } from '../utils/hashScroll';
-import { buildCalendarDays, buildEventsByDate, useTodayDate } from '../utils/calendar';
+import {
+  buildCalendarDays,
+  buildEventsByDate,
+  clampMonthOffset,
+  getMonthOffsetRange,
+  useTodayDate,
+} from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiEvent } from '../types/events';
 
@@ -266,9 +273,12 @@ export function ICalendarButton() {
   const [events, setEvents] = useState<ApiEvent[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [monthOffset, setMonthOffset] = useState(0);
+  const [requestedMonthOffset, setRequestedMonthOffset] = useState(0);
   const [isIcalExpanded, setIsIcalExpanded] = useState(false);
   const today = useTodayDate();
+  // 取得したイベントがある月の範囲だけ移動できる(トップのパネル・ウィジェットと同じ)。
+  const monthRange = useMemo(() => getMonthOffsetRange(events, today), [events, today]);
+  const monthOffset = clampMonthOffset(requestedMonthOffset, monthRange);
   const monthStart = useMemo(
     () => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1),
     [monthOffset, today],
@@ -343,7 +353,7 @@ export function ICalendarButton() {
   const todayLabel = hasOngoingEvent ? '開催中' : '本日開催';
 
   const closePopover = () => {
-    setMonthOffset(0);
+    setRequestedMonthOffset(0);
     setIsIcalExpanded(false);
     onClose();
   };
@@ -389,23 +399,17 @@ export function ICalendarButton() {
         <PopoverArrow />
         <PopoverHeader>
           <HStack spacing={'2'} pr={'8'}>
-            <IconButton aria-label='前月を表示'
-                        icon={<ChevronLeftIcon />}
-                        size={'xs'}
-                        variant={'outline'}
-                        isDisabled={monthOffset <= -1}
-                        onClick={() => setMonthOffset((current) => Math.max(current - 1, -1))}
-                        />
+            <MonthStepButton direction={'prev'}
+                             isDisabled={monthOffset <= monthRange.min}
+                             onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
+                             />
             <Text fontSize={'md'} flex={'1'} textAlign={'center'} fontWeight={'bold'}>
               {monthLabel}
             </Text>
-            <IconButton aria-label='次月を表示'
-                        icon={<ChevronRightIcon />}
-                        size={'xs'}
-                        variant={'outline'}
-                        isDisabled={monthOffset >= 1}
-                        onClick={() => setMonthOffset((current) => Math.min(current + 1, 1))}
-                        />
+            <MonthStepButton direction={'next'}
+                             isDisabled={monthOffset >= monthRange.max}
+                             onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
+                             />
           </HStack>
         </PopoverHeader>
         <PopoverCloseButton />
@@ -431,29 +435,46 @@ export function ICalendarButton() {
 }
 
 export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boolean; onExpand: () => void }) {
+  if (isExpanded) {
+    return (
+      <Box borderTop={'1px solid'} borderColor={'border.subtle'} pt={'3'}>
+        <ICalendarSubscribeOptions />
+      </Box>
+    );
+  }
+
+  return (
+    <Box borderTop={'1px solid'} borderColor={'border.subtle'} pt={'2'}>
+      <Button variant={'link'}
+              size={'xs'}
+              fontWeight={'normal'}
+              color={'fg.subtle'}
+              leftIcon={<FiCalendar />}
+              _hover={{color: 'fg.secondary'}}
+              onClick={onExpand}
+              >
+        お使いのカレンダーアプリでも見られます
+      </Button>
+    </Box>
+  );
+}
+
+// 外部カレンダーへの登録リンクとiCalendar URL。表示されたときに
+// 最初の登録リンクへフォーカスを移す(展開ボタンを押した直後の想定)。
+export function ICalendarSubscribeOptions() {
   const [isUrlCopied, setIsUrlCopied] = useState(false);
   const icalUrlInputRef = useRef<HTMLInputElement>(null);
   const copyFeedbackTimeoutRef = useRef<number | null>(null);
   const firstServiceLinkRef = useRef<HTMLAnchorElement>(null);
-  const wasExpandedRef = useRef(isExpanded);
 
   useEffect(() => {
+    firstServiceLinkRef.current?.focus();
     return () => {
       if (copyFeedbackTimeoutRef.current !== null) {
         window.clearTimeout(copyFeedbackTimeoutRef.current);
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (isExpanded && !wasExpandedRef.current) {
-      firstServiceLinkRef.current?.focus();
-    }
-    if (!isExpanded) {
-      setIsUrlCopied(false);
-    }
-    wasExpandedRef.current = isExpanded;
-  }, [isExpanded]);
 
   const handleCopyIcalUrl = () => {
     if (navigator.clipboard?.writeText) {
@@ -483,118 +504,101 @@ export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boole
   };
 
   return (
-    <>
-    {!isExpanded ? (
-      <Box borderTop={'1px solid'} borderColor={'border.subtle'} pt={'2'}>
-        <Button variant={'link'}
-                size={'xs'}
-                fontWeight={'normal'}
-                color={'fg.subtle'}
-                leftIcon={<FiCalendar />}
-                _hover={{color: 'fg.secondary'}}
-                onClick={onExpand}
+    <Stack spacing={'3'}>
+      <Stack spacing={'2'}>
+        <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>
+          外部カレンダーに登録
+        </Text>
+        <HStack spacing={'2'} align={'stretch'}>
+          <Link ref={firstServiceLinkRef}
+                href={GOOGLE_CALENDAR_ADD_URL}
+                isExternal
+                flex={'1'}
+                aria-label={'Google カレンダーに登録する'}
+                style={{textDecoration: 'none'}}
                 >
-          お使いのカレンダーアプリでも見られます
-        </Button>
-      </Box>
-    ) : (
-      <Stack borderTop={'1px solid'} borderColor={'border.subtle'} pt={'3'} spacing={'3'}>
-        <Stack spacing={'2'}>
-          <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>
-            外部カレンダーに登録
-          </Text>
-          <HStack spacing={'2'} align={'stretch'}>
-            <Link ref={firstServiceLinkRef}
-                  href={GOOGLE_CALENDAR_ADD_URL}
-                  isExternal
-                  flex={'1'}
-                  aria-label={'Google カレンダーに登録する'}
-                  style={{textDecoration: 'none'}}
-                  >
-              <Stack align={'center'}
-                     spacing={'1'}
-                     border={'1px solid'}
-                     borderColor={'border.default'}
-                     borderRadius={'md'}
-                     py={'2'}
-                     _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
-                     >
-                <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(66,133,244,.12)'}>
-                  <SiGoogle color={'#4285F4'} size={13} />
-                </Center>
-                <Text fontSize={'10px'} color={'fg.muted'}>Google</Text>
-              </Stack>
-            </Link>
-            <Link href={OUTLOOK_CALENDAR_ADD_URL}
-                  isExternal
-                  flex={'1'}
-                  aria-label={'Outlook に登録する'}
-                  style={{textDecoration: 'none'}}
-                  >
-              <Stack align={'center'}
-                     spacing={'1'}
-                     border={'1px solid'}
-                     borderColor={'border.default'}
-                     borderRadius={'md'}
-                     py={'2'}
-                     _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
-                     >
-                <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(0,120,212,.12)'}>
-                  <PiMicrosoftOutlookLogoFill color={'#0078D4'} size={15} />
-                </Center>
-                <Text fontSize={'10px'} color={'fg.muted'}>Outlook</Text>
-              </Stack>
-            </Link>
-            <Link href={APPLE_CALENDAR_URL}
-                  flex={'1'}
-                  aria-label={'Apple カレンダーに登録する'}
-                  style={{textDecoration: 'none'}}
-                  >
-              <Stack align={'center'}
-                     spacing={'1'}
-                     border={'1px solid'}
-                     borderColor={'border.default'}
-                     borderRadius={'md'}
-                     py={'2'}
-                     _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
-                     >
-                <Center boxSize={'26px'} borderRadius={'md'} bg={'gray.800'} _dark={{ bg: 'gray.600' }}>
-                  <SiApple color={'white'} size={13} />
-                </Center>
-                <Text fontSize={'10px'} color={'fg.muted'}>Apple</Text>
-              </Stack>
-            </Link>
-          </HStack>
-        </Stack>
-        <Stack spacing={'2'} borderTop={'1px solid'} borderColor={'border.subtle'} pt={'3'}>
-          <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>
-            iCalendar URL
-          </Text>
-          <Text fontSize={'xs'} color={'fg.subtle'}>
-            URLを直接お使いになりたい方はこちらをご利用ください。
-          </Text>
-          <HStack spacing={'2'}>
-            <Input ref={icalUrlInputRef}
-                  value={ICAL_URL}
-                  size={'sm'}
-                  isReadOnly
-                  onSelect={(e) => {
-                    const inputElement = e.target as HTMLInputElement;
-                    inputElement.select();
-                  }}
-                  />
-            <IconButton aria-label={'iCalendar URLをコピー'}
-                        icon={isUrlCopied ? <FiCheck /> : <FiCopy />}
-                        size={'sm'}
-                        variant={isUrlCopied ? 'solid' : 'outline'}
-                        colorScheme={isUrlCopied ? 'green' : undefined}
-                        onClick={handleCopyIcalUrl}
-                        />
-          </HStack>
-        </Stack>
+            <Stack align={'center'}
+                   spacing={'1'}
+                   border={'1px solid'}
+                   borderColor={'border.default'}
+                   borderRadius={'md'}
+                   py={'2'}
+                   _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
+                   >
+              <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(66,133,244,.12)'}>
+                <SiGoogle color={'#4285F4'} size={13} />
+              </Center>
+              <Text fontSize={'10px'} color={'fg.muted'}>Google</Text>
+            </Stack>
+          </Link>
+          <Link href={OUTLOOK_CALENDAR_ADD_URL}
+                isExternal
+                flex={'1'}
+                aria-label={'Outlook に登録する'}
+                style={{textDecoration: 'none'}}
+                >
+            <Stack align={'center'}
+                   spacing={'1'}
+                   border={'1px solid'}
+                   borderColor={'border.default'}
+                   borderRadius={'md'}
+                   py={'2'}
+                   _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
+                   >
+              <Center boxSize={'26px'} borderRadius={'md'} bg={'rgba(0,120,212,.12)'}>
+                <PiMicrosoftOutlookLogoFill color={'#0078D4'} size={15} />
+              </Center>
+              <Text fontSize={'10px'} color={'fg.muted'}>Outlook</Text>
+            </Stack>
+          </Link>
+          <Link href={APPLE_CALENDAR_URL}
+                flex={'1'}
+                aria-label={'Apple カレンダーに登録する'}
+                style={{textDecoration: 'none'}}
+                >
+            <Stack align={'center'}
+                   spacing={'1'}
+                   border={'1px solid'}
+                   borderColor={'border.default'}
+                   borderRadius={'md'}
+                   py={'2'}
+                   _hover={{bg: 'bg.subtle', borderColor: 'border.strong'}}
+                   >
+              <Center boxSize={'26px'} borderRadius={'md'} bg={'gray.800'} _dark={{ bg: 'gray.600' }}>
+                <SiApple color={'white'} size={13} />
+              </Center>
+              <Text fontSize={'10px'} color={'fg.muted'}>Apple</Text>
+            </Stack>
+          </Link>
+        </HStack>
       </Stack>
-    )}
-    </>
+      <Stack spacing={'2'} borderTop={'1px solid'} borderColor={'border.subtle'} pt={'3'}>
+        <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>
+          iCalendar URL
+        </Text>
+        <Text fontSize={'xs'} color={'fg.subtle'}>
+          URLを直接お使いになりたい方はこちらをご利用ください。
+        </Text>
+        <HStack spacing={'2'}>
+          <Input ref={icalUrlInputRef}
+                value={ICAL_URL}
+                size={'sm'}
+                isReadOnly
+                onSelect={(e) => {
+                  const inputElement = e.target as HTMLInputElement;
+                  inputElement.select();
+                }}
+                />
+          <IconButton aria-label={'iCalendar URLをコピー'}
+                      icon={isUrlCopied ? <FiCheck /> : <FiCopy />}
+                      size={'sm'}
+                      variant={isUrlCopied ? 'solid' : 'outline'}
+                      colorScheme={isUrlCopied ? 'green' : undefined}
+                      onClick={handleCopyIcalUrl}
+                      />
+        </HStack>
+      </Stack>
+    </Stack>
   );
 }
 

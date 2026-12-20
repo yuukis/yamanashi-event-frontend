@@ -174,36 +174,37 @@ describe('WidgetCalendar', () => {
     expect(getComputedStyle(wrapper).flexDirection).toBe('column');
   });
 
-  it('limits forward navigation to 4 months ahead and disables the next button at the boundary', async () => {
-    mockEvents([]);
+  it('limits navigation to the months that have events and disables the buttons at the boundaries', async () => {
+    mockEvents([
+      makeEvent({ uid: 'past', started_at: '2025-11-20T19:00:00+09:00', ended_at: '2025-11-20T21:00:00+09:00' }),
+      makeEvent({ uid: 'future', started_at: '2026-03-05T19:00:00+09:00', ended_at: '2026-03-05T21:00:00+09:00' }),
+    ]);
     renderWithChakra(<WidgetCalendar />);
 
     const nextButton = await screen.findByLabelText('次月を表示');
-    for (let i = 0; i < 4; i++) {
-      fireEvent.click(nextButton);
-    }
-
-    expect(await screen.findByText('2026年5月')).toBeInTheDocument();
-    expect(nextButton).toBeDisabled();
+    const prevButton = screen.getByLabelText('前月を表示');
+    await waitFor(() => expect(nextButton).not.toHaveAttribute('aria-disabled'));
 
     fireEvent.click(nextButton);
-    expect(screen.getByText('2026年5月')).toBeInTheDocument();
-  });
+    fireEvent.click(nextButton);
+    expect(await screen.findByText('2026年3月')).toBeInTheDocument();
+    expect(nextButton).toHaveAttribute('aria-disabled', 'true');
 
-  it('limits backward navigation to 4 months behind and disables the previous button at the boundary', async () => {
-    mockEvents([]);
-    renderWithChakra(<WidgetCalendar />);
-
-    const prevButton = await screen.findByLabelText('前月を表示');
     for (let i = 0; i < 4; i++) {
       fireEvent.click(prevButton);
     }
+    expect(await screen.findByText('2025年11月')).toBeInTheDocument();
+    expect(prevButton).toHaveAttribute('aria-disabled', 'true');
+  });
 
-    expect(await screen.findByText('2025年9月')).toBeInTheDocument();
-    expect(prevButton).toBeDisabled();
+  it('keeps the current month only when there are no events', async () => {
+    mockEvents([]);
+    renderWithChakra(<WidgetCalendar />);
 
-    fireEvent.click(prevButton);
-    expect(screen.getByText('2025年9月')).toBeInTheDocument();
+    await waitFor(() => expect(fetchEvents).toHaveBeenCalled());
+    expect(await screen.findByText('2026年1月')).toBeInTheDocument();
+    expect(screen.getByLabelText('次月を表示')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByLabelText('前月を表示')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('lists every event of the day in the overlay, in the order provided', async () => {

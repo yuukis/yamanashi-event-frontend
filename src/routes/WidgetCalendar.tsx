@@ -3,7 +3,6 @@ import {
   Box,
   Heading,
   HStack,
-  IconButton,
   Stack,
   Text,
   Link,
@@ -14,10 +13,16 @@ import {
   ModalCloseButton,
   ModalBody,
 } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { MiniEventCalendar } from '../components/MiniEventCalendar';
+import { MonthStepButton } from '../components/MonthStepButton';
 import { WidgetEventItem } from '../components/WidgetEventItem';
-import { buildCalendarDays, buildEventsByDate, useTodayDate } from '../utils/calendar';
+import {
+  buildCalendarDays,
+  buildEventsByDate,
+  clampMonthOffset,
+  getMonthOffsetRange,
+  useTodayDate,
+} from '../utils/calendar';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import { fetchEvents } from '../utils/api';
 import { useReportWidgetHeight } from '../utils/widgetResize';
@@ -36,13 +41,15 @@ function formatDayHeading(dayKey: string): string {
   return `${date.getMonth() + 1}月${date.getDate()}日(${dayOfWeek})`;
 }
 
-const MIN_MONTH_OFFSET = -4;
-const MAX_MONTH_OFFSET = 4;
 const TOOLTIP_SUPPRESS_AFTER_CLOSE_MS = 300;
 
 function WidgetCalendar() {
-  const [monthOffset, setMonthOffset] = useState(0);
+  const [requestedMonthOffset, setRequestedMonthOffset] = useState(0);
   const today = useTodayDate();
+  const [events, setEvents] = useState<ApiEvent[]>([]);
+  // 取得したイベントがある月の範囲だけ移動できる。
+  const monthRange = useMemo(() => getMonthOffsetRange(events, today), [events, today]);
+  const monthOffset = clampMonthOffset(requestedMonthOffset, monthRange);
   const monthStart = useMemo(
     () => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1),
     [today, monthOffset],
@@ -51,7 +58,6 @@ function WidgetCalendar() {
   const todayKey = formatEventDateKey(today);
   const calendarDays = useMemo(() => buildCalendarDays(monthStart), [monthStart]);
 
-  const [events, setEvents] = useState<ApiEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [selectedDay, setSelectedDay] = useState<SelectedDay | null>(null);
@@ -121,21 +127,15 @@ function WidgetCalendar() {
          boxShadow={'inset 0 0 0 1px #e2e8f0'}
          >
       <HStack spacing={'2'} mb={'3'} flexShrink={0}>
-        <IconButton aria-label='前月を表示'
-                    icon={<ChevronLeftIcon />}
-                    size={'xs'}
-                    variant={'outline'}
-                    isDisabled={monthOffset <= MIN_MONTH_OFFSET}
-                    onClick={() => setMonthOffset((current) => Math.max(current - 1, MIN_MONTH_OFFSET))}
-                    />
+        <MonthStepButton direction={'prev'}
+                         isDisabled={monthOffset <= monthRange.min}
+                         onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
+                         />
         <Heading size={'sm'} flex={'1'} textAlign={'center'}>{ monthLabel }</Heading>
-        <IconButton aria-label='次月を表示'
-                    icon={<ChevronRightIcon />}
-                    size={'xs'}
-                    variant={'outline'}
-                    isDisabled={monthOffset >= MAX_MONTH_OFFSET}
-                    onClick={() => setMonthOffset((current) => Math.min(current + 1, MAX_MONTH_OFFSET))}
-                    />
+        <MonthStepButton direction={'next'}
+                         isDisabled={monthOffset >= monthRange.max}
+                         onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
+                         />
       </HStack>
 
       <Box data-testid={'calendar-fill-wrapper'}

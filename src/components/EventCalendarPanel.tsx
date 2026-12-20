@@ -1,24 +1,45 @@
-import { useMemo, useState } from 'react';
-import { Box, HStack, IconButton, Stack, Text } from '@chakra-ui/react';
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Box, HStack, Link, Stack, Text } from '@chakra-ui/react';
 import { MiniEventCalendar } from './MiniEventCalendar';
-import { ICalendarSubscribe } from './Site';
-import { buildCalendarDays, buildEventsByDate, useTodayDate } from '../utils/calendar';
+import { MonthStepButton } from './MonthStepButton';
+import {
+  buildCalendarDays,
+  buildEventsByDate,
+  clampMonthOffset,
+  getMonthOffsetRange,
+  useTodayDate,
+} from '../utils/calendar';
 import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
 import { jumpToAnchor } from '../utils/hashScroll';
 import type { ApiEvent } from '../types/events';
 
 type EventCalendarPanelProps = {
   events: ApiEvent[];
+  // 月を移動できる範囲を決めるイベント。絞り込みで events が減っても
+  // 範囲が変わらないよう、一覧に読み込んだ全イベントを渡す。省略時は events。
+  rangeEvents?: ApiEvent[];
   isLoading: boolean;
   errorMessage: string;
   onDayActivate?: (dayKey: string) => void;
+  // 絞り込み中の表示など、月見出しの下に置く要素。
+  notice?: ReactNode;
 };
 
-export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActivate }: EventCalendarPanelProps) {
+export function EventCalendarPanel({
+  events,
+  rangeEvents,
+  isLoading,
+  errorMessage,
+  onDayActivate,
+  notice,
+}: EventCalendarPanelProps) {
   const today = useTodayDate();
-  const [monthOffset, setMonthOffset] = useState(0);
-  const [isIcalExpanded, setIsIcalExpanded] = useState(false);
+  const [requestedMonthOffset, setRequestedMonthOffset] = useState(0);
+  const monthRange = useMemo(
+    () => getMonthOffsetRange(rangeEvents ?? events, today),
+    [events, rangeEvents, today],
+  );
+  const monthOffset = clampMonthOffset(requestedMonthOffset, monthRange);
   const monthStart = useMemo(
     () => new Date(today.getFullYear(), today.getMonth() + monthOffset, 1),
     [monthOffset, today],
@@ -26,6 +47,10 @@ export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActiv
   const monthLabel = monthStart.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long' });
   const calendarDays = useMemo(() => buildCalendarDays(monthStart), [monthStart]);
   const eventsByDate = useMemo(() => buildEventsByDate(events, calendarDays), [calendarDays, events]);
+  const isAtEarliestMonth = monthOffset <= monthRange.min;
+  // 一覧に無い過去は年別アーカイブにある。一覧のデータは月の途中から始まることも
+  // あるため、最初の月そのものを含む年(=その月の前半とそれより前の月を持つ年)へ案内する。
+  const archiveYear = monthStart.getFullYear();
 
   return (
     <Box as={'section'}
@@ -38,20 +63,19 @@ export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActiv
          >
       <Stack spacing={'3'}>
         <HStack spacing={'2'}>
-          <IconButton aria-label={'前月を表示'}
-                      icon={<ChevronLeftIcon />}
-                      size={'xs'}
-                      variant={'ghost'}
-                      onClick={() => setMonthOffset((current) => current - 1)}
-                      />
+          <MonthStepButton direction={'prev'}
+                           variant={'ghost'}
+                           isDisabled={isAtEarliestMonth}
+                           onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
+                           />
           <Text flex={'1'} textAlign={'center'} fontWeight={'bold'}>{monthLabel}</Text>
-          <IconButton aria-label={'次月を表示'}
-                      icon={<ChevronRightIcon />}
-                      size={'xs'}
-                      variant={'ghost'}
-                      onClick={() => setMonthOffset((current) => current + 1)}
-                      />
+          <MonthStepButton direction={'next'}
+                           variant={'ghost'}
+                           isDisabled={monthOffset >= monthRange.max}
+                           onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
+                           />
         </HStack>
+        {notice}
         <MiniEventCalendar calendarDays={calendarDays}
                            todayKey={formatEventDateKey(today)}
                            eventsByDate={eventsByDate}
@@ -59,7 +83,16 @@ export function EventCalendarPanel({ events, isLoading, errorMessage, onDayActiv
                            errorMessage={errorMessage}
                            onDayActivate={(_dayEvents, dayKey) => (onDayActivate ? onDayActivate(dayKey) : jumpToAnchor(getEventDateAnchorId(dayKey)))}
                            />
-        <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />
+        {isAtEarliestMonth && !isLoading && !errorMessage && (
+          <Link href={`/events/${archiveYear}`}
+                fontSize={'xs'}
+                color={'fg.primary'}
+                textAlign={'right'}
+                textDecoration={'none'}
+                >
+            これより前は {archiveYear}年のアーカイブへ →
+          </Link>
+        )}
       </Stack>
     </Box>
   );

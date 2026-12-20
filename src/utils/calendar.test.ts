@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { buildCalendarDays, buildEventsByDate, useTodayDate } from './calendar';
+import { buildCalendarDays, buildEventsByDate, clampMonthOffset, getMonthOffsetRange, useTodayDate } from './calendar';
 
 describe('buildCalendarDays', () => {
   it('builds a 42-day grid starting on the Sunday on/before the 1st, covering the whole month', () => {
@@ -34,6 +34,46 @@ describe('buildEventsByDate', () => {
     const eventsByDate = buildEventsByDate([later, earlier], calendarDays);
 
     expect(eventsByDate.get('2026-01-15')?.map((e) => e.uid)).toEqual(['earlier', 'later']);
+  });
+});
+
+describe('getMonthOffsetRange', () => {
+  const today = new Date(2026, 0, 10);
+
+  it('spans from the earliest to the latest event month, relative to the current month', () => {
+    const range = getMonthOffsetRange([
+      { started_at: '2026-03-05T19:00:00+09:00' },
+      { started_at: '2025-08-02T09:00:00+09:00' },
+      { started_at: '2026-01-20T19:00:00+09:00' },
+    ], today);
+
+    expect(range).toEqual({ min: -5, max: 2 });
+  });
+
+  it('ignores events whose started_at cannot be parsed', () => {
+    const range = getMonthOffsetRange([
+      { started_at: '' },
+      { started_at: 'not a date' },
+      { started_at: '2026-03-05T19:00:00+09:00' },
+    ], today);
+
+    expect(range).toEqual({ min: 0, max: 2 });
+  });
+
+  it('always includes the current month', () => {
+    expect(getMonthOffsetRange([], today)).toEqual({ min: 0, max: 0 });
+    expect(getMonthOffsetRange([{ started_at: '2026-04-01T10:00:00+09:00' }], today)).toEqual({ min: 0, max: 3 });
+    expect(getMonthOffsetRange([{ started_at: '2025-10-01T10:00:00+09:00' }], today)).toEqual({ min: -3, max: 0 });
+  });
+});
+
+describe('clampMonthOffset', () => {
+  it('keeps the offset inside the range', () => {
+    const range = { min: -2, max: 1 };
+
+    expect(clampMonthOffset(-5, range)).toBe(-2);
+    expect(clampMonthOffset(0, range)).toBe(0);
+    expect(clampMonthOffset(3, range)).toBe(1);
   });
 });
 
