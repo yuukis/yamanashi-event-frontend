@@ -98,8 +98,9 @@ export function useEventBodyData(data: EventBodyProps) {
   const pressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
   const movedRef = useRef(false);
+  const isTouchingRef = useRef(false);
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const { isOpen: isMenuOpen, onOpen: onMenuOpen, onClose: onMenuClose } = useDisclosure();
+  const { isOpen: isMenuOpen, onOpen: onMenuOpen, onClose: closeMenu } = useDisclosure();
   const { isOpen: isMarkPopoverOpen, onOpen: onMarkPopoverOpen, onClose: onMarkPopoverClose } = useDisclosure();
   const toast = useToast();
 
@@ -212,12 +213,23 @@ export function useEventBodyData(data: EventBodyProps) {
   }, []);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (isScrolling) {
-      return;
-    }
     // Portal で描くメニューや吹き出しの中のタッチも React の親子関係で届くため、
     // カードの外のものは除く
     if (!cardRef.current?.contains(e.target as Node)) {
+      return;
+    }
+    isTouchingRef.current = true;
+
+    // touchstart は指ごとに届く。前の指のタイマーを残すと、離したあとに長押しが成立する
+    if (pressTimerRef.current) {
+      clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+    if (e.touches.length > 1) {
+      movedRef.current = true;
+      return;
+    }
+    if (isScrolling) {
       return;
     }
 
@@ -272,11 +284,20 @@ export function useEventBodyData(data: EventBodyProps) {
   // タブレットの長押しで、ブラウザのリンクのメニューが重ならないようにする。
   // マウスの右クリックではこれまでどおり出す。
   const handleContextMenu = (e: React.MouseEvent) => {
-    if (touchStartPosRef.current) {
+    if (isTouchingRef.current) {
       e.preventDefault();
     }
   };
+  // Chakra の Menu は、前に外側で始まったスクロールを覚えていて、長押しの指を離す動きを
+  // 外側のタップとみなして閉じることがある。Menu のほうが先に touchend を受けるため、
+  // 長押しが成立してから handleTouchEnd で戻すまでの間は、閉じる合図を無視する
+  const onMenuClose = () => {
+    if (!isLongPressRef.current) {
+      closeMenu();
+    }
+  };
   const resetState = () => {
+    isTouchingRef.current = false;
     isLongPressRef.current = false;
     movedRef.current = false;
     touchStartPosRef.current = null;
@@ -291,6 +312,14 @@ export function useEventBodyData(data: EventBodyProps) {
       resetState();
     }
   }, [isOpen]);
+
+  // 画面の回転でスマホの表示に変わるとメニューは消える。開いた状態を残すと、
+  // 戻したときに勝手に開いてしまう
+  useEffect(() => {
+    if (!isDesktopScreenSize) {
+      closeMenu();
+    }
+  }, [isDesktopScreenSize, closeMenu]);
 
   return {
     event,

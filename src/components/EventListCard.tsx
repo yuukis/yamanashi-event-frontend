@@ -60,6 +60,9 @@ const TOUCH_LONG_PRESS_STYLES = {
     '& a': { WebkitUserDrag: 'none' },
     // ロゴは別のリンクで、カードの長押しの対象外なので、ブラウザの動きを残す
     '& a[data-group-logo]': { WebkitTouchCallout: 'default', WebkitUserDrag: 'auto' },
+    // AI要約もカードの長押しの対象外。文章を選択してコピーできるようにする
+    '& [data-event-summary]': { userSelect: 'text', WebkitTouchCallout: 'default' },
+    '& [data-event-summary] a': { WebkitUserDrag: 'auto' },
   },
 };
 
