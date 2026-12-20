@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { screen, within, fireEvent } from '@testing-library/react';
+import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import Guide from './Guide';
 import { GUIDE_SYNC_ANCHOR, OPERATOR_X_URL } from '../utils/site';
@@ -34,7 +34,10 @@ describe('Guide', () => {
     expect(fee).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(fee);
     expect(fee).toHaveAttribute('aria-expanded', 'true');
-    expect(await screen.findByText(/参加費や支払い方法はイベントページで確認してください/)).toBeVisible();
+    // 回答は閉じている間も DOM にあるため、見つかるだけでなく、開くアニメーションで
+    // 表示されるまで待つ。
+    const answer = screen.getByText(/参加費や支払い方法はイベントページで確認してください/);
+    await waitFor(() => expect(answer).toBeVisible());
   });
 
   it('keeps the button to carry starred events over to another device, under the sync anchor', () => {
