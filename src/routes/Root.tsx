@@ -126,11 +126,20 @@ function Root() {
   }, [searchParams, setSearchParams]);
 
   const isUnmountedRef = useRef(false);
+  const loadedGroupsRef = useRef<ApiGroup[] | null>(null);
 
   const loadData = async () => {
     try {
       const eventsResponse = await fetchEvents();
-      const groups = await fetchGroups();
+      // 自動更新でコミュニティだけ取得できなくても、新しいイベントは前回の
+      // コミュニティ情報と組み合わせて表示する。
+      const groups = await fetchGroups().catch((err: unknown) => {
+        if (loadedGroupsRef.current) {
+          return loadedGroupsRef.current;
+        }
+        throw err;
+      });
+      loadedGroupsRef.current = groups;
       if (isUnmountedRef.current) {
         return;
       }
@@ -153,18 +162,22 @@ function Root() {
           ? { isLoading: false, events: [], groups: [], lastModified: null, errorMessage }
           : previous
       ));
+      // 自動更新の側で失敗と分かるように伝える。
+      throw err;
     }
   };
 
   useEffect(() => {
     isUnmountedRef.current = false;
-    void loadData();
+    loadData().catch(() => {
+      // エラー表示は loadData が済ませている
+    });
     return () => {
       isUnmountedRef.current = true;
     };
   }, []);
 
-  useAutoRefresh(() => void loadData());
+  useAutoRefresh(loadData);
 
   // 自動更新のたびに閲覧位置が動かないよう、data.events の変化ではスクロールしない。
   useEffect(() => {

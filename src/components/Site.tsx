@@ -327,15 +327,12 @@ export function ICalendarButton() {
   }, []);
 
   // 読み込み中の表示に切り替えず、失敗時も表示中の内容を残す。
-  useAutoRefresh(() => {
-    fetchEvents()
-      .then((res) => {
-        if (!isUnmountedRef.current) {
-          setEvents(res.events);
-          setErrorMessage('');
-        }
-      })
-      .catch(() => {});
+  useAutoRefresh(async () => {
+    const res = await fetchEvents();
+    if (!isUnmountedRef.current) {
+      setEvents(res.events);
+      setErrorMessage('');
+    }
   });
 
   const openCalendar = () => {

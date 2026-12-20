@@ -18,6 +18,7 @@ import {
   GROUPS_FIELDS,
   GROUPS_SUMMARY_FIELDS,
   GROUP_DETAIL_FIELDS,
+  REQUEST_TIMEOUT_MS,
 } from './api';
 
 vi.mock('axios');
@@ -35,7 +36,7 @@ describe('fetchEvents', () => {
 
     const result = await fetchEvents();
 
-    expect(axios.get).toHaveBeenCalledWith(EVENTS_API_URL, { params: { fields: EVENTS_FIELDS } });
+    expect(axios.get).toHaveBeenCalledWith(EVENTS_API_URL, { params: { fields: EVENTS_FIELDS }, timeout: REQUEST_TIMEOUT_MS });
     expect(result).toEqual({
       events: [{ uid: 'a' }],
       lastModified: 'Wed, 01 Jan 2026 00:00:00 GMT',
@@ -86,7 +87,7 @@ describe('fetchEvents', () => {
 
     await fetchEvents('uid,title');
 
-    expect(axios.get).toHaveBeenCalledWith(EVENTS_API_URL, { params: { fields: 'uid,title' } });
+    expect(axios.get).toHaveBeenCalledWith(EVENTS_API_URL, { params: { fields: 'uid,title' }, timeout: REQUEST_TIMEOUT_MS });
   });
 
   it('dedupes concurrent calls only when they request the same field set', async () => {
@@ -129,7 +130,7 @@ describe('fetchUpcomingEvents', () => {
 
     const result = await fetchUpcomingEvents();
 
-    expect(axios.get).toHaveBeenCalledWith(`${EVENTS_API_URL}/upcoming`, { params: { fields: EVENTS_FIELDS } });
+    expect(axios.get).toHaveBeenCalledWith(`${EVENTS_API_URL}/upcoming`, { params: { fields: EVENTS_FIELDS }, timeout: REQUEST_TIMEOUT_MS });
     expect(result).toEqual({
       events: [{ uid: 'a' }],
       lastModified: 'Wed, 01 Jan 2026 00:00:00 GMT',
@@ -141,7 +142,7 @@ describe('fetchUpcomingEvents', () => {
 
     await fetchUpcomingEvents('uid,title');
 
-    expect(axios.get).toHaveBeenCalledWith(`${EVENTS_API_URL}/upcoming`, { params: { fields: 'uid,title' } });
+    expect(axios.get).toHaveBeenCalledWith(`${EVENTS_API_URL}/upcoming`, { params: { fields: 'uid,title' }, timeout: REQUEST_TIMEOUT_MS });
   });
 
   it('returns null last-modified when the header is absent', async () => {
@@ -402,7 +403,7 @@ describe('fetchGroups', () => {
 
     const result = await fetchGroups();
 
-    expect(axios.get).toHaveBeenCalledWith(GROUPS_API_URL, { params: { fields: GROUPS_FIELDS } });
+    expect(axios.get).toHaveBeenCalledWith(GROUPS_API_URL, { params: { fields: GROUPS_FIELDS }, timeout: REQUEST_TIMEOUT_MS });
     expect(result).toEqual([{ key: 'g1' }]);
   });
 
@@ -411,7 +412,7 @@ describe('fetchGroups', () => {
 
     await fetchGroups(GROUPS_SUMMARY_FIELDS);
 
-    expect(axios.get).toHaveBeenCalledWith(GROUPS_API_URL, { params: { fields: GROUPS_SUMMARY_FIELDS } });
+    expect(axios.get).toHaveBeenCalledWith(GROUPS_API_URL, { params: { fields: GROUPS_SUMMARY_FIELDS }, timeout: REQUEST_TIMEOUT_MS });
   });
 });
 
@@ -505,5 +506,17 @@ describe('fetchGroupStartYear', () => {
 
     vi.mocked(axios.get).mockResolvedValue({ data: { start_year: Infinity } });
     await expect(fetchGroupStartYear('aibase')).resolves.toBeNull();
+  });
+});
+
+describe('non-array responses', () => {
+  it.each([
+    ['fetchEvents', () => fetchEvents()],
+    ['fetchUpcomingEvents', () => fetchUpcomingEvents()],
+    ['fetchGroups', () => fetchGroups()],
+  ])('%s rejects a 200 response whose body is not an array', async (_name, request) => {
+    vi.mocked(axios.get).mockReset().mockResolvedValue({ data: '<html>maintenance</html>', headers: {} });
+
+    await expect(request()).rejects.toThrow('Unexpected API response');
   });
 });

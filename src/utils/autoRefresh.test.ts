@@ -17,14 +17,14 @@ describe('useAutoRefresh', () => {
     vi.useRealTimers();
   });
 
-  it('refreshes once per interval while the page stays visible', () => {
-    const refresh = vi.fn();
+  it('refreshes once per interval while the page stays visible', async () => {
+    const refresh = vi.fn().mockResolvedValue(undefined);
     renderHook(() => useAutoRefresh(refresh));
 
     vi.advanceTimersByTime(AUTO_REFRESH_INTERVAL_MS - 1);
     expect(refresh).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(1);
+    await vi.advanceTimersByTimeAsync(1);
     expect(refresh).toHaveBeenCalledTimes(1);
 
     vi.advanceTimersByTime(AUTO_REFRESH_INTERVAL_MS);
@@ -32,7 +32,7 @@ describe('useAutoRefresh', () => {
   });
 
   it('pauses while hidden and refreshes as soon as the page is visible again', () => {
-    const refresh = vi.fn();
+    const refresh = vi.fn().mockResolvedValue(undefined);
     renderHook(() => useAutoRefresh(refresh));
 
     setHidden(true);
@@ -44,7 +44,7 @@ describe('useAutoRefresh', () => {
   });
 
   it('does not refresh when the page was hidden only briefly', () => {
-    const refresh = vi.fn();
+    const refresh = vi.fn().mockResolvedValue(undefined);
     renderHook(() => useAutoRefresh(refresh));
 
     setHidden(true);
@@ -54,8 +54,32 @@ describe('useAutoRefresh', () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it('retries a minute later after a failure, then returns to the normal interval', async () => {
+    const refresh = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined);
+    renderHook(() => useAutoRefresh(refresh));
+
+    await vi.advanceTimersByTimeAsync(AUTO_REFRESH_INTERVAL_MS);
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(refresh).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(AUTO_REFRESH_INTERVAL_MS - 1);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not start another refresh while one is still running', async () => {
+    const refresh = vi.fn(() => new Promise<void>(() => {}));
+    renderHook(() => useAutoRefresh(refresh));
+
+    await vi.advanceTimersByTimeAsync(AUTO_REFRESH_INTERVAL_MS * 2);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('stops after unmount', () => {
-    const refresh = vi.fn();
+    const refresh = vi.fn().mockResolvedValue(undefined);
     const { unmount } = renderHook(() => useAutoRefresh(refresh));
     unmount();
 

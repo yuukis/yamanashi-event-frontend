@@ -76,6 +76,16 @@ describe('Root auto refresh', () => {
     expect(screen.queryByText(/Network Error/)).not.toBeInTheDocument();
   });
 
+  it('shows a new event even when only the groups request fails', async () => {
+    await renderRoot();
+
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED], lastModified: null });
+    vi.mocked(fetchGroups).mockRejectedValue(new Error('Network Error'));
+    await advance(AUTO_REFRESH_INTERVAL_MS);
+
+    expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
+  });
+
   it('recovers from an initial failure on the next refresh', async () => {
     vi.mocked(fetchEvents).mockRejectedValue(new Error('Network Error'));
     await renderRoot();

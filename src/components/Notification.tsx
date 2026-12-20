@@ -80,22 +80,18 @@ export function NotificationButton() {
 
   const isUnmountedRef = useRef(false);
 
-  const loadEvents = () => {
-    fetchUpcomingEvents(NOTIFICATION_EVENT_FIELDS)
-      .then((res) => {
-        if (!isUnmountedRef.current) {
-          setEvents(res.events);
-        }
-      })
-      .catch(() => {
-        // 新着一覧が空のまま(自動更新なら前回の内容のまま)表示されるだけなので、
-        // 取得失敗時は何もしない
-      });
+  const loadEvents = async () => {
+    const res = await fetchUpcomingEvents(NOTIFICATION_EVENT_FIELDS);
+    if (!isUnmountedRef.current) {
+      setEvents(res.events);
+    }
   };
 
   useEffect(() => {
     isUnmountedRef.current = false;
-    loadEvents();
+    loadEvents().catch(() => {
+      // 新着一覧が空のまま表示されるだけなので、取得失敗時は何もしない
+    });
 
     return () => {
       isUnmountedRef.current = true;
