@@ -48,6 +48,7 @@ import {
   useTodayDate,
 } from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
+import { REPORTS_PATH } from '../utils/eventReports';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 
@@ -65,6 +66,7 @@ export const STICKY_HEADING_STUCK_SHADOW = '0 6px 6px -6px rgba(0, 0, 0, 0.2)';
 const HEADER_NAV_LINKS = [
   { href: '/groups', label: 'コミュニティ' },
   { href: '/events', label: 'アーカイブ' },
+  { href: REPORTS_PATH, label: '開催レポート' },
   { href: '/guide', label: 'はじめての方へ' },
 ];
 
@@ -215,6 +217,11 @@ export function SiteFooter() {
           <WrapItem>
             <Link href={'/events'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               イベントアーカイブ
+            </Link>
+          </WrapItem>
+          <WrapItem>
+            <Link href={REPORTS_PATH} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
+              開催レポート
             </Link>
           </WrapItem>
           <WrapItem>

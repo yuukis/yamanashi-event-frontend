@@ -2,11 +2,12 @@ import { enrichEventsWithGroups, isFutureEvent, isPastEvent, isVisibleEvent } fr
 import { collectActiveGroupKeys, splitGroupsByActivity } from '../src/utils/groupActivity';
 import { sortByStartedAtAsc, sortByStartedAtDesc } from '../src/utils/eventSort';
 import { countKeywords } from '../src/utils/eventKeywords';
-import { buildEventListJsonLd, buildGroupPageJsonLd, buildGroupsIndexJsonLd, buildYearArchiveJsonLd } from '../src/utils/structuredData';
+import { buildEventListJsonLd, buildGroupPageJsonLd, buildGroupsIndexJsonLd, buildReportsJsonLd, buildYearArchiveJsonLd } from '../src/utils/structuredData';
 import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
 import { SITE_URL } from '../src/utils/site';
+import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
 import type { ApiEvent, ApiEventsSummary, ApiGroup, ApiGroupDetail, EventWithGroup } from '../src/types/events';
 
@@ -72,6 +73,7 @@ type ResolvedPage =
   | { kind: 'events-archive' }
   | { kind: 'events-year'; year: number }
   | { kind: 'groups-index' }
+  | { kind: 'reports' }
   | { kind: 'group'; key: string }
   | { kind: 'recap'; year: number };
 
@@ -139,6 +141,9 @@ function resolvePage(pathname: string): ResolvedPage | null {
   if (pathname === '/groups' || pathname === '/groups/') {
     return { kind: 'groups-index' };
   }
+  if (pathname === REPORTS_PATH || pathname === `${REPORTS_PATH}/`) {
+    return { kind: 'reports' };
+  }
   const recapMatch = pathname.match(/^\/recap\/(\d{4})\/?$/);
   if (recapMatch && isRecapYear(Number(recapMatch[1]))) {
     return { kind: 'recap', year: Number(recapMatch[1]) };
@@ -164,6 +169,8 @@ async function buildBotPageData(page: ResolvedPage): Promise<BotPageData> {
       return buildYearPageData(page.year);
     case 'groups-index':
       return buildGroupsIndexPageData();
+    case 'reports':
+      return buildReportsPageData();
     case 'group':
       return buildGroupPageData(page.key);
     case 'recap':
@@ -297,6 +304,35 @@ async function buildGroupsIndexPageData(): Promise<BotPageData> {
     description: `山梨県内で活動するITコミュニティ${groups.length}件を紹介しています。気になるコミュニティのページから過去の活動やイベント情報を確認できます。`,
     ogUrl: `${SITE_URL}/groups`,
     jsonLd: buildGroupsIndexJsonLd([...activeGroups, ...inactiveGroups]),
+    bodyHtml,
+  };
+}
+
+function buildReportsPageData(): BotPageData {
+  const reports = getEventReports();
+  const description = '山梨のITコミュニティが公開した、イベントの開催レポートを紹介しています。記事は掲載元のサイトで開きます。';
+
+  const bodyHtml = [
+    '<h1>開催レポート</h1>',
+    `<p>${description}</p>`,
+    ...groupReportsByYear(reports).map(({ year, reports: yearReports }) => {
+      const items = yearReports
+        .map((report) => (
+          `<li><a href="${escapeHtml(report.url)}">${escapeHtml(report.title)}</a>` +
+          `<span>${escapeHtml(report.community)}</span>` +
+          `<time datetime="${escapeHtml(report.publishedAt)}">${formatReportDate(report.publishedAt, { withYear: true })}</time>` +
+          `<span>${escapeHtml(formatReportSource(report))}</span></li>`
+        ))
+        .join('');
+      return `<h2>${year}年</h2><ul>${items}</ul>`;
+    }),
+  ].join('');
+
+  return {
+    title: '開催レポート - Yamanashi Developer Hub',
+    description,
+    ogUrl: `${SITE_URL}${REPORTS_PATH}`,
+    jsonLd: buildReportsJsonLd(reports),
     bodyHtml,
   };
 }
