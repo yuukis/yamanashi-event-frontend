@@ -349,6 +349,7 @@ export function EventDescriptionSummary({
   return (
     <Box as={'section'}
          aria-label={'AIによる要約'}
+         data-event-summary
          mt={'3'}
          p={'3'}
          bg={'bg.subtle'}

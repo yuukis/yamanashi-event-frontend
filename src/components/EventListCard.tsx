@@ -51,6 +51,21 @@ const SOON_DAYS = 14;
 // 外側に足すと、同じ幅の固定見出し(SectionToolbar)の両脇からはみ出して見えるため、内側に描く。
 const ONGOING_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-impact-500)';
 
+// タブレット(PC の表示でタッチ操作)の長押しで、リンクのプレビュー・文字の選択・
+// ドラッグが始まらないようにする。マウスで使う PC には影響させない。
+const TOUCH_LONG_PRESS_STYLES = {
+  '@media (hover: none) and (pointer: coarse)': {
+    userSelect: 'none',
+    WebkitTouchCallout: 'none',
+    '& a': { WebkitUserDrag: 'none' },
+    // ロゴは別のリンクで、カードの長押しの対象外なので、ブラウザの動きを残す
+    '& a[data-group-logo]': { WebkitTouchCallout: 'default', WebkitUserDrag: 'auto' },
+    // AI要約もカードの長押しの対象外。文章を選択してコピーできるようにする
+    '& [data-event-summary]': { userSelect: 'text', WebkitTouchCallout: 'default' },
+    '& [data-event-summary] a': { WebkitUserDrag: 'auto' },
+  },
+};
+
 type DayLabel = { text: string; emphasis: boolean };
 
 function getDayLabel(d: EventCardData): DayLabel | null {
@@ -115,6 +130,7 @@ function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string 
         <Box as={'a'}
              href={buildGroupPagePath(d.group_key!)}
              aria-label={label}
+             data-group-logo
              display={'block'}
              position={'relative'}
              zIndex={1}
@@ -225,7 +241,7 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
         </Portal>
       </Popover>
       {d.isDesktopScreenSize ? (
-        <Menu placement={'bottom-end'} isLazy>
+        <Menu placement={'bottom-end'} isLazy isOpen={d.isMenuOpen} onOpen={d.onMenuOpen} onClose={d.onMenuClose}>
           <MenuButton as={IconButton}
                       aria-label={'イベントのメニュー'}
                       icon={<FiMoreHorizontal />}
@@ -337,6 +353,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                gridTemplateAreas={layout.areas}
                gridTemplateColumns={layout.columns}
                sx={{
+                 ...(d.isDesktopScreenSize && TOUCH_LONG_PRESS_STYLES),
                  [NARROW_SCREEN_MEDIA]: {
                    gridTemplateAreas: hasImage
                      ? `"date thumb" "title title" "meta meta" "foot foot"`
@@ -356,10 +373,14 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                    ? { boxShadow: `${ONGOING_RING_SHADOW}, var(--chakra-shadows-md)` }
                    : { boxShadow: 'md', borderColor: 'border.strong' },
                }}
+               onTouchStart={d.handleTouchStart}
+               onTouchMove={d.handleTouchMove}
+               onTouchEnd={d.handleTouchEnd}
+               {...(d.isDesktopScreenSize && {
+                 onTouchCancel: d.resetState,
+                 onContextMenu: d.handleContextMenu,
+               })}
                {...(!d.isDesktopScreenSize && {
-                 onTouchStart: d.handleTouchStart,
-                 onTouchMove: d.handleTouchMove,
-                 onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
                  _active: { bg: d.is_ongoing ? 'bg.impactSubtleHover' : 'bg.subtle' },
                })}
@@ -640,12 +661,17 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                alignItems={'center'}
                px={{ base: '3', md: '5' }}
                py={'3'}
+               sx={d.isDesktopScreenSize ? TOUCH_LONG_PRESS_STYLES : undefined}
                transition={'background-color 150ms ease-out'}
                _hover={{ md: { bg: 'bg.subtle' } }}
+               onTouchStart={d.handleTouchStart}
+               onTouchMove={d.handleTouchMove}
+               onTouchEnd={d.handleTouchEnd}
+               {...(d.isDesktopScreenSize && {
+                 onTouchCancel: d.resetState,
+                 onContextMenu: d.handleContextMenu,
+               })}
                {...(!d.isDesktopScreenSize && {
-                 onTouchStart: d.handleTouchStart,
-                 onTouchMove: d.handleTouchMove,
-                 onTouchEnd: d.handleTouchEnd,
                  userSelect: 'none',
                  _active: { bg: 'bg.subtle' },
                })}

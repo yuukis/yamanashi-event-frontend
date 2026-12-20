@@ -318,6 +318,175 @@ describe.each([
     });
   });
 
+  describe('長押し', () => {
+    const touchAt = (clientX: number) => ({ touches: [{ clientX, clientY: 10 }] });
+    const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('タブレットでは「…」と同じメニューを開き、離してもリンクを開かず、メニューも閉じない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+
+      fireEvent.touchStart(link, touchAt(10));
+      expect(fireEvent.contextMenu(link)).toBe(false);
+      wait(700);
+      expect(screen.getByRole('button', { name: 'イベントのメニュー' })).toHaveAttribute('aria-expanded', 'true');
+      // preventDefault されると false が返る(続くクリックが起きない)
+      expect(fireEvent.touchEnd(link)).toBe(false);
+      wait(700);
+      expect(screen.getByRole('button', { name: 'イベントのメニュー', hidden: true })).toHaveAttribute('aria-expanded', 'true');
+      // 偽のタイマーでは表示のアニメーションが進まないため、role ではなく文言で探す
+      expect(screen.getByText('情報提供元のページを開く')).toBeInTheDocument();
+    });
+
+    it('タブレットの短いタップはリンクに任せ、指を動かしたときもメニューを開かない', () => {
+      mockMatchMedia(true);
+      const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+
+      fireEvent.touchStart(link, touchAt(10));
+      wait(100);
+      expect(fireEvent.touchEnd(link)).toBe(true);
+      fireEvent.touchStart(link, touchAt(10));
+      fireEvent.touchMove(link, touchAt(40));
+      wait(700);
+      fireEvent.touchEnd(link);
+
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'イベントのメニュー' })).toHaveAttribute('aria-expanded', 'false');
+      windowOpenSpy.mockRestore();
+    });
+
+    const menuButton = () => screen.getByRole('button', { name: 'イベントのメニュー', hidden: true });
+
+    it('2本指で触れて離したあとに、メニューを開かない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+      const [a, b] = [{ clientX: 10, clientY: 10 }, { clientX: 60, clientY: 10 }];
+
+      fireEvent.touchStart(link, { touches: [a] });
+      fireEvent.touchStart(link, { touches: [a, b] });
+      wait(100);
+      fireEvent.touchEnd(link, { touches: [a] });
+      fireEvent.touchEnd(link, { touches: [] });
+      wait(1000);
+      expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+
+      // 次のタップは普通にリンクとして働く
+      fireEvent.touchStart(link, touchAt(10));
+      wait(100);
+      expect(fireEvent.touchEnd(link)).toBe(true);
+    });
+
+    it('スクロール直後に触れ続けても、ブラウザのリンクのメニューを出さない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+      const scrollYSpy = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(100);
+
+      fireEvent.scroll(window);
+      fireEvent.touchStart(link, touchAt(10));
+      expect(fireEvent.contextMenu(link)).toBe(false);
+      fireEvent.touchEnd(link);
+      expect(fireEvent.contextMenu(link)).toBe(true);
+      scrollYSpy.mockRestore();
+    });
+
+    it('前にメニューの外側でスクロールしていても、長押しの指を離したときに閉じない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      const link = screen.getByRole('link', { name: pastEvent.title });
+
+      fireEvent.click(menuButton());
+      wait(500);
+      expect(menuButton()).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.touchStart(document.body, touchAt(10));
+      fireEvent.touchCancel(document.body);
+      fireEvent.click(menuButton());
+      wait(500);
+      expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+
+      fireEvent.touchStart(link, touchAt(10));
+      wait(700);
+      fireEvent.touchEnd(link);
+      wait(500);
+      expect(menuButton()).toHaveAttribute('aria-expanded', 'true');
+
+      // そのあとの外側のタップでは閉じる
+      fireEvent.touchStart(document.body, touchAt(10));
+      fireEvent.touchEnd(document.body);
+      wait(500);
+      expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('画面を回転して戻したときに、メニューを勝手に開かない', () => {
+      let isWide = true;
+      const listeners = new Set<(e: { matches: boolean }) => void>();
+      const original = window.matchMedia;
+      window.matchMedia = ((media: string) => ({
+        media,
+        get matches() { return isWide; },
+        addListener: (fn: never) => listeners.add(fn),
+        removeListener: (fn: never) => listeners.delete(fn),
+        addEventListener: (_type: string, fn: never) => listeners.add(fn),
+        removeEventListener: (_type: string, fn: never) => listeners.delete(fn),
+      })) as unknown as typeof window.matchMedia;
+      const rotate = (wide: boolean) => act(() => {
+        isWide = wide;
+        [...listeners].forEach((fn) => fn({ matches: wide, media: '(min-width: 768px)' } as never));
+      });
+
+      try {
+        renderWithChakra(<Component event={pastEvent} />);
+        fireEvent.click(menuButton());
+        expect(menuButton()).toHaveAttribute('aria-expanded', 'true');
+        rotate(false);
+        expect(menuButton()).not.toHaveAttribute('aria-expanded');
+        rotate(true);
+        expect(menuButton()).toHaveAttribute('aria-expanded', 'false');
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
+    it('AI要約の文章は、長押しで選択できるままにする', () => {
+      mockMatchMedia(true);
+      vi.mocked(useEventSummarizerSupport).mockReturnValue(true);
+      renderWithChakra(<Component event={pastEvent} enableSummarizer />);
+      fireEvent.click(menuButton());
+      fireEvent.click(screen.getByText(SUMMARY_MENU_ITEM));
+
+      // jsdom はメディアクエリを解釈しないため、指定の対象になる印と、出力された CSS を見る
+      expect(screen.getByRole('region', { name: 'AIによる要約' })).toHaveAttribute('data-event-summary');
+      const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).map((rule) => rule.cssText).join('\n');
+      expect(css).toMatch(/\[data-event-summary\]\s*\{[^}]*user-select:\s*text/);
+    });
+
+    it('マウスの右クリックではブラウザのメニューを出す', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={pastEvent} />);
+      expect(fireEvent.contextMenu(screen.getByRole('link', { name: pastEvent.title }))).toBe(true);
+    });
+
+    it('スマホでは下から出るメニューを開く', () => {
+      mockMatchMedia(false);
+      renderWithChakra(<Component event={pastEvent} />);
+
+      fireEvent.touchStart(screen.getByText(pastEvent.title), touchAt(10));
+      wait(700);
+      expect(screen.getByRole('button', { name: 'キャンセル' })).toBeInTheDocument();
+    });
+  });
+
   describe('PC のメニュー', () => {
     beforeEach(() => mockMatchMedia(true));
 
