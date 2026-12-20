@@ -14,10 +14,12 @@ function makeEvent(started_at: string, open_status = 'close'): ApiEvent {
   };
 }
 
+const NOW = new Date('2026-12-19T12:00:00+09:00');
+
 describe('buildYearActivityCells', () => {
   it('pads the first week so that January 1st sits on its weekday row', () => {
     // 2026-01-01 は木曜日
-    const cells = buildYearActivityCells([], 2026, '2026-12-19');
+    const cells = buildYearActivityCells([], 2026, NOW);
 
     expect(cells.slice(0, 4).every((cell) => cell.dateKey === null)).toBe(true);
     expect(cells[4].dateKey).toBe('2026-01-01');
@@ -26,7 +28,7 @@ describe('buildYearActivityCells', () => {
   });
 
   it('includes February 29th in leap years', () => {
-    const days = buildYearActivityCells([], 2024, '2024-12-31').filter(isYearActivityDay);
+    const days = buildYearActivityCells([], 2024, new Date('2024-12-31T12:00:00+09:00')).filter(isYearActivityDay);
 
     expect(days).toHaveLength(366);
     expect(days.some((day) => day.dateKey === '2024-02-29')).toBe(true);
@@ -41,7 +43,7 @@ describe('buildYearActivityCells', () => {
       makeEvent('2026-05-18T19:00:00+09:00'),
     ];
 
-    const days = buildYearActivityCells(events, 2026, '2026-12-19').filter(isYearActivityDay);
+    const days = buildYearActivityCells(events, 2026, NOW).filter(isYearActivityDay);
     const may17 = days.find((day) => day.dateKey === '2026-05-17');
     const may18 = days.find((day) => day.dateKey === '2026-05-18');
 
@@ -57,7 +59,7 @@ describe('buildYearActivityCells', () => {
       makeEvent('2026-12-27T13:00:00+09:00', 'preopen'),
     ];
 
-    const days = buildYearActivityCells(events, 2026, '2026-12-19').filter(isYearActivityDay);
+    const days = buildYearActivityCells(events, 2026, NOW).filter(isYearActivityDay);
     const today = days.find((day) => day.dateKey === '2026-12-19');
     const upcoming = days.find((day) => day.dateKey === '2026-12-27');
 
@@ -66,11 +68,19 @@ describe('buildYearActivityCells', () => {
     expect(days.find((day) => day.dateKey === '2026-12-18')?.isFuture).toBe(false);
   });
 
+  it('does not mark an ended event as upcoming while open_status lags behind', () => {
+    const events = [makeEvent('2026-12-19T10:00:00+09:00', 'open')];
+
+    const days = buildYearActivityCells(events, 2026, NOW).filter(isYearActivityDay);
+
+    expect(days.find((day) => day.dateKey === '2026-12-19')?.isUpcoming).toBe(false);
+  });
+
   it('flags days that only have events excluded by the current filter', () => {
     const shown = makeEvent('2026-03-01T10:00:00+09:00');
     const hidden = makeEvent('2026-03-08T10:00:00+09:00');
 
-    const days = buildYearActivityCells([shown], 2026, '2026-12-19', [shown, hidden]).filter(isYearActivityDay);
+    const days = buildYearActivityCells([shown], 2026, NOW, [shown, hidden]).filter(isYearActivityDay);
 
     expect(days.find((day) => day.dateKey === '2026-03-01')).toMatchObject({ level: 1, hasHiddenEvents: false });
     expect(days.find((day) => day.dateKey === '2026-03-08')).toMatchObject({ level: 0, hasHiddenEvents: true });
@@ -84,7 +94,7 @@ describe('buildYearActivityCells', () => {
       makeEvent('2026-01-01T10:00:00+09:00'),
     ];
 
-    const days = buildYearActivityCells(events, 2026, '2026-12-19').filter(isYearActivityDay);
+    const days = buildYearActivityCells(events, 2026, NOW).filter(isYearActivityDay);
 
     expect(days.reduce((sum, day) => sum + day.events.length, 0)).toBe(1);
   });

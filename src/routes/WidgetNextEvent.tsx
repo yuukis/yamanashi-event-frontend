@@ -4,61 +4,69 @@ import { NextEventBanner } from '../components/NextEventBanner';
 import { WidgetEventError } from '../components/WidgetEventItem';
 import { fetchGroup, fetchGroupEvents } from '../utils/api';
 import { extractErrorMessage } from '../utils/widgetEvents';
-import { isFutureEvent } from '../utils/eventGroups';
-import { sortByStartedAtAsc } from '../utils/eventSort';
+import { useEventsByTiming } from '../utils/eventTiming';
 import { WIDGET_NEXT_EVENT_FIELDS, WIDGET_GROUP_FIELDS } from '../utils/widgetFields';
 import type { ApiEvent, ApiGroupDetail } from '../types/events';
 
-type NextEventState = {
-  isLoading: boolean;
-  group: ApiGroupDetail | null;
-  nextEvent: ApiEvent | null;
-  errorMessage: string;
-};
+const NO_EVENTS: ApiEvent[] = [];
 
 function WidgetNextEvent() {
   const { groupKey } = useParams<{ groupKey: string }>();
-  const [data, setData] = useState<NextEventState>({
-    isLoading: true,
-    group: null,
-    nextEvent: null,
-    errorMessage: '',
-  });
+  // 取得が終わるまでは null
+  const [events, setEvents] = useState<ApiEvent[] | null>(null);
+  const [group, setGroup] = useState<ApiGroupDetail | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const { futureEvents } = useEventsByTiming(events ?? NO_EVENTS);
+  const nextEvent = futureEvents[0] ?? null;
+  // コミュニティの情報は、次回の予定がないときの表示にだけ使う。
+  // 表示中に最後の予定が終わった場合も、その時点で取得する。
+  const needsGroup = events !== null && !nextEvent && !group;
 
   useEffect(() => {
+    setEvents(null);
+    setGroup(null);
+    setErrorMessage('');
     if (!groupKey) {
       return;
     }
     let cancelled = false;
-    setData({ isLoading: true, group: null, nextEvent: null, errorMessage: '' });
-    (async () => {
-      try {
-        const eventsPage = await fetchGroupEvents(groupKey, { fields: WIDGET_NEXT_EVENT_FIELDS });
-        if (cancelled) {
-          return;
+    fetchGroupEvents(groupKey, { fields: WIDGET_NEXT_EVENT_FIELDS })
+      .then((eventsPage) => {
+        if (!cancelled) {
+          setEvents(eventsPage.events);
         }
-        const nextEvent = eventsPage.events.filter(isFutureEvent).sort(sortByStartedAtAsc)[0] ?? null;
-        if (nextEvent) {
-          setData({ isLoading: false, group: null, nextEvent, errorMessage: '' });
-          return;
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setErrorMessage(extractErrorMessage(err));
         }
-
-        const group = await fetchGroup(groupKey, WIDGET_GROUP_FIELDS);
-        if (cancelled) {
-          return;
-        }
-        setData({ isLoading: false, group, nextEvent: null, errorMessage: '' });
-      } catch (err) {
-        if (cancelled) {
-          return;
-        }
-        setData({ isLoading: false, group: null, nextEvent: null, errorMessage: extractErrorMessage(err) });
-      }
-    })();
+      });
     return () => {
       cancelled = true;
     };
   }, [groupKey]);
+
+  useEffect(() => {
+    if (!groupKey || !needsGroup) {
+      return;
+    }
+    let cancelled = false;
+    fetchGroup(groupKey, WIDGET_GROUP_FIELDS)
+      .then((fetchedGroup) => {
+        if (!cancelled) {
+          setGroup(fetchedGroup);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setErrorMessage(extractErrorMessage(err));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [groupKey, needsGroup]);
 
   document.title = 'Yamanashi Developer Hub - 次回イベント予定ウィジェット';
 
@@ -66,7 +74,13 @@ function WidgetNextEvent() {
     return <WidgetEventError message={'コミュニティが指定されていません'} />;
   }
 
-  return <NextEventBanner {...data} />;
+  return (
+    <NextEventBanner isLoading={!errorMessage && (events === null || needsGroup)}
+                     group={group}
+                     nextEvent={nextEvent}
+                     errorMessage={errorMessage}
+                     />
+  );
 }
 
 export default WidgetNextEvent;

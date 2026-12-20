@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { DependencyList } from 'react';
 import type { ApiEvent } from '../types/events';
-import { isFutureEvent, isPastEvent } from './eventGroups';
-import { sortByStartedAtAsc, sortByStartedAtDesc } from './eventSort';
+import { useEventsByTiming } from './eventTiming';
 
 export type WidgetEventsState = {
   isLoading: boolean;
@@ -17,12 +16,12 @@ export function extractErrorMessage(err: unknown): string {
 }
 
 export function useWidgetEvents(fetcher: () => Promise<{ events: ApiEvent[] }>, deps: DependencyList): WidgetEventsState {
-  const [data, setData] = useState<WidgetEventsState>({
+  const [data, setData] = useState<{ isLoading: boolean; events: ApiEvent[]; errorMessage: string }>({
     isLoading: true,
-    pastEvents: [],
-    futureEvents: [],
+    events: [],
     errorMessage: '',
   });
+  const { futureEvents, pastEvents } = useEventsByTiming(data.events);
   useEffect(() => {
     let cancelled = false;
     setData((previous) => ({ ...previous, isLoading: true, errorMessage: '' }));
@@ -32,17 +31,12 @@ export function useWidgetEvents(fetcher: () => Promise<{ events: ApiEvent[] }>, 
         if (cancelled) {
           return;
         }
-        setData({
-          isLoading: false,
-          pastEvents: events.filter(isPastEvent).sort(sortByStartedAtDesc),
-          futureEvents: events.filter(isFutureEvent).sort(sortByStartedAtAsc),
-          errorMessage: '',
-        });
+        setData({ isLoading: false, events, errorMessage: '' });
       } catch (err) {
         if (cancelled) {
           return;
         }
-        setData({ isLoading: false, pastEvents: [], futureEvents: [], errorMessage: extractErrorMessage(err) });
+        setData({ isLoading: false, events: [], errorMessage: extractErrorMessage(err) });
       }
     })();
     return () => {
@@ -51,5 +45,5 @@ export function useWidgetEvents(fetcher: () => Promise<{ events: ApiEvent[] }>, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
-  return data;
+  return { isLoading: data.isLoading, pastEvents, futureEvents, errorMessage: data.errorMessage };
 }

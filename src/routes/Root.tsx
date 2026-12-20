@@ -29,8 +29,8 @@ import {
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
 import { FiCalendar } from 'react-icons/fi';
-import { sortByStartedAtAsc, sortByStartedAtDesc } from '../utils/eventSort';
-import { enrichEventsWithGroups, isFutureEvent, isPastEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
+import { useEventsByTiming } from '../utils/eventTiming';
+import { enrichEventsWithGroups, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
 import { fetchEvents, fetchGroups } from '../utils/api';
@@ -81,8 +81,7 @@ function orderGroupsForRoot(
 
 type RootState = {
   isLoading: boolean;
-  pastEvents: EventWithGroup[];
-  futureEvents: EventWithGroup[];
+  events: EventWithGroup[];
   groups: ApiGroup[];
   lastModified: string | null;
   errorMessage: string;
@@ -98,12 +97,12 @@ function Root() {
   const selectedArea = (selectedGroup || selectedKeyword) ? null : (searchParams.get('area') as AreaKey | null);
   const [data, setData] = useState<RootState>({
     isLoading: true,
-    pastEvents: [],
-    futureEvents: [],
+    events: [],
     groups: [],
     lastModified: null,
     errorMessage: ''
   });
+  const { futureEvents: allFutureEvents, pastEvents: allPastEvents } = useEventsByTiming(data.events);
 
   const [isPastExpanded, setIsPastExpanded] = useState(() => window.location.hash.length > 1);
   const [pendingJumpAnchorId, setPendingJumpAnchorId] = useState<string | null>(null);
@@ -135,8 +134,7 @@ function Root() {
       catch (err: unknown) {
         const data = {
           isLoading: false,
-          pastEvents: [],
-          futureEvents: [],
+          events: [],
           groups: [],
           lastModified: null,
           errorMessage: err instanceof Error ? err.message : String(err)
@@ -151,8 +149,7 @@ function Root() {
       );
       const data = {
         isLoading: false,
-        pastEvents: events.filter(isPastEvent).sort(sortByStartedAtDesc),
-        futureEvents: events.filter(isFutureEvent).sort(sortByStartedAtAsc),
+        events,
         groups,
         lastModified: eventsResponse.lastModified,
         errorMessage: ''
@@ -168,7 +165,7 @@ function Root() {
     }
 
     window.requestAnimationFrame(scrollToCurrentHash);
-  }, [data.errorMessage, data.isLoading, data.futureEvents, data.pastEvents]);
+  }, [data.errorMessage, data.isLoading, data.events]);
 
   // ヘッダーのカレンダーや通知、右カラムのパネルから、まだ描画されていない
   // (畳まれた)日付・イベントへ移動しようとしたら、一覧を開いてから移動する。
@@ -211,11 +208,11 @@ function Root() {
     setSearchParams(area ? { area } : {}, { replace: true });
   };
 
-  const keywordCounts = countKeywords([...data.futureEvents, ...data.pastEvents]);
-  const areaCounts = countAreas([...data.futureEvents, ...data.pastEvents]);
+  const keywordCounts = countKeywords([...allFutureEvents, ...allPastEvents]);
+  const areaCounts = countAreas([...allFutureEvents, ...allPastEvents]);
   const groupSelectorItems = orderGroupsForRoot(
-    countGroups(data.futureEvents, data.groups),
-    countGroups(data.pastEvents, data.groups),
+    countGroups(allFutureEvents, data.groups),
+    countGroups(allPastEvents, data.groups),
   );
   const selectedGroupDetail = selectedGroup
     ? data.groups.find((group) => group.key === selectedGroup)
@@ -223,8 +220,8 @@ function Root() {
   const selectedGroupName = selectedGroup ? (selectedGroupDetail?.title ?? selectedGroup) : null;
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
   const hasActiveFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
-  const futureEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.futureEvents, selectedKeyword), selectedGroup), selectedArea);
-  const pastEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.pastEvents, selectedKeyword), selectedGroup), selectedArea);
+  const futureEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allFutureEvents, selectedKeyword), selectedGroup), selectedArea);
+  const pastEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allPastEvents, selectedKeyword), selectedGroup), selectedArea);
 
   const anchoredDateKeys = new Set<string>();
 
@@ -403,7 +400,7 @@ function Root() {
                  pt={'3'}
                  >
             <EventCalendarPanel events={[...futureEvents, ...pastEvents]}
-                                rangeEvents={[...data.futureEvents, ...data.pastEvents]}
+                                rangeEvents={[...allFutureEvents, ...allPastEvents]}
                                 notice={hasActiveFilter ? (
                                   <ActiveFilterBadge selectedKeyword={selectedKeyword}
                                                      selectedGroupName={selectedGroupName}

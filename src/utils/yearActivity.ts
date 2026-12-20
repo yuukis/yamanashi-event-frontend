@@ -1,5 +1,5 @@
 import { formatEventDateKey } from './eventAnchors';
-import { isPastEvent } from './eventGroups';
+import { isFutureEvent } from './eventGroups';
 import type { ApiEvent } from '../types/events';
 
 // 1日あたりの件数を何段階の濃さで塗るか。3件以上は同じ濃さにする。
@@ -33,9 +33,10 @@ export function isYearActivityDay<T extends ApiEvent>(cell: YearActivityCell<T>)
 export function buildYearActivityCells<T extends ApiEvent>(
   events: T[],
   year: number,
-  todayKey: string,
+  now: Date,
   allEvents: ApiEvent[] = [],
 ): YearActivityCell<T>[] {
+  const todayKey = formatEventDateKey(now);
   const eventsByDate = groupByDate(events, year);
   const allEventsByDate = groupByDate(allEvents, year);
 
@@ -49,7 +50,7 @@ export function buildYearActivityCells<T extends ApiEvent>(
       dateKey,
       events: dayEvents,
       level: Math.min(dayEvents.length, YEAR_ACTIVITY_MAX_LEVEL),
-      isUpcoming: dayEvents.some((event) => !isPastEvent(event)),
+      isUpcoming: dayEvents.some((event) => isFutureEvent(event, now)),
       isToday: dateKey === todayKey,
       isFuture: dateKey > todayKey,
       hasHiddenEvents: dayEvents.length === 0 && allEventsByDate.has(dateKey),

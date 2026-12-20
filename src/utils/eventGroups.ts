@@ -28,12 +28,15 @@ export function isVisibleEvent(event: ApiEvent) {
   return event.open_status !== 'cancelled';
 }
 
-export function isPastEvent(event: ApiEvent) {
-  return event.open_status === 'close';
+// open_status は API 側の同期やキャッシュの都合で、終了後もしばらく
+// close にならない。終了時刻を過ぎていれば close を待たずに終了とみなす。
+export function isPastEvent(event: ApiEvent, now: Date) {
+  return event.open_status === 'close'
+    || (isVisibleEvent(event) && now.getTime() > new Date(event.ended_at).getTime());
 }
 
-export function isFutureEvent(event: ApiEvent) {
-  return isVisibleEvent(event) && !isPastEvent(event);
+export function isFutureEvent(event: ApiEvent, now: Date) {
+  return isVisibleEvent(event) && !isPastEvent(event, now);
 }
 
 export function isArchiveEvent(event: ApiEvent) {
