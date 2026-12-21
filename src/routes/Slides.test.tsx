@@ -323,4 +323,19 @@ describe('Slides', () => {
     fireEvent.click(screen.getByText('主催'));
     expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
   });
+
+  it('takes the focus off the opened link, so Space resumes the slides', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const link = screen.getByRole('link', { name: '参加申込ページを開く' });
+    link.focus();
+    fireEvent.click(link);
+    expect(screen.getByText('一時停止中')).toBeInTheDocument();
+    expect(link).not.toHaveFocus();
+
+    fireEvent.keyDown(document.activeElement ?? window, { key: ' ' });
+    expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
+  });
 });

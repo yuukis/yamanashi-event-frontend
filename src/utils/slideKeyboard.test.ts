@@ -39,6 +39,12 @@ describe('getSlideKeyAction', () => {
     expect(key('ArrowRight', { altKey: true })).toBeNull();
   });
 
+  it('toggles pause with Space even when a link has focus', () => {
+    const link = document.createElement('a');
+    link.href = 'https://example.com/';
+    expect(key(' ', { target: link })).toBe('togglePause');
+  });
+
   it('lets a focused button handle Space itself', () => {
     const button = document.createElement('button');
     expect(key(' ', { target: button })).toBeNull();

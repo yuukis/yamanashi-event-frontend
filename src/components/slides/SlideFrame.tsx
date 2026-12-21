@@ -26,8 +26,13 @@ export function SiteLogo({ className }: { className: string }) {
 // サイト名はロゴにあるので、フッターでは重ねない。
 export function SlideFrame({ position, total, className, showsLogo = true, onOpenLink, children }: SlideFrameProps) {
   const handleClick = (event: MouseEvent<HTMLElement>) => {
-    if (event.target instanceof Element && event.target.closest('a[href]')) {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (link) {
       onOpenLink?.();
+      // 押したリンクにフォーカスを残さない(戻ってきたとき、キー操作がスライドに効くように)。
+      if (link instanceof HTMLElement) {
+        link.blur();
+      }
     }
   };
   return (

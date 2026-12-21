@@ -9,8 +9,10 @@ export type SlideKeyboardActions = {
 
 // ボタンなどにフォーカスがあるときの Space / Enter は、その要素自身の操作に任せる
 // (ここでも処理すると、一時停止ボタンを押したのに二重に切り替わる)。
+// Space を自分で扱う要素(ボタンを押す、入力欄に空白を打つ)。リンクは Space では何もしないので含めない
+// (QR コードの枠を押した後にリンクにフォーカスが残っていても、Space で再開できるように)。
 function isInteractiveTarget(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('button, a, input, select, textarea, [contenteditable="true"]') !== null;
+  return target instanceof Element && target.closest('button, input, select, textarea, [contenteditable="true"]') !== null;
 }
 
 // ← → (PageUp / PageDown も。プレゼン用リモコンが送るキー)で前後、Space で一時停止と再開、F で全画面。
