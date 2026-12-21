@@ -63,11 +63,26 @@ describe('NotificationButton', () => {
     expect(await screen.findByText('新着イベント')).toBeInTheDocument();
   });
 
-  it('shows the empty-state message when there are no new events', async () => {
+  it('shows the empty-state message without the count or the clear button when there are no new events', async () => {
     renderWithChakra(<NotificationButton />);
     openPopover();
 
     expect(await screen.findByText('新着イベントはありません')).toBeInTheDocument();
+    expect(screen.getByText('新しく登録されたイベントがここに表示されます')).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+件$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'すべてクリア' })).not.toBeInTheDocument();
+  });
+
+  it('shows the number of new events next to the title', async () => {
+    mockFetchEvents([
+      makeFutureEvent({ uid: 'e1', title: 'First' }),
+      makeFutureEvent({ uid: 'e2', title: 'Second' }),
+    ]);
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    await screen.findByText('First');
+    expect(screen.getByText('2件')).toBeInTheDocument();
   });
 
   it('shows the "Webプッシュ通知" title above the notify description', async () => {
@@ -77,17 +92,85 @@ describe('NotificationButton', () => {
     expect(await screen.findByText('Webプッシュ通知')).toBeInTheDocument();
   });
 
-  it('lists a new event with its start date/time and title, and jumps to it on click', async () => {
-    mockFetchEvents([makeFutureEvent({ uid: 'e1', title: '甲府もくもく会', started_at: '2026-01-15T19:00:00+09:00' })]);
+  it('lists a new event with its start date/time, title and community, and jumps to it on click', async () => {
+    mockFetchEvents([makeFutureEvent({
+      uid: 'e1',
+      title: '甲府もくもく会',
+      group_name: 'もくもくコミュニティ',
+      started_at: '2026-01-15T19:00:00+09:00',
+    })]);
     renderWithChakra(<NotificationButton />);
     openPopover();
 
     expect(await screen.findByText('甲府もくもく会')).toBeInTheDocument();
-    expect(screen.getByText('1/15(木) 19:00-')).toBeInTheDocument();
+    // 「/」だけ細字にしているため、「1/15」は要素をまたいで並ぶ。
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '1/15')).toBeInTheDocument();
+    expect(screen.getByText('木 19:00〜')).toBeInTheDocument();
+    expect(screen.getByText('もくもくコミュニティ')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('甲府もくもく会'));
 
     expect(jumpToAnchor).toHaveBeenCalledWith(getEventAnchorId('e1'));
+  });
+
+  it('shows the year above the date only for an event in another year', async () => {
+    mockFetchEvents([
+      makeFutureEvent({ uid: 'e1', title: 'This Year', started_at: '2026-01-15T10:00:00+09:00' }),
+      makeFutureEvent({ uid: 'e2', title: 'Next Year', started_at: '2027-01-15T10:00:00+09:00' }),
+    ]);
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    await screen.findByText('Next Year');
+    expect(screen.getAllByText(/^\d{4}年$/)).toHaveLength(1);
+    expect(screen.getByText('2027年')).toBeInTheDocument();
+  });
+
+  it('shows the owner name when the event has no community', async () => {
+    mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Solo Event', group_name: null, owner_name: '主催者さん' })]);
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    await screen.findByText('Solo Event');
+    expect(screen.getByText('主催者さん')).toBeInTheDocument();
+  });
+
+  it('shows the owner name when the community name is empty', async () => {
+    mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Blank Group Event', group_name: '', owner_name: '主催者さん' })]);
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    await screen.findByText('Blank Group Event');
+    expect(screen.getByText('主催者さん')).toBeInTheDocument();
+  });
+
+  it('shows a progress indicator and disables the switch while the push setting is being changed', async () => {
+    let resolvePermission: (value: NotificationPermission) => void = () => {};
+    const permission = new Promise<NotificationPermission>((resolve) => { resolvePermission = resolve; });
+    vi.stubGlobal('Notification', { requestPermission: () => permission });
+    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}) }, configurable: true });
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    const pushSwitch = await screen.findByRole('checkbox', { name: 'Webプッシュ通知' });
+    fireEvent.click(pushSwitch);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('設定中…');
+    expect(pushSwitch).toBeDisabled();
+
+    await act(async () => {
+      resolvePermission('denied');
+    });
+
+    expect(screen.queryByText('設定中…')).not.toBeInTheDocument();
+    expect(pushSwitch).not.toBeDisabled();
+
+    alertSpy.mockRestore();
+    vi.unstubAllGlobals();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (navigator as any).serviceWorker;
   });
 
   it('sorts new events by start time ascending', async () => {
@@ -128,7 +211,7 @@ describe('NotificationButton', () => {
     openPopover();
 
     await screen.findByText('Clearable Event');
-    fireEvent.click(screen.getByRole('button', { name: '新着通知をクリア' }));
+    fireEvent.click(screen.getByRole('button', { name: 'すべてクリア' }));
 
     expect(screen.queryByText('Clearable Event')).not.toBeInTheDocument();
     expect(screen.getByText('新着イベントはありません')).toBeInTheDocument();
@@ -194,7 +277,7 @@ describe('NotificationButton', () => {
     expect(data.acknowledgedDotUids).toEqual(['e2']);
   });
 
-  it('hides the new-events area when LocalStorage is unavailable, but keeps the description and notify button', async () => {
+  it('hides the new-events area when LocalStorage is unavailable, but keeps the description and notify switch', async () => {
     const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('QuotaExceededError');
     });
@@ -205,16 +288,16 @@ describe('NotificationButton', () => {
     await screen.findByText('新着イベント');
     expect(screen.queryByText('新着イベントはありません')).not.toBeInTheDocument();
     expect(screen.getByText(/新しくイベントが登録されたら通知します/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /通知を受け取る|通知を解除する/ })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Webプッシュ通知' })).toBeInTheDocument();
 
     setItemSpy.mockRestore();
   });
 
-  it('requests only the fields it actually uses (uid, title, started_at, updated_at, open_status)', async () => {
+  it('requests only the fields it actually uses', async () => {
     renderWithChakra(<NotificationButton />);
 
     await screen.findByRole('button', { name: 'Notification' });
 
-    expect(fetchUpcomingEvents).toHaveBeenCalledWith('uid,title,started_at,updated_at,open_status');
+    expect(fetchUpcomingEvents).toHaveBeenCalledWith('uid,title,started_at,updated_at,open_status,group_name,owner_name');
   });
 });
