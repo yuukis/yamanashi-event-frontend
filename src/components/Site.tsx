@@ -474,7 +474,18 @@ export function ICalendarButton() {
           </Grid>
         </PopoverHeader>
         <PopoverCloseButton />
-        <PopoverBody>
+        {/* ふきだしは固定ヘッダーの中にあり、ページをスクロールしても動かない。
+            その日の一覧やカレンダー登録を開いて画面より高くなったときに下端へ
+            指が届くよう、本文を画面の高さに収めて中でスクロールさせる。
+            外枠でスクロールさせると矢印が切れるため本文に付ける。
+            4.5rem はふきだしの見出しとヘッダーとの間・画面下の余白の分。 */}
+        <PopoverBody maxH={{
+                       base: `calc(100dvh - ${HEADER_HEIGHT.base} - 4.5rem)`,
+                       md: `calc(100dvh - ${HEADER_HEIGHT.md} - 4.5rem)`,
+                     }}
+                     overflowY={'auto'}
+                     overscrollBehavior={'contain'}
+                     >
           <Stack spacing={'4'}>
             <MiniEventCalendar
               calendarDays={calendarDays}

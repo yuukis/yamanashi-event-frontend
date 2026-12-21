@@ -144,6 +144,15 @@ describe('ICalendarButton', () => {
     expect(prevButton).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('scrolls inside the popover body so its bottom stays reachable under the fixed header', async () => {
+    mockEvents([]);
+    const discoveryLink = await openIcalPopover();
+
+    const body = discoveryLink.closest('.chakra-popover__body');
+    expect(body).not.toBeNull();
+    expect(getComputedStyle(body as Element).overflowY).toBe('auto');
+  });
+
   describe('the "今日" button', () => {
     it('appears only while another month is shown, and brings the popover back to this month without closing it', async () => {
       mockEvents([makeEvent({ uid: 'feb', started_at: '2026-02-05T19:00:00+09:00', ended_at: '2026-02-05T21:00:00+09:00' })]);
