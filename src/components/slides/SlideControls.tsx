@@ -48,6 +48,14 @@ export function SlideControls({
       className={['slides-controls', isVisible ? 'is-visible' : ''].filter(Boolean).join(' ')}
       role={'toolbar'}
       aria-label={'スライドの操作'}
+      // マウスで押したボタンには、フォーカスを残さない。残ると、その後のキー操作で
+      // :focus-visible になり、バーとボタンの説明が投影画面に出たままになる。
+      // キーボードで押したとき(detail が 0)は、続けて操作できるよう残す。
+      onClick={(event) => {
+        if (event.detail > 0 && event.target instanceof Element) {
+          event.target.closest('button')?.blur();
+        }
+      }}
     >
       <button type={'button'} onClick={onPrev} aria-label={'前のスライド'}>
         <FiChevronLeft aria-hidden={true} />

@@ -291,6 +291,21 @@ describe('Slides', () => {
     expect(document.querySelector('.slides-root')).not.toHaveClass('is-light');
   });
 
+  it('does not keep focus on a control button pressed with the mouse, but does with the keyboard', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    const pause = screen.getByRole('button', { name: '自動送りを一時停止' });
+    pause.focus();
+    fireEvent.click(pause, { detail: 1 });
+    expect(document.activeElement).not.toBe(pause);
+
+    const resume = screen.getByRole('button', { name: '自動送りを再開' });
+    resume.focus();
+    fireEvent.click(resume, { detail: 0 });
+    expect(document.activeElement).toBe(resume);
+  });
+
   it('switches between dark and light with T, even in full-width input mode', async () => {
     mockEvents([SOON]);
     await renderSlides();

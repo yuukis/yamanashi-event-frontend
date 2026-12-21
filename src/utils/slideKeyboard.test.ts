@@ -50,6 +50,13 @@ describe('getSlideKeyAction', () => {
     expect(key('か', { code: 'KeyT' })).toBe('toggleTheme');
   });
 
+  it('goes by the letter, not the position, when a half-width letter arrives, as with Dvorak', () => {
+    expect(key('u', { code: 'KeyF' })).toBeNull();
+    expect(key('y', { code: 'KeyT' })).toBeNull();
+    expect(key('f', { code: 'KeyY' })).toBe('toggleFullscreen');
+    expect(key('t', { code: 'KeyK' })).toBe('toggleTheme');
+  });
+
   it('ignores keys held down for Space and F, but keeps moving with held arrows', () => {
     expect(key(' ', { repeat: true })).toBeNull();
     expect(key('f', { repeat: true })).toBeNull();

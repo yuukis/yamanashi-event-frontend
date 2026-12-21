@@ -16,17 +16,20 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('button, input, select, textarea, [contenteditable="true"]') !== null;
 }
 
-// 文字のキーは、日本語入力が全角のままだと key が「ｆ」や「Process」(変換中)になって届く。
-// キーボード上の位置(code)でも判定し、全角のままでも、かなの配列でも効くようにする。
-// code が来ない環境(一部のリモコンなど)のために、key(半角・全角)でも判定する。
+// 文字のキーは、日本語入力が全角のままだと key が「ｆ」や「Process」(変換中)、かな入力では「は」になって届く。
+// 半角の英数字が届いたときはその文字で判定し(Dvorak などで、F 以外の位置のキーに反応しないように)、
+// それ以外が届いたときだけ、キーボード上の位置(code)で判定する。
 type KeyLike = Pick<KeyboardEvent, 'key' | 'code'>;
 
+const SINGLE_ASCII = /^[\x21-\x7e]$/;
+
 function isLetterKey(event: KeyLike, letter: 'F' | 'T'): boolean {
-  if (event.code === `Key${letter}`) {
-    return true;
+  if (SINGLE_ASCII.test(event.key)) {
+    return event.key.toUpperCase() === letter;
   }
+  // 全角の文字は、code が来ない環境(一部のリモコンなど)でも分かるよう、文字でも判定する
   const fullWidth = String.fromCharCode(letter.charCodeAt(0) + 0xfee0);
-  return [letter, letter.toLowerCase(), fullWidth, fullWidth.toLowerCase()].includes(event.key);
+  return event.code === `Key${letter}` || [fullWidth, fullWidth.toLowerCase()].includes(event.key);
 }
 
 function isSpaceKey(event: KeyLike): boolean {
