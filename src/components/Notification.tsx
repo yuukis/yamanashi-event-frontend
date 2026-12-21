@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { useDisclosure } from "@chakra-ui/react";
+import { useDisclosure, useToast } from "@chakra-ui/react";
 import { BellFill, BellSlash, ChevronRight } from '@chakra-icons/bootstrap';
 import {
   Box,
@@ -104,7 +104,7 @@ export function NotificationButton() {
 
   const [isNotifyAvailable, setIsNotifyAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [pushErrorMessage, setPushErrorMessage] = useState('');
+  const toast = useToast();
   const VAPID = import.meta.env.VITE_PUBLIC_VAPID_KEY as string;
   const API_URL = import.meta.env.VITE_SUBSCRIPTION_API_URL as string;
   const { isOpen, onOpen: openDisclosure, onClose: closeDisclosure } = useDisclosure();
@@ -182,7 +182,6 @@ export function NotificationButton() {
         return newUids.length > 0 ? acknowledgeNewEventDot(previous, newUids) : previous;
       });
     }
-    setPushErrorMessage('');
     closeDisclosure();
   };
 
@@ -218,6 +217,13 @@ export function NotificationButton() {
     }
   }, []);
 
+  // ON・OFF の失敗はトーストで知らせる。処理には最大で通知サーバーの待ち時間が
+  // かかり、その間にふきだしを閉じられても気づけるようにするため。失敗した
+  // ときはスイッチが元の位置に戻るので、トーストが消えたあとも状態は分かる。
+  const showPushError = (message: string) => {
+    toast({ title: message, status: 'error', duration: 5000, isClosable: true });
+  };
+
   // 通知を受け取れるようにする。ブラウザでの購読とサーバーへの登録の両方が
   // できたときだけ ON にする。サーバーへの登録に失敗したら、ブラウザに購読だけが
   // 残らないよう取り消す(残ると、次に開いたとき実際には届かないのに ON と出る)。
@@ -226,11 +232,11 @@ export function NotificationButton() {
     try {
       permission = await requestNotificationPermission();
     } catch {
-      setPushErrorMessage('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
       return;
     }
     if (permission !== 'granted') {
-      alert('通知が許可されませんでした');
+      showPushError('通知が許可されませんでした');
       return;
     }
 
@@ -242,7 +248,7 @@ export function NotificationButton() {
         applicationServerKey: urlBase64ToUint8Array(VAPID),
       });
     } catch {
-      setPushErrorMessage('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
       return;
     }
 
@@ -252,7 +258,7 @@ export function NotificationButton() {
       await subscription.unsubscribe().catch(() => {
         // 取り消せなくても、次に開いたときの表示が ON になるだけなので何もしない
       });
-      setPushErrorMessage('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
       return;
     }
 
@@ -276,7 +282,7 @@ export function NotificationButton() {
         removeSubscriptionFromServer(subscriptionJson);
       }
     } catch {
-      setPushErrorMessage('通知を解除できませんでした。時間をおいてもう一度お試しください');
+      showPushError('通知を解除できませんでした。時間をおいてもう一度お試しください');
       return;
     }
 
@@ -285,12 +291,11 @@ export function NotificationButton() {
 
   const handleNotifyButtonClick = async () => {
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-      alert('このブラウザは通知に対応していません');
+      showPushError('このブラウザは通知に対応していません');
       return;
     }
 
     setIsLoading(true);
-    setPushErrorMessage('');
     try {
       if (isNotifyAvailable) {
         await disablePush();
@@ -467,11 +472,6 @@ export function NotificationButton() {
                     <Text fontSize={'11px'} color={'fg.subtle'} mt={'1'}>
                       環境によっては届かない場合があります
                     </Text>
-                    {pushErrorMessage && (
-                      <Text role={'alert'} fontSize={'xs'} color={'fg.error'} mt={'1'}>
-                        {pushErrorMessage}
-                      </Text>
-                    )}
                   </>
                 ) : (
                   <Text fontSize={'xs'} color={'fg.muted'} mt={'1'} lineHeight={'1.6'}>
