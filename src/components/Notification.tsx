@@ -1,15 +1,15 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useDisclosure } from "@chakra-ui/react";
-import { BellFill, BellSlash, Trash3 } from '@chakra-icons/bootstrap';
+import { BellFill, BellSlash, ChevronRight } from '@chakra-icons/bootstrap';
 import {
   Box,
+  Center,
   Stack,
   HStack,
-  Spacer,
   Text,
   Button,
   IconButton,
-  Divider,
+  Switch,
   Popover,
   PopoverTrigger,
   PopoverContent,
@@ -53,17 +53,24 @@ const NOTIFICATION_EVENT_FIELDS = [
   'started_at',
   'updated_at',
   'open_status',
+  'group_name',
+  'owner_name',
 ].join(',');
 
-function formatNewEventStartLabel(startedAt: string): string {
+const PUSH_SWITCH_ID = 'web-push-notification-switch';
+
+// 左の日付の列に出す値。サイトのイベント一覧の行(EventListRow)と同じ書き方にする。
+function getNewEventStartParts(startedAt: string, now: Date) {
   const date = new Date(startedAt);
-  const month = date.getMonth() + 1;
-  const day = date.getDate();
-  const dow = DAY_OF_WEEK[date.getDay()];
   const hours = date.getHours();
   const minutes = `${date.getMinutes()}`.padStart(2, '0');
 
-  return `${month}/${day}(${dow}) ${hours}:${minutes}-`;
+  return {
+    year: date.getFullYear() !== now.getFullYear() ? date.getFullYear() : null,
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    dowTime: `${DAY_OF_WEEK[date.getDay()]} ${hours}:${minutes}〜`,
+  };
 }
 
 export function NotificationButton() {
@@ -224,8 +231,6 @@ export function NotificationButton() {
         }
         setIsNotifyAvailable(false);
       }
-      onClose();
-
     } finally {
       setIsLoading(false);
     }
@@ -269,111 +274,178 @@ export function NotificationButton() {
           } : undefined}
         />
       </PopoverTrigger>
-      <PopoverContent>
+      {/* 幅は隣のカレンダーのふきだしと揃える */}
+      <PopoverContent w={{base: 'calc(100vw - 24px)', md: '360px'}}>
         <PopoverArrow />
-        <PopoverHeader>
-          <HStack spacing={'2'} pr={'8'}>
-            <Text fontSize={'sm'} flex={'1'}>
-              新着イベント
-            </Text>
-            <Button as={'a'}
-                    href={X_ACCOUNT_URL}
-                    target={'_blank'}
-                    rel={'noopener'}
-                    aria-label={'X(@ymns_tech_event)をフォロー'}
-                    leftIcon={<FaXTwitter />}
-                    iconSpacing={'1'}
-                    size={'xs'}
-                    fontWeight={'bold'}
-                    bg={'black'}
-                    color={'white'}
-                    _hover={{bg: 'blackAlpha.800'}}
-                    _active={{bg: 'blackAlpha.900'}}
-                    >
-              Follow
-            </Button>
-            {isLocalStorageOk && (
-              <IconButton aria-label='新着通知をクリア'
-                          icon={<Trash3 />}
-                          size={'xs'}
-                          variant={'outline'}
-                          isDisabled={newEvents.length === 0}
-                          onClick={handleClearNewEvents}
-                          />
+        <PopoverHeader py={'3'}>
+          <HStack spacing={'2'} pr={'8'} align={'center'}>
+            <HStack spacing={'2'} align={'baseline'} flex={'1'} minW={0}>
+              <Text fontSize={'md'} fontWeight={'bold'}>
+                新着イベント
+              </Text>
+              {isLocalStorageOk && newEvents.length > 0 && (
+                <Text fontSize={'sm'} color={'fg.muted'}>{newEvents.length}件</Text>
+              )}
+            </HStack>
+            {isLocalStorageOk && newEvents.length > 0 && (
+              <Button variant={'ghost'}
+                      size={'xs'}
+                      fontWeight={'normal'}
+                      color={'fg.muted'}
+                      onClick={handleClearNewEvents}
+                      >
+                すべてクリア
+              </Button>
             )}
           </HStack>
         </PopoverHeader>
-        <PopoverCloseButton />
-        <PopoverBody>
-          <Stack spacing={'3'}>
-            {isLocalStorageOk && (
-              <Stack spacing={'1'} maxH={'240px'} overflowY={'auto'} overflowX={'hidden'}>
-                {newEvents.length === 0 ? (
-                  <Text fontSize={'xs'} color={'fg.subtle'} textAlign={'center'} py={'6'}>新着イベントはありません</Text>
-                ) : (
-                  newEvents.map((event) => (
-                    <Button key={event.uid} variant={'ghost'} justifyContent={'flex-start'}
-                            size={'sm'} h={'auto'} py={'1'} w={'full'}
+        <PopoverCloseButton top={'3'} />
+        {isLocalStorageOk && (
+          <PopoverBody px={'2'} py={'1'}>
+            {newEvents.length === 0 ? (
+              <Stack spacing={'1'} textAlign={'center'} py={'6'} px={'4'}>
+                <Text fontSize={'sm'} color={'fg.muted'}>新着イベントはありません</Text>
+                <Text fontSize={'xs'} color={'fg.subtle'}>新しく登録されたイベントがここに表示されます</Text>
+              </Stack>
+            ) : (
+              <Stack spacing={'0'} maxH={'260px'} overflowY={'auto'} overflowX={'hidden'}>
+                {newEvents.map((event, index) => {
+                  const { year, month, day, dowTime } = getNewEventStartParts(event.started_at, now);
+                  const organizer = event.group_name ?? event.owner_name;
+
+                  return (
+                    <Button key={event.uid}
+                            variant={'ghost'}
+                            h={'auto'}
+                            w={'full'}
+                            py={'3'}
+                            pl={'4'}
+                            pr={'2'}
+                            borderRadius={'md'}
+                            justifyContent={'flex-start'}
+                            alignItems={'center'}
+                            data-group
+                            _hover={{bg: 'bg.subtle'}}
+                            fontWeight={'normal'}
                             whiteSpace={'normal'}
+                            textAlign={'left'}
+                            position={'relative'}
+                            borderBottom={index < newEvents.length - 1 ? '1px solid' : undefined}
+                            borderBottomColor={'border.subtle'}
                             onClick={() => {
                               jumpToAnchor(getEventAnchorId(event.uid));
                               onClose();
                             }}
                             >
-                      <Stack spacing={'0'} align={'flex-start'} w={'full'} minW={0}>
-                        <Text fontSize={'xs'} color={'fg.subtle'}>{formatNewEventStartLabel(event.started_at)}</Text>
-                        <Box position={'relative'} w={'full'}>
-                          {unacknowledgedUids.has(event.uid) && (
-                            // テキストの流れに含めずボタンの左パディング内に絶対
-                            // 配置することで、有無によるタイトルの位置ずれを防ぐ。
-                            <Box position={'absolute'} left={'-9px'} top={'7px'}
-                                 w={'6px'} h={'6px'} borderRadius={'full'}
-                                 bg={'purple.500'} aria-hidden
-                                 data-testid={`new-event-dot-${event.uid}`}
-                                 />
+                      {unacknowledgedUids.has(event.uid) && (
+                        // 行の左パディング内に置き、有無で日付や題名の位置がずれないようにする。
+                        <Box position={'absolute'} left={'1'} top={'50%'} mt={'-3px'}
+                             w={'6px'} h={'6px'} borderRadius={'full'}
+                             bg={'purple.500'} aria-hidden
+                             data-testid={`new-event-dot-${event.uid}`}
+                             />
+                      )}
+                      <HStack spacing={'3'} align={'center'} w={'full'} minW={0}>
+                        <Stack spacing={'0.5'} w={'3.75rem'} flexShrink={0} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                          {year !== null && (
+                            <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'}>{year}年</Text>
                           )}
-                          <Text fontSize={'sm'} textAlign={'left'} wordBreak={'break-word'}>{event.title}</Text>
+                          <Text fontSize={'lg'} fontWeight={'bold'} lineHeight={'1.1'} letterSpacing={'tight'}>
+                            {month}
+                            <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+                            {day}
+                          </Text>
+                          <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}>{dowTime}</Text>
+                        </Stack>
+                        <Box flex={'1'} minW={0}>
+                          <Text fontSize={'sm'}
+                                fontWeight={'bold'}
+                                lineHeight={'short'}
+                                color={'fg.default'}
+                                noOfLines={2}
+                                wordBreak={'break-word'}
+                                _groupHover={{ color: 'fg.primary' }}
+                                >
+                            {event.title}
+                          </Text>
+                          {organizer && (
+                            <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1} mt={'1'}>{organizer}</Text>
+                          )}
                         </Box>
-                      </Stack>
+                        <ChevronRight alignSelf={'center'} flexShrink={0} boxSize={'3'} color={'fg.faint'} aria-hidden />
+                      </HStack>
                     </Button>
-                  ))
-                )}
+                  );
+                })}
               </Stack>
             )}
-            {isLocalStorageOk && <Divider />}
-            <Stack spacing={'1'}>
-              <Text fontSize={'sm'} fontWeight={'bold'}>Webプッシュ通知</Text>
-              <Text fontSize={'xs'}>
-                新しくイベントが登録されたら通知します<br />
-                （お使いの環境によっては、通知が正しく動作しない場合があります）
-              </Text>
-            </Stack>
-          </Stack>
-        </PopoverBody>
-        <PopoverFooter>
-          {!isIOS || isNotifyAvailableOnIOS ? (
-            <Button w={'100%'} variant={'ghost'} size={'sm'}
-                    onClick={handleNotifyButtonClick}
-                    isLoading={isLoading}
-            >
-              {isNotifyAvailable ? (
-                <>
-                  <BellSlash mr={'2'} />
-                  <Text fontWeight={'normal'}>通知を解除する</Text>
-                </>
-              ) : (
-                <>
-                  <BellFill mr={'2'} />
-                  <Text fontWeight={'normal'}>通知を受け取る</Text>
-                </>
+          </PopoverBody>
+        )}
+        <PopoverFooter bg={'bg.subtle'} borderBottomRadius={'md'} px={'4'} pt={'3'} pb={'3.5'}>
+          <Stack spacing={'3'}>
+            <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>新着を受け取る</Text>
+            <HStack spacing={'3'} align={'flex-start'}>
+              <Center boxSize={'8'} flexShrink={0} borderRadius={'lg'} bg={'bg.purpleSubtle'} color={'fg.purple'}>
+                <BellFill boxSize={'3.5'} />
+              </Center>
+              <Box flex={'1'} minW={0}>
+                <Text as={'label'} htmlFor={PUSH_SWITCH_ID} display={'block'} fontSize={'sm'} fontWeight={'bold'}>
+                  Webプッシュ通知
+                </Text>
+                {!isIOS || isNotifyAvailableOnIOS ? (
+                  <>
+                    <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>
+                      新しくイベントが登録されたら通知します
+                    </Text>
+                    <Text fontSize={'11px'} color={'fg.subtle'} mt={'1'}>
+                      環境によっては届かない場合があります
+                    </Text>
+                  </>
+                ) : (
+                  <Text fontSize={'xs'} color={'fg.muted'} mt={'1'} lineHeight={'1.6'}>
+                    iPhone では、共有メニューから「ホーム画面に追加」して開くと通知を受け取れます
+                  </Text>
+                )}
+              </Box>
+              {(!isIOS || isNotifyAvailableOnIOS) && (
+                <Switch id={PUSH_SWITCH_ID}
+                        colorScheme={'primary'}
+                        mt={'1'}
+                        flexShrink={0}
+                        isChecked={isNotifyAvailable}
+                        isDisabled={isLoading}
+                        onChange={handleNotifyButtonClick}
+                        />
               )}
-              <Spacer />
-            </Button>
-          ) : (
-            <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>
-              ブラウザの共有メニューから「ホーム画面に追加」を行うと、通知が有効になります
-            </Text>
-          )}
+            </HStack>
+            <Box h={'1px'} bg={'border.subtle'} />
+            <HStack spacing={'3'} align={'center'}>
+              <Center boxSize={'8'} flexShrink={0} borderRadius={'lg'} bg={'bg.muted'}>
+                <FaXTwitter size={14} />
+              </Center>
+              <Box flex={'1'} minW={0}>
+                <Text fontSize={'sm'} fontWeight={'bold'}>X</Text>
+                <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>@ymns_tech_event で新着をお知らせ</Text>
+              </Box>
+              <Button as={'a'}
+                      href={X_ACCOUNT_URL}
+                      target={'_blank'}
+                      rel={'noopener'}
+                      aria-label={'X(@ymns_tech_event)をフォロー'}
+                      leftIcon={<FaXTwitter />}
+                      iconSpacing={'1'}
+                      size={'xs'}
+                      flexShrink={0}
+                      fontWeight={'bold'}
+                      bg={'black'}
+                      color={'white'}
+                      _hover={{bg: 'blackAlpha.800'}}
+                      _active={{bg: 'blackAlpha.900'}}
+                      >
+                Follow
+              </Button>
+            </HStack>
+          </Stack>
         </PopoverFooter>
       </PopoverContent>
     </Popover>
