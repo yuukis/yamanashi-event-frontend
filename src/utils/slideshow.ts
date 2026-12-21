@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useReducer } from 'react';
 
+// 最後に動いた向き。最後から先頭へ戻る自動送りも next。
+export type SlideDirection = 'next' | 'prev';
+
 type SlideshowState<S> = {
   // 表示中のスライド列。新しい列は周回の頭(先頭へ戻るとき)まで pending に置く。
   shown: S[];
@@ -7,6 +10,7 @@ type SlideshowState<S> = {
   index: number;
   // 何周目か。同じ番号のスライドでも、周回が変われば残り時間の表示をやり直すために使う。
   cycle: number;
+  direction: SlideDirection;
   isPaused: boolean;
 };
 
@@ -18,7 +22,7 @@ type SlideshowAction<S> =
   | { type: 'pause' };
 
 function initialState<S>(slides: S[]): SlideshowState<S> {
-  return { shown: slides, pending: null, index: 0, cycle: 0, isPaused: false };
+  return { shown: slides, pending: null, index: 0, cycle: 0, direction: 'next', isPaused: false };
 }
 
 export function slideshowReducer<S>(state: SlideshowState<S>, action: SlideshowAction<S>): SlideshowState<S> {
@@ -31,7 +35,7 @@ export function slideshowReducer<S>(state: SlideshowState<S>, action: SlideshowA
       return { ...state, pending: action.slides };
     case 'next':
       if (state.index + 1 < state.shown.length) {
-        return { ...state, index: state.index + 1 };
+        return { ...state, index: state.index + 1, direction: 'next' };
       }
       // 最後まで来たら先頭へ戻る。表示中に内容が変わらないよう、新しい列はここで反映する。
       return {
@@ -40,12 +44,17 @@ export function slideshowReducer<S>(state: SlideshowState<S>, action: SlideshowA
         pending: null,
         index: 0,
         cycle: state.cycle + 1,
+        direction: 'next',
       };
     case 'prev':
       if (state.shown.length === 0) {
         return state;
       }
-      return { ...state, index: state.index === 0 ? state.shown.length - 1 : state.index - 1 };
+      return {
+        ...state,
+        index: state.index === 0 ? state.shown.length - 1 : state.index - 1,
+        direction: 'prev',
+      };
     case 'togglePause':
       return { ...state, isPaused: !state.isPaused };
     case 'pause':
@@ -62,6 +71,7 @@ export type Slideshow<S> = {
   index: number;
   slide: S | undefined;
   cycle: number;
+  direction: SlideDirection;
   isPaused: boolean;
   next: () => void;
   prev: () => void;
@@ -102,6 +112,7 @@ export function useSlideshow<S>(slides: S[], intervalMs: number): Slideshow<S> {
     index: state.index,
     slide: state.shown[state.index],
     cycle: state.cycle,
+    direction: state.direction,
     isPaused: state.isPaused,
     next,
     prev,

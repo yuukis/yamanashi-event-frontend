@@ -65,6 +65,13 @@ async function advanceSlides(count: number) {
   }
 }
 
+// 切り替えで出ていくスライドが外れるまで待つ
+async function finishTransition() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(300);
+  });
+}
+
 describe('Slides', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -137,6 +144,7 @@ describe('Slides', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
 
     await advanceSlides(1);
+    await finishTransition();
     expect(screen.getByText('全6件')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: '2枚中2枚目' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
@@ -247,11 +255,11 @@ describe('Slides', () => {
   it('puts the site logo in the body of the closing slide instead of the corner', async () => {
     mockEvents([SOON]);
     await renderSlides();
-    expect(document.querySelector('.slides-logo')).not.toBeNull();
+    expect(document.querySelector('.slides-logo-layer')).toHaveAttribute('aria-hidden', 'false');
 
     await advanceSlides(2);
     expect(screen.getByText('サイトを開く')).toBeInTheDocument();
-    expect(document.querySelector('.slides-logo')).toBeNull();
+    expect(document.querySelector('.slides-logo-layer')).toHaveAttribute('aria-hidden', 'true');
     expect(document.querySelector('.slides-closing-brand')).not.toBeNull();
   });
 
@@ -438,6 +446,47 @@ describe('Slides', () => {
       'slides-event-facts',
     ]);
     expect(within(main.querySelector('.slides-event-when') as HTMLElement).getByText('あと6日')).toBeInTheDocument();
+  });
+
+  it('keeps the previous slide only while it leaves, hidden from screen readers', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    expect(document.querySelector('.is-entering')).toBeNull();
+
+    await advanceSlides(1);
+    const [leaving, entering] = document.querySelectorAll('.slides-slide');
+    expect(leaving).toHaveClass('is-leaving', 'to-next');
+    expect(leaving).toHaveAttribute('aria-hidden', 'true');
+    expect(entering).toHaveClass('is-entering', 'to-next');
+    expect(screen.getAllByRole('region')).toEqual([entering]);
+
+    await finishTransition();
+    expect(document.querySelectorAll('.slides-slide')).toHaveLength(1);
+    expect(entering).toBeInTheDocument();
+  });
+
+  it('moves the other way when going back, also from the list to the closing slide', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('region', { name: '3 / 3' })).toHaveClass('is-closing', 'to-prev');
+    await finishTransition();
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByRole('region', { name: '1 / 3' })).toHaveClass('to-next');
+  });
+
+  it('keeps the heading and dots in place only between event slides', async () => {
+    mockEvents([SOON, LATER]);
+    await renderSlides();
+
+    await advanceSlides(1);
+    expect(screen.getByRole('region')).not.toHaveClass('keeps-head');
+    await advanceSlides(1);
+    expect(screen.getByRole('region')).toHaveClass('keeps-head');
+    await advanceSlides(1);
+    expect(screen.getByRole('region')).not.toHaveClass('keeps-head');
   });
 
   it('marks the position with dots, and shows none for a single event', async () => {

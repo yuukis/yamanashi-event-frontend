@@ -12,13 +12,13 @@ type ListSlideProps = {
   filterLabel: string | null;
 };
 
-function ListRow({ event, now, index }: { event: EventWithGroup; now: Date; index: number }) {
+function ListRow({ event, now }: { event: EventWithGroup; now: Date }) {
   const start = getSlideDateParts(event.started_at);
   const countdown = getCountdown(event.started_at, now);
   const venue = getSlideVenue(event);
   // 2 行目は「市町村名 · 会場」。見比べる一覧では文字を減らし、主催は 1 件ずつのスライドで見せる。
   return (
-    <li className={'slides-row'} style={{ animationDelay: `${index * 0.08}s` }}>
+    <li className={'slides-row'}>
       <div className={'slides-row-when'}>
         {/* 見比べる一覧なので、文字の少ない「12/27」(サイトのイベントカードと同じ)。
             区切りの「/」は細く薄い色にし、数字だけが目に入るようにする。 */}
@@ -71,8 +71,8 @@ export function ListSlide({ slide, now, heading, filterLabel }: ListSlideProps) 
         </p>
       </div>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-        {slide.events.map((event, index) => (
-          <ListRow key={event.uid} event={event} now={now} index={index} />
+        {slide.events.map((event) => (
+          <ListRow key={event.uid} event={event} now={now} />
         ))}
       </ol>
     </>
