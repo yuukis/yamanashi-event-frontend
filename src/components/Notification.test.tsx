@@ -451,6 +451,35 @@ describe('NotificationButton push switch when the notification server cannot be 
     }
   });
 
+  it('keeps a subscription that already existed when turning on fails on the server', async () => {
+    const existing = makeSubscription();
+    let resolveReady: (value: unknown) => void = () => {};
+    const pushManager = {
+      getSubscription: vi.fn().mockResolvedValue(existing),
+      // すでに購読があると、ブラウザは新しく作らず既存の購読を返す。
+      subscribe: vi.fn().mockResolvedValue(existing),
+    };
+    setUpPush({ existing: null, fetchImpl: unreachable });
+    // 開いた直後の状態確認がまだ終わっておらず、購読があるのに OFF と出ている状態。
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: new Promise((resolve) => { resolveReady = resolve; }) },
+      configurable: true,
+    });
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+    const pushSwitch = await screen.findByRole('checkbox', { name: 'Webプッシュ通知' });
+    expect(pushSwitch).toHaveProperty('checked', false);
+
+    fireEvent.click(pushSwitch);
+    await act(async () => {
+      resolveReady({ pushManager });
+    });
+
+    await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', true));
+  });
+
   it('explains when asking for permission itself fails', async () => {
     const { pushManager } = setUpPush({
       existing: null,

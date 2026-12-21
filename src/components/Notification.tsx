@@ -241,8 +241,13 @@ export function NotificationButton() {
     }
 
     let subscription: PushSubscription;
+    // 開いた直後の状態確認が終わる前に押されると、すでに購読があるのに OFF と
+    // 表示されていることがある。そのとき subscribe() は既存の購読を返すので、
+    // 取り消してよいのは今回新しく作った購読かどうかを先に確かめておく。
+    let hadSubscription: boolean;
     try {
       const registration = await navigator.serviceWorker.ready;
+      hadSubscription = !!(await registration.pushManager.getSubscription());
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(VAPID),
@@ -255,10 +260,16 @@ export function NotificationButton() {
     try {
       await sendSubscriptionToServer(subscription);
     } catch {
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      if (hadSubscription) {
+        // 以前からの購読は、サーバーに登録が残っていて届いている可能性があるため
+        // 消さない。表示はブラウザの実際の状態(購読あり)に合わせる。
+        setIsNotifyAvailable(true);
+        return;
+      }
       await subscription.unsubscribe().catch(() => {
         // 取り消せなくても、次に開いたときの表示が ON になるだけなので何もしない
       });
-      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
       return;
     }
 
