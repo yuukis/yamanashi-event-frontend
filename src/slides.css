@@ -84,12 +84,10 @@
 .slides-slide {
   position: absolute;
   inset: 0;
-  /* 富士山(z-index: -1)を、スライドの背景より手前・文字より奥に置くため */
-  isolation: isolate;
   /* 外周の余白は上下左右とも 128px(プロジェクターで端が欠けても読める範囲)。本文の高さは 824px。 */
   padding: 128px;
   box-sizing: border-box;
-  animation: slides-fade-in 0.5s ease-out both;
+  animation: slides-fade-in 0.5s ease-out;
 }
 
 /* 見出し。全角のかっこや記号の前後のアキは詰める。 */
@@ -112,6 +110,113 @@
   vertical-align: top;
   word-break: auto-phrase;
   text-wrap: balance;
+}
+
+/*
+ * 切り替え。土台(水色の地・富士山・ロゴ)は動かさず、中身の層だけを入れ替える。
+ * 前の中身が少し流れて消え(0.22 秒)、次の中身が短い距離だけ入ってくる(合わせて約 0.7 秒)。
+ * 10 秒ごとに繰り返すので、動く距離は短くし、投影中の PC に負担の少ない opacity と transform で動かす。
+ */
+.slides-deck {
+  position: absolute;
+  inset: 0;
+}
+
+.slides-slide.to-next {
+  /* 進むときは右から左へ */
+  --slides-shift: 64px;
+  --slides-dot-from: -100%;
+}
+
+.slides-slide.to-prev {
+  --slides-shift: -64px;
+  --slides-dot-from: 100%;
+}
+
+.slides-slide.is-leaving {
+  pointer-events: none;
+}
+
+/*
+ * 動かすのは、一覧と締めでは層ごと、1 件ずつのスライドでは部品ごと(見出しと点だけを残せるように)。
+ * 決まった始点から再生する animation ではなく transition にする。素早くめくって途中で向きが変わっても、
+ * 今の見た目から続くので、まだ見えていなかったスライドが一瞬光ることがない。
+ */
+.slides-slide.is-entering,
+.slides-slide.is-leaving {
+  animation: none;
+}
+
+.is-entering:not(.is-event),
+.is-event.is-entering :is(.slides-event-count, .slides-event-main, .slides-event-side) {
+  transition: opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.14s, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
+}
+
+/* 締めの中身は、水色が文字の位置まで広がってから出す */
+.is-closing.is-entering {
+  transition-delay: 0.49s;
+}
+
+@starting-style {
+  .is-entering:not(.is-event),
+  .is-event.is-entering :is(.slides-event-count, .slides-event-main, .slides-event-side) {
+    opacity: 0;
+    transform: translateX(var(--slides-shift));
+  }
+}
+
+.is-leaving:not(.is-event),
+.is-event.is-leaving :is(.slides-event-count, .slides-event-main, .slides-event-side) {
+  opacity: 0;
+  transform: translateX(calc(var(--slides-shift) * -1));
+  transition: opacity 0.22s cubic-bezier(0.4, 0, 1, 1), transform 0.22s cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* 1 件ずつのスライドどうしでは、「これからのイベント」はそのままで、今の位置の点だけが滑る */
+.is-event.keeps-head .slides-event-count {
+  transition: none;
+}
+
+.keeps-head.is-leaving .slides-event-count {
+  visibility: hidden;
+}
+
+@starting-style {
+  .is-event.keeps-head.is-entering .slides-event-count {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.keeps-head.is-entering .slides-dots .is-current {
+  animation: slides-dot-move 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/*
+ * 締めの水色の地。富士山の山頂のうしろ(1560, 910)から、いちばん遠い左上の角(約 1810px 先)まで広げる。
+ * 消すときは、その時点の広がりのまま薄くし、消え終わってから円を戻す(広がる途中で離れても全面が光らない)。
+ */
+.slides-sky {
+  position: absolute;
+  inset: 0;
+  background: var(--slides-sky);
+  opacity: 0;
+  clip-path: circle(0 at 1560px 910px);
+  transition: opacity 0.5s, clip-path 0s 0.5s;
+}
+
+.is-on-sky .slides-sky {
+  opacity: 1;
+  clip-path: circle(1900px at 1560px 910px);
+  transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+.slides-logo-layer {
+  transition: opacity 0.3s;
+}
+
+.is-on-sky .slides-logo-layer {
+  opacity: 0;
 }
 
 /* 右上のロゴ。本文(上端 128px)より上の帯に置く。 */
@@ -152,19 +257,20 @@
   bottom: 0;
   width: 720px;
   height: 252px;
-  z-index: -1;
   pointer-events: none;
 }
 
 .slides-fuji-mountain {
   fill: var(--slides-fuji-mountain);
+  transition: fill 0.5s;
 }
 
 .slides-fuji-snow {
   fill: var(--slides-fuji-snow);
+  transition: fill 0.5s;
 }
 
-.is-closing .slides-fuji {
+.is-on-sky .slides-fuji {
   --slides-fuji-mountain: #43b3d6;
   --slides-fuji-snow: #5cc6e7;
 }
@@ -277,7 +383,6 @@
   gap: 16px;
   padding: 16px 0;
   border-top: 2px solid var(--slides-line);
-  animation: slides-rise 0.5s ease-out both;
 }
 
 /* 日付の列。「12/27」と「(日) 13:30〜」が 1 行ずつ収まる幅(描画して確かめた値)。 */
@@ -405,7 +510,6 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: slides-rise 0.5s ease-out both;
 }
 
 /*
@@ -616,7 +720,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  animation: slides-fade-in 0.6s ease-out 0.2s both;
 }
 
 /* 画像は全体を枠に収め、元の大きさより大きくはしない(文字入りの画像や小さい画像があるため)。 */
@@ -699,7 +802,6 @@ a.slides-qr:focus-visible {
 
 /* 締め */
 .slides-slide.is-closing {
-  background: var(--slides-sky);
   color: var(--slides-ink);
 }
 
@@ -904,9 +1006,9 @@ a.slides-closing-qr:focus-visible {
   to { opacity: 1; }
 }
 
-@keyframes slides-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: none; }
+@keyframes slides-dot-move {
+  from { transform: translateX(var(--slides-dot-from)); }
+  to { transform: none; }
 }
 
 @keyframes slides-advance {
@@ -914,15 +1016,19 @@ a.slides-closing-qr:focus-visible {
   to { transform: scaleX(1); }
 }
 
+/* 動きを減らす設定では、動かさずにすぐ入れ替える。 */
 @media (prefers-reduced-motion: reduce) {
   .slides-controls {
     transition: none;
   }
 
-  .slides-slide,
-  .slides-row,
-  .slides-event-main,
-  .slides-event-side {
-    animation: none;
+  .slides-deck *,
+  .slides-slide {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .slides-slide.is-leaving {
+    display: none;
   }
 }

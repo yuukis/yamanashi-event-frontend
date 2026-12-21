@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SlideStage } from '../components/slides/SlideStage';
-import { SlideFrame, SlideProgress } from '../components/slides/SlideFrame';
+import { SlideDeck } from '../components/slides/SlideDeck';
+import { SlideProgress } from '../components/slides/SlideFrame';
 import { ListSlide } from '../components/slides/ListSlide';
 import { EventSlide } from '../components/slides/EventSlide';
 import { ClosingSlide } from '../components/slides/ClosingSlide';
@@ -203,18 +204,14 @@ function Slides() {
         />
       )}
     >
-      <SlideFrame
-        key={`${cycle}-${slide.key}`}
-        position={index + 1}
-        total={slideshow.slides.length}
-        className={slide.kind === 'closing' ? 'is-closing' : undefined}
-        showsLogo={slide.kind !== 'closing'}
+      <SlideDeck
+        view={{ key: `${cycle}-${slide.key}`, slide, position: index + 1, total: slideshow.slides.length }}
+        direction={slideshow.direction}
         // リンクを開いたら自動送りを止める。開いた先を見て戻ってきたとき、
         // 同じスライドのままにしておくため(操作バーかスペースキーで再開する)。
         onOpenLink={slideshow.pause}
-      >
-        <SlideBody slide={slide} now={now} filterLabel={filterLabel} />
-      </SlideFrame>
+        renderSlide={(shown) => <SlideBody slide={shown} now={now} filterLabel={filterLabel} />}
+      />
       {!isPaused && (
         <SlideProgress key={`${cycle}-${index}`} durationMs={intervalMs} isOnAccent={slide.kind === 'closing'} />
       )}
