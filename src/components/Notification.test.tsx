@@ -155,24 +155,34 @@ describe('NotificationButton', () => {
   it('shows a progress indicator and disables the switch while the push setting is being changed', async () => {
     let resolvePermission: (value: NotificationPermission) => void = () => {};
     const permission = new Promise<NotificationPermission>((resolve) => { resolvePermission = resolve; });
-    vi.stubGlobal('Notification', { requestPermission: () => permission });
+    const requestPermission = vi.fn(() => permission);
+    vi.stubGlobal('Notification', { requestPermission });
     Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}) }, configurable: true });
 
     renderWithChakra(<NotificationButton />);
     openPopover();
 
     const pushSwitch = await screen.findByRole('checkbox', { name: 'Webプッシュ通知' });
+    pushSwitch.focus();
     fireEvent.click(pushSwitch);
 
     expect(await screen.findByRole('status')).toHaveTextContent('設定中…');
-    expect(pushSwitch).toBeDisabled();
+    // disabled 属性を付けるとブラウザがフォーカスを外し、ふきだしが閉じてしまう。
+    // 操作だけを止め、フォーカスはスイッチに残す。
+    expect(pushSwitch).toHaveAttribute('aria-disabled', 'true');
+    expect(pushSwitch).not.toBeDisabled();
+    expect(pushSwitch).toHaveFocus();
+
+    // 処理中にもう一度押しても、許可の確認を重ねて始めない。
+    fireEvent.click(pushSwitch);
+    expect(requestPermission).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       resolvePermission('denied');
     });
 
     expect(screen.queryByText('設定中…')).not.toBeInTheDocument();
-    expect(pushSwitch).not.toBeDisabled();
+    expect(pushSwitch).not.toHaveAttribute('aria-disabled', 'true');
     // 以前は alert() だった。ほかの失敗と同じくトーストで知らせる。
     await expectToast('通知が許可されませんでした');
 
@@ -386,7 +396,7 @@ describe('NotificationButton push switch when the notification server cannot be 
     fireEvent.click(pushSwitch);
 
     await waitFor(() => expect(pushSwitch).toHaveProperty('checked', false));
-    expect(pushSwitch).not.toBeDisabled();
+    expect(pushSwitch).not.toHaveAttribute('aria-disabled', 'true');
     expect(subscription.unsubscribe.mock.invocationCallOrder[0])
       .toBeLessThan(fetchMock.mock.invocationCallOrder[0]);
   });
@@ -400,7 +410,7 @@ describe('NotificationButton push switch when the notification server cannot be 
 
     await expectToast('通知を解除できませんでした。時間をおいてもう一度お試しください');
     expect(pushSwitch).toHaveProperty('checked', true);
-    expect(pushSwitch).not.toBeDisabled();
+    expect(pushSwitch).not.toHaveAttribute('aria-disabled', 'true');
     // サーバーから先に消すと「ON なのに届かない」状態になるため、送らない。
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringMatching(/\/unsubscribe$/), expect.anything());
   });
@@ -445,7 +455,7 @@ describe('NotificationButton push switch when the notification server cannot be 
       await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
       expect(created.unsubscribe).toHaveBeenCalled();
       expect(pushSwitch).toHaveProperty('checked', false);
-      expect(pushSwitch).not.toBeDisabled();
+      expect(pushSwitch).not.toHaveAttribute('aria-disabled', 'true');
     } finally {
       vi.useRealTimers();
     }
@@ -492,7 +502,7 @@ describe('NotificationButton push switch when the notification server cannot be 
 
     await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
     expect(pushManager.subscribe).not.toHaveBeenCalled();
-    expect(pushSwitch).not.toBeDisabled();
+    expect(pushSwitch).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   it('accepts the callback-style permission request of older Safari', async () => {

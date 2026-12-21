@@ -501,10 +501,15 @@ export function NotificationButton() {
                       <Text fontSize={'xs'} whiteSpace={'nowrap'}>設定中…</Text>
                     </HStack>
                   )}
+                  {/* 処理中は disabled 属性ではなく aria-disabled にする(isFocusable)。押した
+                      スイッチが disabled になるとブラウザがフォーカスを body へ外し、
+                      ふきだしが closeOnBlur で閉じて「設定中…」が見えなくなるため。
+                      見た目は disabled と同じで、処理中の操作は受け付けない。 */}
                   <Switch id={PUSH_SWITCH_ID}
                           colorScheme={'primary'}
                           isChecked={isNotifyAvailable}
                           isDisabled={isLoading}
+                          isFocusable
                           onChange={handleNotifyButtonClick}
                           />
                 </HStack>
