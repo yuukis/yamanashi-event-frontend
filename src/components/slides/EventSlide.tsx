@@ -13,6 +13,7 @@ import type { EventSlide as EventSlideData, SlideTitleSize } from '../../utils/s
 import type { EventWithGroup } from '../../types/events';
 import { useLogoBackground } from '../../utils/logoBackground';
 import { PhraseHeading } from './PhraseHeading';
+import { PositionDots } from './PositionDots';
 import { SlideImage } from './SlideImage';
 
 const QR_FG = '#141826';
@@ -72,7 +73,10 @@ export function EventSlide({ slide, now }: EventSlideProps) {
   return (
     <div className={'slides-event'}>
       {/* 本文の外、右上のロゴと同じ帯の左に置く */}
-      <p className={'slides-event-count'}>{`これからのイベント · ${slide.position} / ${slide.total}`}</p>
+      <p className={'slides-event-count'}>
+        {'これからのイベント'}
+        <PositionDots position={slide.position} total={slide.total} unit={'件'} />
+      </p>
       <div className={'slides-event-main'}>
         <div className={'slides-event-when'}>
           {/* 数字を大きく、単位の「月」「日」を小さく(遠くから読みたいのは数字) */}

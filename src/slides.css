@@ -32,6 +32,7 @@
   --slides-text: #f7f8f4;
   --slides-text-muted: #b4bccf;
   --slides-accent: #4abfe3;
+  --slides-dot: #5a668a;
   --slides-line: #2e3550;
   --slides-fuji-mountain: #1d2236;
   --slides-fuji-snow: #262d45;
@@ -59,6 +60,7 @@
   --slides-text: #141826;
   --slides-text-muted: #4a5568;
   --slides-accent: #1b6f88;
+  --slides-dot: #8a94ab;
   --slides-line: #d5dae3;
   --slides-fuji-mountain: #e8ebf1;
   --slides-fuji-snow: #f0f2f6;
@@ -260,6 +262,13 @@
   line-height: 1.3;
   color: var(--slides-text-muted);
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+/* 点の左右の空き(28px の枠の中の余り)の分だけ外へ出し、右端を行の線の端にそろえる */
+.slides-list-head .slides-dots {
+  margin-right: -5px;
 }
 
 .slides-row {
@@ -399,7 +408,42 @@
   animation: slides-rise 0.5s ease-out both;
 }
 
-/* 「これからのイベント · i / N」。本文の外、右上のロゴと同じ帯(上から 48px、高さ 48px)の左に置く。 */
+/*
+ * 全体のうち何番目か(1 件ずつのスライドと、2 枚以上の一覧)。今の位置だけ大きく、水色にする。
+ * 1 つ 28px 間隔。件数がとても多いときは、右上のロゴにかからないよう間隔を詰める。
+ */
+.slides-dots {
+  display: inline-flex;
+  align-items: center;
+  max-width: 1000px;
+  height: 18px;
+  margin-left: 16px;
+}
+
+.slides-dots span {
+  flex: 0 1 28px;
+  width: 28px;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.slides-dots span::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--slides-dot);
+}
+
+.slides-dots span.is-current::before {
+  width: 18px;
+  height: 18px;
+  background: var(--slides-accent);
+}
+
+/* 「これからのイベント」と位置の点。本文の外、右上のロゴと同じ帯(上から 48px、高さ 48px)の左に置く。 */
 .slides-event-count {
   position: absolute;
   top: 48px;

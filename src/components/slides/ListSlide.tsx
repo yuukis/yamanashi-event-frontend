@@ -1,6 +1,7 @@
 import { getCountdown, getSlideDateParts, getSlideImageCandidates, getSlideVenue } from '../../utils/slides';
 import type { ListSlide as ListSlideData } from '../../utils/slides';
 import type { EventWithGroup } from '../../types/events';
+import { PositionDots } from './PositionDots';
 import { SlideImage } from './SlideImage';
 
 type ListSlideProps = {
@@ -58,14 +59,16 @@ export function ListSlide({ slide, now, heading, filterLabel }: ListSlideProps) 
   const summary = [
     filterLabel,
     `全${slide.totalCount}件`,
-    slide.pageCount > 1 ? `${slide.page} / ${slide.pageCount}` : null,
   ].filter(Boolean).join(' · ');
 
   return (
     <>
       <div className={'slides-list-head'}>
         <h2 className={'slides-display'}>{heading}</h2>
-        <p>{summary}</p>
+        <p>
+          {summary}
+          <PositionDots position={slide.page} total={slide.pageCount} unit={'枚'} />
+        </p>
       </div>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {slide.events.map((event, index) => (

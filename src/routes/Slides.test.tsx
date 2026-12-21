@@ -100,7 +100,7 @@ describe('Slides', () => {
     // 数字と「月」「日」は大きさを変えるため別の要素。まとめた文字で確かめる。
     expect(document.querySelector('.slides-event-date')).toHaveTextContent('12月27日(日)');
     expect(screen.getByText('13:30 – 17:00')).toBeInTheDocument();
-    expect(screen.getByText('これからのイベント · 1 / 2')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '2件中1件目' })).toBeInTheDocument();
     expect(screen.getByTitle('参加申込ページの QR コード')).toBeInTheDocument();
 
     await advanceSlides(2);
@@ -120,7 +120,7 @@ describe('Slides', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10000);
     });
-    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+    expect(screen.getByText('これからのイベント')).toBeInTheDocument();
   });
 
   it('splits a long list into pages of five', async () => {
@@ -132,11 +132,13 @@ describe('Slides', () => {
     })));
     await renderSlides();
 
-    expect(screen.getByText('全6件 · 1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('全6件')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '2枚中1枚目' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
 
     await advanceSlides(1);
-    expect(screen.getByText('全6件 · 2 / 2')).toBeInTheDocument();
+    expect(screen.getByText('全6件')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '2枚中2枚目' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
@@ -191,7 +193,7 @@ describe('Slides', () => {
     await renderSlides();
 
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByText('これからのイベント · 1 / 2')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '2件中1件目' })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
@@ -218,7 +220,7 @@ describe('Slides', () => {
     expect(toolbar).toHaveClass('is-visible');
 
     fireEvent.click(screen.getByRole('button', { name: '次のスライド' }));
-    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+    expect(screen.getByText('これからのイベント')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '自動送りを一時停止' }));
     expect(screen.getByRole('button', { name: '自動送りを再開' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '前のスライド' }));
@@ -257,14 +259,14 @@ describe('Slides', () => {
     mockEvents([SOON]);
     await renderSlides();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+    expect(screen.getByText('これからのイベント')).toBeInTheDocument();
 
     const root = document.querySelector('.slides-root')!;
     expect(root).not.toHaveClass('is-light');
 
     fireEvent.click(screen.getByRole('button', { name: 'ライト表示に切り替え' }));
     expect(document.querySelector('.slides-root')).toHaveClass('is-light');
-    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+    expect(screen.getByText('これからのイベント')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'ダーク表示に切り替え' }));
     expect(document.querySelector('.slides-root')).not.toHaveClass('is-light');
@@ -297,7 +299,7 @@ describe('Slides', () => {
     fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
     expect(screen.getByText('一時停止中')).toBeInTheDocument();
     await advanceSlides(3);
-    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+    expect(screen.getByText('これからのイベント')).toBeInTheDocument();
 
     // もう一度開いても止まったまま(再開はしない)
     fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
@@ -373,7 +375,7 @@ describe('Slides', () => {
       await renderSlides();
 
       tap(700);
-      expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+      expect(screen.getByText('これからのイベント')).toBeInTheDocument();
       tap(100);
       expect(screen.getByRole('region', { name: '1 / 3' })).toBeInTheDocument();
     });
@@ -383,7 +385,7 @@ describe('Slides', () => {
       await renderSlides();
 
       tap(700, 'touch', 'band');
-      expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+      expect(screen.getByText('これからのイベント')).toBeInTheDocument();
       tap(50, 'touch', 'band');
       expect(screen.getByRole('region', { name: '1 / 3' })).toBeInTheDocument();
     });
@@ -415,7 +417,7 @@ describe('Slides', () => {
       const link = screen.getByRole('link', { name: '参加申込ページを開く' });
       fireEvent.pointerDown(link, { pointerType: 'touch' });
       fireEvent.click(link, { clientX: 800 });
-      expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+      expect(screen.getByText('これからのイベント')).toBeInTheDocument();
       expect(screen.getByText('一時停止中')).toBeInTheDocument();
     });
   });
@@ -436,6 +438,15 @@ describe('Slides', () => {
       'slides-event-facts',
     ]);
     expect(within(main.querySelector('.slides-event-when') as HTMLElement).getByText('あと6日')).toBeInTheDocument();
+  });
+
+  it('marks the position with dots, and shows none for a single event', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    expect(screen.getByText('これからのイベント')).toBeInTheDocument();
+    expect(document.querySelector('.slides-dots')).toBeNull();
   });
 
   it('shows the Fuji silhouette at the bottom, and the site URL only on the closing slide', async () => {

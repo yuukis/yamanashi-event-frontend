@@ -41,8 +41,8 @@ function FujiSilhouette() {
 }
 
 // どのスライドにも共通の外枠。右上にロゴ、右下に富士山。
-// サイト名はロゴに、URL は締めのスライドにあるので、下端には文字を置かない。ページ番号も出さない(一覧の「p / P」と、
-// 1 件ずつの「これからのイベント · i / N」で位置は分かる。分母の違う番号を 2 つ並べないため)。
+// サイト名はロゴに、URL は締めのスライドにあるので、下端には文字を置かない。ページ番号も出さない(一覧の「全N件」の横と、
+// 1 件ずつの「これからのイベント」の横の点で位置は分かる。数の違う位置表示を 2 つ並べないため)。
 // 読み上げ用の「n / total」は section の aria-label に残す。
 export function SlideFrame({ position, total, className, showsLogo = true, onOpenLink, children }: SlideFrameProps) {
   const handleClick = (event: MouseEvent<HTMLElement>) => {
