@@ -37,6 +37,9 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* タップでめくるので、ダブルタップでの拡大とタップの遅れをなくす(ピンチでの拡大はできる) */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   background: var(--slides-bg);
   color: var(--slides-text);
   font-family: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;

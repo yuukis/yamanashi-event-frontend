@@ -210,6 +210,8 @@ function Slides() {
         // リンクを開いたら自動送りを止める。開いた先を見て戻ってきたとき、
         // 同じスライドのままにしておくため(操作バーかスペースキーで再開する)。
         onOpenLink={slideshow.pause}
+        // タブレットでは画面のタップでもめくる(キーボードの ← → と同じ動き)
+        onTap={(action) => (action === 'prev' ? slideshow.prev() : slideshow.next())}
       >
         <SlideBody slide={slide} now={now} filterLabel={filterLabel} />
       </SlideFrame>
