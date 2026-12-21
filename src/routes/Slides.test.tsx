@@ -355,4 +355,67 @@ describe('Slides', () => {
 
     expect(screen.queryByRole('list', { name: 'キーワード' })).not.toBeInTheDocument();
   });
+
+  describe('tapping the screen', () => {
+    // jsdom には画面の配置がないので、スライドの位置と幅を決めておく
+    // 画面全体(.slides-root)の位置と幅。縦向きのタブレットを想定し、スライドの上下に余白がある。
+    function tap(clientX: number, pointerType = 'touch', on: 'slide' | 'band' = 'slide') {
+      const root = document.querySelector('.slides-root')!;
+      vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 768, top: 0, height: 1024, right: 768, bottom: 1024, x: 0, y: 0, toJSON: () => ({}) });
+      const target = on === 'band' ? root : screen.getAllByText('hub.yamanashi.dev')[0];
+      fireEvent.pointerDown(target, { pointerType });
+      fireEvent.click(target, { clientX });
+    }
+
+    it('turns forward on the right and back on the left third', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+
+      tap(700);
+      expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+      tap(100);
+      expect(screen.getByRole('region', { name: '1 / 3' })).toBeInTheDocument();
+    });
+
+    it('also turns on a tap in the empty band around the slide', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+
+      tap(700, 'touch', 'band');
+      expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+      tap(50, 'touch', 'band');
+      expect(screen.getByRole('region', { name: '1 / 3' })).toBeInTheDocument();
+    });
+
+    it('does not turn on a tap on the control bar', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+
+      const pause = screen.getByRole('button', { name: '自動送りを一時停止' });
+      fireEvent.pointerDown(pause, { pointerType: 'touch' });
+      fireEvent.click(pause, { clientX: 700 });
+      expect(screen.getByRole('region', { name: '1 / 3' })).toBeInTheDocument();
+      expect(screen.getByText('一時停止中')).toBeInTheDocument();
+    });
+
+    it('does not turn on a mouse click', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+
+      tap(700, 'mouse');
+      expect(screen.getByRole('region', { name: '1 / 3' })).toBeInTheDocument();
+    });
+
+    it('opens the QR code link on a tap instead of turning the slide', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      const link = screen.getByRole('link', { name: '参加申込ページを開く' });
+      fireEvent.pointerDown(link, { pointerType: 'touch' });
+      fireEvent.click(link, { clientX: 800 });
+      expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+      expect(screen.getByText('一時停止中')).toBeInTheDocument();
+    });
+  });
 });

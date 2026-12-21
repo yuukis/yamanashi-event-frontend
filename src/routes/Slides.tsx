@@ -184,6 +184,8 @@ function Slides() {
     <SlideStage
       hidesCursor={isPointerIdle}
       theme={theme}
+      // タブレットでは画面のタップでもめくる(キーボードの ← → と同じ動き)
+      onTap={(action) => (action === 'prev' ? slideshow.prev() : slideshow.next())}
       overlay={(
         <SlideControls
           isVisible={!isPointerIdle}
