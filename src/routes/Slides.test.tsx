@@ -354,7 +354,8 @@ describe('Slides', () => {
   describe('fullscreen after opening a link', () => {
     let fullscreenElement: Element | null;
 
-    // ほかのタブへ移ったとき、ブラウザーが全画面を外すのと同じ
+    let isHidden: boolean;
+
     function leaveFullscreen() {
       act(() => {
         fullscreenElement = null;
@@ -362,7 +363,21 @@ describe('Slides', () => {
       });
     }
 
+    function setHidden(hidden: boolean) {
+      isHidden = hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+
+    // 開いたタブへ移って戻ってくる。ブラウザーはこのとき全画面を外す。
+    function visitOpenedTab() {
+      setHidden(true);
+      leaveFullscreen();
+      setHidden(false);
+    }
+
     beforeEach(() => {
+      isHidden = false;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => isHidden });
       fullscreenElement = document.documentElement;
       Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreenElement });
       document.documentElement.requestFullscreen = vi.fn(async () => {
@@ -376,6 +391,8 @@ describe('Slides', () => {
       delete document.fullscreenElement;
       // @ts-expect-error テスト用に足したものを消す
       delete document.documentElement.requestFullscreen;
+      // @ts-expect-error テスト用に足したものを消す(jsdom の値に戻す)
+      delete document.hidden;
     });
 
     it('goes back to fullscreen on the first resume, and only once', async () => {
@@ -384,7 +401,7 @@ describe('Slides', () => {
       await advanceSlides(1);
 
       fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
-      leaveFullscreen();
+      visitOpenedTab();
 
       fireEvent.keyDown(window, { key: ' ', code: 'Space' });
       await flush();
@@ -402,7 +419,7 @@ describe('Slides', () => {
       await advanceSlides(1);
 
       fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
-      leaveFullscreen();
+      visitOpenedTab();
       fireEvent.click(screen.getByRole('button', { name: '次のスライド' }));
       expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
     });
@@ -416,6 +433,51 @@ describe('Slides', () => {
       expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
     });
 
+    it('still goes back when a second link is opened before resuming', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      visitOpenedTab();
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      setHidden(true);
+      setHidden(false);
+
+      fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+      expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not go back when the tab never moved, as with a middle click, even after leaving with Esc', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      // 裏にタブが開くだけなので、このタブは表に出たまま全画面も外れない
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      // 後で自分で Esc を押して抜ける
+      leaveFullscreen();
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+    });
+
+    it('forgets on the first action, so a later Esc is not undone', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      // 全画面のまま、タブを移らずに操作を続ける
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+
+      // 後でほかの理由でタブが裏に回り、さらに自分で抜けても戻さない
+      setHidden(true);
+      setHidden(false);
+      leaveFullscreen();
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+    });
+
     it('does not go fullscreen when the link was opened outside fullscreen', async () => {
       mockEvents([SOON]);
       await renderSlides();
@@ -423,6 +485,8 @@ describe('Slides', () => {
       leaveFullscreen();
 
       fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      setHidden(true);
+      setHidden(false);
       fireEvent.keyDown(window, { key: ' ', code: 'Space' });
       expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
     });
