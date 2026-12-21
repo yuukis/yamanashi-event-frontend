@@ -1,0 +1,358 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import Slides from './Slides';
+import { makeEvent, makeGroup } from '../test/fixtures';
+import { fetchGroups, fetchUpcomingEvents } from '../utils/api';
+import type { ApiEvent } from '../types/events';
+
+vi.mock('../utils/api', () => ({
+  fetchGroups: vi.fn(),
+  fetchUpcomingEvents: vi.fn(),
+}));
+
+const INTERVAL_MS = 10000;
+
+const SOON = makeEvent({
+  uid: 'soon',
+  title: '甲斐国もくもく会 #34',
+  started_at: '2026-12-27T13:30:00+09:00',
+  ended_at: '2026-12-27T17:00:00+09:00',
+  place: '山梨県立図書館',
+  group_key: 'kainokuni',
+  group_name: '甲斐国もくもく会',
+  image_url: 'https://media.example.com/soon.png',
+});
+const LATER = makeEvent({
+  uid: 'later',
+  title: 'SORACOM UG 山梨 #2',
+  started_at: '2027-01-16T13:00:00+09:00',
+  ended_at: '2027-01-16T17:00:00+09:00',
+  group_key: 'soracomug',
+  group_name: 'SORACOM UG 山梨',
+});
+const ONGOING = makeEvent({
+  uid: 'ongoing',
+  title: '今まさに開催中の勉強会',
+  started_at: '2026-12-21T09:00:00+09:00',
+  ended_at: '2026-12-21T12:00:00+09:00',
+});
+
+function mockEvents(events: ApiEvent[]) {
+  vi.mocked(fetchUpcomingEvents).mockResolvedValue({ events, lastModified: null });
+}
+
+async function flush() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+async function renderSlides(path = '/slides') {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Slides />
+    </MemoryRouter>,
+  );
+  await flush();
+}
+
+async function advanceSlides(count: number) {
+  for (let i = 0; i < count; i += 1) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(INTERVAL_MS);
+    });
+  }
+}
+
+describe('Slides', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-21T10:00:00+09:00'));
+    vi.mocked(fetchUpcomingEvents).mockReset();
+    vi.mocked(fetchGroups).mockReset().mockResolvedValue([
+      makeGroup({ key: 'kainokuni', title: '甲斐国もくもく会', image_url: 'https://media.example.com/logo.png' }),
+    ]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts with the list of upcoming events, leaving out the one being held now', async () => {
+    mockEvents([ONGOING, LATER, SOON]);
+    await renderSlides();
+
+    expect(screen.getByRole('heading', { name: 'これからの山梨のテックイベント' })).toBeInTheDocument();
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(titles).toEqual(['甲斐国もくもく会 #34', 'SORACOM UG 山梨 #2']);
+    expect(screen.getByText('全2件')).toBeInTheDocument();
+    expect(screen.getByText('あと6日')).toHaveClass('is-soon');
+    expect(screen.getByText('あと26日')).not.toHaveClass('is-soon');
+  });
+
+  it('advances to one slide per event, then the closing slide, then back to the list', async () => {
+    mockEvents([SOON, LATER]);
+    await renderSlides();
+
+    await advanceSlides(1);
+    expect(screen.getByRole('heading', { level: 2, name: '甲斐国もくもく会 #34' })).toBeInTheDocument();
+    expect(screen.getByText('12月27日')).toBeInTheDocument();
+    expect(screen.getByText('13:30 – 17:00')).toBeInTheDocument();
+    expect(screen.getByText('これからのイベント · 1 / 2')).toBeInTheDocument();
+    expect(screen.getByTitle('参加申込ページの QR コード')).toBeInTheDocument();
+
+    await advanceSlides(2);
+    expect(screen.getByText('サイトを開く')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '4 / 4' })).toBeInTheDocument();
+
+    await advanceSlides(1);
+    expect(screen.getByRole('heading', { name: 'これからの山梨のテックイベント' })).toBeInTheDocument();
+  });
+
+  it('uses the interval given in the URL', async () => {
+    mockEvents([SOON]);
+    await renderSlides('/slides?interval=30');
+
+    await advanceSlides(2);
+    expect(screen.getByRole('heading', { name: 'これからの山梨のテックイベント' })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10000);
+    });
+    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+  });
+
+  it('splits a long list into pages of five', async () => {
+    mockEvents(Array.from({ length: 6 }, (_, i) => makeEvent({
+      uid: `e${i}`,
+      title: `イベント${i + 1}`,
+      started_at: `2027-01-${String(i + 10).padStart(2, '0')}T13:00:00+09:00`,
+      ended_at: `2027-01-${String(i + 10).padStart(2, '0')}T17:00:00+09:00`,
+    })));
+    await renderSlides();
+
+    expect(screen.getByText('全6件 · 1 / 2')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+
+    await advanceSlides(1);
+    expect(screen.getByText('全6件 · 2 / 2')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+  });
+
+  it('shows the municipality first, before the venue and the community', async () => {
+    mockEvents([makeEvent({ ...SOON, address: '山梨県甲府市北口２丁目８−１' })]);
+    await renderSlides();
+
+    expect(document.querySelector('.slides-row-meta')).toHaveTextContent('甲府市 · 山梨県立図書館 · 甲斐国もくもく会');
+
+    await advanceSlides(1);
+    expect(screen.getByText('会場').nextElementSibling).toHaveTextContent('甲府市 · 山梨県立図書館');
+    expect(screen.getByText('主催').nextElementSibling).toHaveTextContent('甲斐国もくもく会');
+  });
+
+  it('shows which community the slides are narrowed to', async () => {
+    mockEvents([SOON, LATER]);
+    await renderSlides('/slides?group=kainokuni');
+
+    expect(screen.getByText('コミュニティ: 甲斐国もくもく会 · 全1件')).toBeInTheDocument();
+  });
+
+  it('says so when there is no upcoming event', async () => {
+    mockEvents([ONGOING]);
+    await renderSlides();
+
+    expect(screen.getByRole('heading', { name: '現在予定されているイベントはありません' })).toBeInTheDocument();
+  });
+
+  it('falls back to the community logo, then to the QR code alone, when images fail to load', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const image = document.querySelector('.slides-event-photo img')!;
+    expect(image).toHaveAttribute('src', 'https://media.example.com/soon.png');
+    fireEvent.error(image);
+    expect(document.querySelector('.slides-event-photo img')).toHaveAttribute('src', 'https://media.example.com/logo.png');
+    fireEvent.error(document.querySelector('.slides-event-photo img')!);
+    expect(document.querySelector('.slides-event-photo')).toBeNull();
+    expect(document.querySelector('.slides-qr.is-alone')).not.toBeNull();
+  });
+
+  it('shows an error when the first load fails', async () => {
+    vi.mocked(fetchUpcomingEvents).mockRejectedValue(new Error('Network Error'));
+    await renderSlides();
+
+    expect(screen.getByRole('heading', { name: 'イベント情報を取得できませんでした' })).toBeInTheDocument();
+  });
+
+  it('moves with the arrow keys and pauses with Space', async () => {
+    mockEvents([SOON, LATER]);
+    await renderSlides();
+
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByText('これからのイベント · 1 / 2')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByText('サイトを開く')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.getByText('一時停止中')).toBeInTheDocument();
+    await advanceSlides(3);
+    expect(screen.getByText('サイトを開く')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: ' ' });
+    expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
+    await advanceSlides(1);
+    expect(screen.getByRole('heading', { name: 'これからの山梨のテックイベント' })).toBeInTheDocument();
+  });
+
+  it('can be operated from the control bar, which shows while the mouse moves', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    const toolbar = screen.getByRole('toolbar', { name: 'スライドの操作' });
+    expect(toolbar).not.toHaveClass('is-visible');
+    fireEvent.pointerMove(window);
+    expect(toolbar).toHaveClass('is-visible');
+
+    fireEvent.click(screen.getByRole('button', { name: '次のスライド' }));
+    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '自動送りを一時停止' }));
+    expect(screen.getByRole('button', { name: '自動送りを再開' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '前のスライド' }));
+    expect(screen.getByText('全1件')).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(toolbar).not.toHaveClass('is-visible');
+  });
+
+  it('shows the community logo beside the organizer, and drops it when it cannot be loaded', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const logo = document.querySelector('.slides-group-logo img')!;
+    expect(logo).toHaveAttribute('src', 'https://media.example.com/logo.png');
+    fireEvent.error(logo);
+    expect(document.querySelector('.slides-group-logo')).toBeNull();
+    expect(screen.getByText('主催').nextElementSibling).toHaveTextContent('甲斐国もくもく会');
+  });
+
+  it('puts the site logo in the body of the closing slide instead of the corner', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    expect(document.querySelector('.slides-logo')).not.toBeNull();
+
+    await advanceSlides(2);
+    expect(screen.getByText('サイトを開く')).toBeInTheDocument();
+    expect(document.querySelector('.slides-logo')).toBeNull();
+    expect(document.querySelector('.slides-closing-brand')).not.toBeNull();
+  });
+
+  it('switches between dark and light from the control bar, without restarting the slides', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+
+    const root = document.querySelector('.slides-root')!;
+    expect(root).not.toHaveClass('is-light');
+
+    fireEvent.click(screen.getByRole('button', { name: 'ライト表示に切り替え' }));
+    expect(document.querySelector('.slides-root')).toHaveClass('is-light');
+    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ダーク表示に切り替え' }));
+    expect(document.querySelector('.slides-root')).not.toHaveClass('is-light');
+  });
+
+  it('starts in light when the URL asks for it', async () => {
+    mockEvents([SOON]);
+    await renderSlides('/slides?theme=light');
+
+    expect(document.querySelector('.slides-root')).toHaveClass('is-light');
+    expect(screen.getByRole('button', { name: 'ダーク表示に切り替え' })).toBeInTheDocument();
+  });
+
+  it('opens the event page in a new tab from the QR code, at the same URL as the code', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const link = screen.getByRole('link', { name: '参加申込ページを開く' });
+    expect(link).toHaveAttribute('href', SOON.event_url);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toContainElement(screen.getByTitle('参加申込ページの QR コード'));
+  });
+
+  it('pauses when the event page is opened from the QR code', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+    expect(screen.getByText('一時停止中')).toBeInTheDocument();
+    await advanceSlides(3);
+    expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
+
+    // もう一度開いても止まったまま(再開はしない)
+    fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+    expect(screen.getByText('一時停止中')).toBeInTheDocument();
+  });
+
+  it('links the closing QR code to the site, and pauses when it is opened', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(2);
+
+    const link = screen.getByRole('link', { name: 'サイトを開く' });
+    expect(link).toHaveAttribute('href', 'https://hub.yamanashi.dev/');
+    expect(link).toHaveAttribute('target', '_blank');
+    fireEvent.click(link);
+    expect(screen.getByText('一時停止中')).toBeInTheDocument();
+  });
+
+  it('does not pause on a click outside the links', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    fireEvent.click(screen.getByText('主催'));
+    expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
+  });
+
+  it('takes the focus off the opened link, so Space resumes the slides', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const link = screen.getByRole('link', { name: '参加申込ページを開く' });
+    link.focus();
+    fireEvent.click(link);
+    expect(screen.getByText('一時停止中')).toBeInTheDocument();
+    expect(link).not.toHaveFocus();
+
+    fireEvent.keyDown(document.activeElement ?? window, { key: ' ' });
+    expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
+  });
+
+  it('shows the first three keywords of the event beside the countdown', async () => {
+    mockEvents([{ ...SOON, keywords: ['もくもく会', 'オンライン', 'LT会', 'AI'] }]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const tags = screen.getByRole('list', { name: 'キーワード' });
+    expect(within(tags).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['もくもく会', 'オンライン', 'LT会']);
+  });
+
+  it('shows no keyword list for an event without keywords', async () => {
+    mockEvents([{ ...SOON, keywords: [] }]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    expect(screen.queryByRole('list', { name: 'キーワード' })).not.toBeInTheDocument();
+  });
+});

@@ -43,4 +43,13 @@ describe('Widgets', () => {
     expect(screen.getByText('イベントカレンダー')).toBeInTheDocument();
     expect(screen.queryByText('次回イベント予定')).not.toBeInTheDocument();
   });
+
+  it('points to the slide mode for showing events at a venue', async () => {
+    vi.mocked(fetchGroups).mockResolvedValue([]);
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [], lastModified: null });
+
+    renderWithChakra(<Widgets />);
+
+    expect(await screen.findByRole('link', { name: 'スライドモードを開く' })).toHaveAttribute('href', '/slides');
+  });
 });

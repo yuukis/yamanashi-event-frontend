@@ -60,4 +60,10 @@ describe('Guide', () => {
     expect(screen.getByRole('link', { name: 'ブログパーツを見る' })).toHaveAttribute('href', '/widgets');
     expect(screen.queryByRole('heading', { name: 'イベントカレンダー' })).not.toBeInTheDocument();
   });
+
+  it('links to the slide mode for showing upcoming events at a venue', () => {
+    renderWithChakra(<Guide />);
+
+    expect(screen.getByRole('link', { name: 'スライドモードを開く' })).toHaveAttribute('href', '/slides');
+  });
 });

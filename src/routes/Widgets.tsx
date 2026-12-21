@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Box, Container, Select } from '@chakra-ui/react';
+import { Box, Button, Container, Heading, HStack, Select, Stack, Text } from '@chakra-ui/react';
+import { FiArrowRight, FiMonitor } from 'react-icons/fi';
 import { SiteHeader, SiteFooter } from '../components/Site';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -11,6 +12,7 @@ import { fetchEvents, fetchGroups } from '../utils/api';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
 import { collectActiveGroupKeys, splitGroupsByActivity } from '../utils/groupActivity';
 import { CONTENT_MAX_W } from '../utils/layout';
+import { SLIDES_PATH } from '../utils/slides';
 import type { ApiGroup } from '../types/events';
 
 function Widgets() {
@@ -122,6 +124,41 @@ function Widgets() {
         <Box as={'main'} mt={'6'} bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={{ base: '4', md: '6' }}>
           <WidgetPartsSection widgets={widgetDefinitions} heading={''} description={''} />
         </Box>
+        <Stack as={'aside'}
+               mt={'4'}
+               direction={{ base: 'column', md: 'row' }}
+               align={{ base: 'flex-start', md: 'center' }}
+               justify={'space-between'}
+               spacing={'3'}
+               bg={'bg.surface'}
+               border={'1px solid'}
+               borderColor={'border.default'}
+               borderRadius={'xl'}
+               p={{ base: '4', md: '5' }}
+               >
+          <Stack spacing={'1'}>
+            <HStack spacing={'2'} color={'fg.primary'}>
+              <FiMonitor size={20} aria-hidden />
+              <Heading as={'h2'} size={'sm'} color={'fg.default'}>イベント会場で投影するなら</Heading>
+            </HStack>
+            <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
+              スライドモードでは、これからのイベントと参加申込の QR コードを、プロジェクター向けの大きな表示で自動的に切り替えます。
+            </Text>
+          </Stack>
+          <Button as={'a'}
+                  href={SLIDES_PATH}
+                  target={'_blank'}
+                  rel={'noopener'}
+                  flexShrink={0}
+                  borderRadius={'full'}
+                  variant={'outline'}
+                  borderColor={'fg.primary'}
+                  color={'fg.primary'}
+                  rightIcon={<FiArrowRight />}
+                  >
+            スライドモードを開く
+          </Button>
+        </Stack>
         <SiteFooter />
       </Container>
     </Box>

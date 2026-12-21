@@ -24,7 +24,7 @@ import {
 } from '@chakra-ui/react';
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
-import { FiArchive, FiArrowRight, FiBell, FiGrid, FiMail, FiSearch, FiStar } from 'react-icons/fi';
+import { FiArchive, FiArrowRight, FiBell, FiGrid, FiMail, FiMonitor, FiSearch, FiStar } from 'react-icons/fi';
 import { SiteHeader, SiteFooter } from '../components/Site';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -32,6 +32,7 @@ import { PageIntro } from '../components/PageLayout';
 import { SyncButton } from '../components/Sync';
 import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
+import { SLIDES_PATH } from '../utils/slides';
 import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
 
 const CARD_PROPS = {
@@ -246,7 +247,7 @@ function Guide() {
           </GuideSection>
 
           <GuideSection id={'guide-organizers'} title={'コミュニティを運営している方へ'}>
-            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={'3'}>
+            <SimpleGrid columns={{ base: 1, md: 3 }} spacing={'3'}>
               <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiMail size={20} aria-hidden />
@@ -289,6 +290,29 @@ function Guide() {
                         rightIcon={<FiArrowRight />}
                         >
                   ブログパーツを見る
+                </Button>
+              </Stack>
+              <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
+                <HStack spacing={'2'} color={'fg.primary'}>
+                  <FiMonitor size={20} aria-hidden />
+                  <Heading as={'h3'} size={'sm'} color={'fg.default'}>スライドモード</Heading>
+                </HStack>
+                <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
+                  勉強会の休憩中や終了後に、これからの山梨のイベントをプロジェクターで流せます。参加申込の QR コードも表示します。
+                </Text>
+                <Button as={'a'}
+                        href={SLIDES_PATH}
+                        target={'_blank'}
+                        rel={'noopener'}
+                        alignSelf={'flex-start'}
+                        mt={'1'}
+                        borderRadius={'full'}
+                        variant={'outline'}
+                        borderColor={'fg.primary'}
+                        color={'fg.primary'}
+                        rightIcon={<FiArrowRight />}
+                        >
+                  スライドモードを開く
                 </Button>
               </Stack>
             </SimpleGrid>

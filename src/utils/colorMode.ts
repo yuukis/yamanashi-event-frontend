@@ -8,7 +8,27 @@ export function isLightOnlyPath(pathname: string): boolean {
   return /^\/(widget|recap)(\/|$)/.test(pathname);
 }
 
-export const isLightOnlyPage = typeof window !== 'undefined' && isLightOnlyPath(window.location.pathname);
+// スライドモードはプロジェクターで投影するため、端末の設定によらず表示を固定する。
+// 既定はダークで、?theme=light のときだけライト(src/utils/slides.ts の parseSlideTheme と同じ判定)。
+export function isSlidesPath(pathname: string): boolean {
+  return /^\/slides(\/|$)/.test(pathname);
+}
+
+export type FixedColorMode = 'light' | 'dark';
+
+export function getFixedColorMode(pathname: string, search: string = ''): FixedColorMode | null {
+  if (isLightOnlyPath(pathname)) {
+    return 'light';
+  }
+  if (isSlidesPath(pathname)) {
+    return new URLSearchParams(search).get('theme') === 'light' ? 'light' : 'dark';
+  }
+  return null;
+}
+
+export const fixedColorMode = typeof window !== 'undefined'
+  ? getFixedColorMode(window.location.pathname, window.location.search)
+  : null;
 
 // 色モードは端末の設定(prefers-color-scheme)にだけ合わせ、保存はしない。
 // Chakra 標準の localStorage 保存のままだと、以前に保存された "light" が
@@ -16,6 +36,6 @@ export const isLightOnlyPage = typeof window !== 'undefined' && isLightOnlyPath(
 export const colorModeManager: NonNullable<ColorModeProviderProps['colorModeManager']> = {
   type: 'localStorage',
   ssr: false,
-  get: () => (isLightOnlyPage ? 'light' : undefined),
+  get: () => fixedColorMode ?? undefined,
   set: () => {},
 };

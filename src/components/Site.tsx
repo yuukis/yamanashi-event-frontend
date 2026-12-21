@@ -50,6 +50,7 @@ import {
 } from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import { REPORTS_PATH } from '../utils/eventReports';
+import { SLIDES_PATH } from '../utils/slides';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 
@@ -233,6 +234,11 @@ export function SiteFooter() {
           <WrapItem>
             <Link href={'/widgets'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               ブログパーツ
+            </Link>
+          </WrapItem>
+          <WrapItem>
+            <Link href={SLIDES_PATH} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
+              スライドモード
             </Link>
           </WrapItem>
         </Wrap>
