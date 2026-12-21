@@ -16,6 +16,9 @@ type MiniEventCalendarProps<T extends MiniEventCalendarEvent> = {
   onDayActivate?: (dayEvents: T[], dayKey: string) => void;
   fillHeight?: boolean;
   suppressTooltips?: boolean;
+  // 押した日を一覧で出す使い方(ヘッダーのふきだしのスマホ表示)で、選んでいる日。
+  // 渡さない使い方では、日付は押すとすぐ移動するボタンのまま。
+  selectedDayKey?: string | null;
 };
 
 const WEEK_DAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -30,7 +33,10 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
   onDayActivate,
   fillHeight = false,
   suppressTooltips = false,
+  selectedDayKey,
 }: MiniEventCalendarProps<T>) {
+  const isSelectable = selectedDayKey !== undefined;
+
   return (
     <Stack spacing={'2'} flex={fillHeight ? '1' : undefined} minH={0}>
       <SimpleGrid columns={7} spacing={'1'} flexShrink={0}>
@@ -55,6 +61,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
           const hasEvent = dayEvents.length > 0;
           const isActivatable = hasEvent && !!onDayActivate;
           const isToday = day.key === todayKey;
+          const isSelected = isSelectable && day.key === selectedDayKey;
           const bg = hasEvent ? 'bg.secondaryMuted' : 'bg.surface';
           const color = isToday ? 'fg.impact' : day.isCurrentMonth ? 'fg.default' : 'border.strong';
           const dayLabel = `${day.date.getMonth() + 1}月${day.date.getDate()}日`;
@@ -68,8 +75,8 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
             <Center key={day.key}
                     h={fillHeight ? '100%' : '9'}
                     borderRadius={'md'}
-                    border={isToday ? '2px solid' : '1px solid'}
-                    borderColor={isToday ? 'impact.500' : 'border.subtle'}
+                    border={isToday || isSelected ? '2px solid' : '1px solid'}
+                    borderColor={isSelected ? 'bg.inverted' : isToday ? 'impact.500' : 'border.subtle'}
                     bg={bg}
                     color={color}
                     fontSize={isToday ? 'md' : 'sm'}
@@ -77,6 +84,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
                     tabIndex={hasEvent ? 0 : undefined}
                     cursor={isActivatable ? 'pointer' : 'default'}
                     role={isActivatable ? 'button' : undefined}
+                    aria-pressed={isSelectable && isActivatable ? isSelected : undefined}
                     onClick={isActivatable ? activateDay : undefined}
                     onKeyDown={isActivatable ? (e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
