@@ -166,7 +166,14 @@ describe('NotificationButton', () => {
     pushSwitch.focus();
     fireEvent.click(pushSwitch);
 
-    expect(await screen.findByRole('status')).toHaveTextContent('設定中…');
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('設定中…');
+    // ふきだしの高さを変えないよう、「設定中…」は説明の2行目と同じ場所に重ねて出し、
+    // 2行目は場所を残したまま隠す(スイッチの行には足さない)。
+    const caption = screen.getByText('環境によっては届かない場合があります');
+    expect(caption).not.toBeVisible();
+    expect(status.parentElement).toBe(caption.parentElement);
+    expect(status).not.toContainElement(pushSwitch);
     // disabled 属性を付けるとブラウザがフォーカスを外し、ふきだしが閉じてしまう。
     // 操作だけを止め、フォーカスはスイッチに残す。
     expect(pushSwitch).toHaveAttribute('aria-disabled', 'true');
@@ -182,6 +189,7 @@ describe('NotificationButton', () => {
     });
 
     expect(screen.queryByText('設定中…')).not.toBeInTheDocument();
+    expect(caption).toBeVisible();
     expect(pushSwitch).not.toHaveAttribute('aria-disabled', 'true');
     // 以前は alert() だった。ほかの失敗と同じくトーストで知らせる。
     await expectToast('通知が許可されませんでした');

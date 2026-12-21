@@ -482,9 +482,25 @@ export function NotificationButton() {
                     <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>
                       新しくイベントが登録されたら通知します
                     </Text>
-                    <Text fontSize={'11px'} color={'fg.subtle'} mt={'1'}>
-                      環境によっては届かない場合があります
-                    </Text>
+                    {/* 処理中は2行目を「設定中…」に差し替える。スイッチの行に足すと説明文の
+                        列が狭まって折り返し、ふきだしの高さが変わるため。両方を同じマス目に
+                        重ね、見えない側も場所を残すので、高さは画面幅によらず変わらない。
+                        許可の確認やサーバーへの登録に時間がかかることがあるため、処理中で
+                        あることを見せる。 */}
+                    <Box display={'grid'} mt={'1'}>
+                      <Text gridArea={'1 / 1'} fontSize={'11px'} color={'fg.subtle'}
+                            visibility={isLoading ? 'hidden' : 'visible'}>
+                        環境によっては届かない場合があります
+                      </Text>
+                      <HStack gridArea={'1 / 1'} spacing={'1'} role={'status'} color={'fg.muted'} alignSelf={'start'}>
+                        {isLoading && (
+                          <>
+                            <Spinner size={'xs'} />
+                            <Text fontSize={'11px'} whiteSpace={'nowrap'}>設定中…</Text>
+                          </>
+                        )}
+                      </HStack>
+                    </Box>
                   </>
                 ) : (
                   <Text fontSize={'xs'} color={'fg.muted'} mt={'1'} lineHeight={'1.6'}>
@@ -493,14 +509,7 @@ export function NotificationButton() {
                 )}
               </Box>
               {(!isIOS || isNotifyAvailableOnIOS) && (
-                <HStack spacing={'2'} mt={'1'} flexShrink={0}>
-                  {/* 許可の確認やサーバーへの登録に時間がかかることがあるため、処理中であることを見せる */}
-                  {isLoading && (
-                    <HStack spacing={'1'} role={'status'} color={'fg.muted'}>
-                      <Spinner size={'xs'} />
-                      <Text fontSize={'xs'} whiteSpace={'nowrap'}>設定中…</Text>
-                    </HStack>
-                  )}
+                <Box mt={'1'} flexShrink={0}>
                   {/* 処理中は disabled 属性ではなく aria-disabled にする(isFocusable)。押した
                       スイッチが disabled になるとブラウザがフォーカスを body へ外し、
                       ふきだしが closeOnBlur で閉じて「設定中…」が見えなくなるため。
@@ -512,7 +521,7 @@ export function NotificationButton() {
                           isFocusable
                           onChange={handleNotifyButtonClick}
                           />
-                </HStack>
+                </Box>
               )}
             </HStack>
             <Box h={'1px'} bg={'border.subtle'} />
