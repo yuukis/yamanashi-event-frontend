@@ -103,3 +103,37 @@ describe('Root auto refresh', () => {
     expect(screen.getAllByText('最初のイベント').length).toBeGreaterThan(0);
   });
 });
+
+describe('Root slides link', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-10T12:00:00+09:00'));
+    vi.mocked(fetchEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
+    vi.mocked(fetchUpcomingEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
+    vi.mocked(fetchGroups).mockReset().mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('opens the slides in a new tab from the upcoming events heading', async () => {
+    await renderRoot();
+    // PC 幅だけに出すボタン。jsdom はメディアクエリを解釈せず隠れたままで、
+    // 隠れた要素は読み上げ名が空になるため、aria-label で探す。
+    const link = document.querySelector('a[aria-label="スライドで投影"]');
+    expect(link).toHaveAttribute('href', '/slides');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
+  it('carries the current filter over to the slides', async () => {
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&area=kofu']}><Root /></MemoryRouter>);
+    await advance(1000);
+    expect(document.querySelector('a[aria-label="この条件でスライドで投影"]')).toHaveAttribute('href', '/slides?keyword=Python');
+  });
+
+  it('links to the slides from the footer', async () => {
+    await renderRoot();
+    expect(screen.getByRole('link', { name: 'スライドモード' })).toHaveAttribute('href', '/slides');
+  });
+});

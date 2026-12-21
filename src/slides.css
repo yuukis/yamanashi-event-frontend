@@ -1,0 +1,750 @@
+/*
+ * スライドモード(/slides)。1920×1080 の固定キャンバスに描き、SlideStage が
+ * ウィンドウの大きさに合わせて拡大縮小する。ここの px はすべてキャンバス上の大きさ。
+ * プロジェクターで投影するため、色モードによらずこの配色に固定する。
+ *
+ * 文字と余白の決めごと(プロジェクターで 3〜10m 先から見る前提)
+ * - 大きさは 5 段階。96 / 64 / 44(後ろの席にも要る情報: 日付・時刻・タイトル)/
+ *   32(近くの席で読めればよい: 会場・主催・キャッチ)/ 24(読めなくても困らない: ラベル・フッター)。
+ *   100 インチで 1px ≒ 1.15mm。44px で約 6m、32px で約 4.4m 先まで読める目安。
+ * - 太さは 400 と 700 だけ。900 は投影のにじみで画数の多い漢字がつぶれ、300 以下は線が消える。
+ *   多くの日本語フォントが持つのもこの 2 つなので、環境によって太さが変わらない。
+ * - 字間は大きい文字ほど詰め(見出しは palt)、小さい文字ほど開ける(32px は 0.02em、24px は 0.04em)。
+ * - 行間は 1 行で終わる要素も 1.3(日本語は字面が大きく、詰めると上下の行がくっつく)。
+ *   複数行の見出しは 1.35、文章(キャッチ)は 1.6。
+ * - 余白は 8 / 16 / 48 / 128 の 4 段階。まとまりの中は 8〜16、まとまりの間は 48。
+ *   外周の 128 は、台形補正やスクリーンの縁で端が欠けても大事な情報が残るように空けておく。
+ * - 本文は BIZ UDPゴシック(見間違いにくさを目的に作られ、数字の 3/8・6/9 も見分けやすい。
+ *   Windows 10 以降は最初から入っている)。ロゴの文字だけはサイトのヘッダーと同じ Roboto。
+ */
+@import url('https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Roboto:wght@400;700&display=swap');
+
+.slides-root {
+  /* 表示によらない色(締めのスライド、バッジ、QR コードの地) */
+  --slides-ink: #141826;
+  --slides-paper: #f7f8f4;
+  --slides-sky: #4abfe3;
+  --slides-coral: #ff6e61;
+
+  /* ダーク表示(既定)。役割ごとの色で、ライト表示では .is-light が置き換える。 */
+  --slides-bg: #141826;
+  --slides-surface: #1d2236;
+  --slides-text: #f7f8f4;
+  --slides-text-muted: #b4bccf;
+  --slides-accent: #4abfe3;
+  --slides-line: #2e3550;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--slides-bg);
+  color: var(--slides-text);
+  font-family: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  font-weight: 400;
+}
+
+/*
+ * ライト表示(明るい会場で、プロジェクターの黒が浮いて見えるとき用)。
+ * 強調色は水色のままだと明るい地とのコントラストが足りない(約 2:1)ので、
+ * サイトのライトモードと同じ濃い青(primary.900)にする(約 5.4:1)。
+ */
+.slides-root.is-light {
+  --slides-bg: #f7f8f4;
+  --slides-surface: #e8ebf1;
+  --slides-text: #141826;
+  --slides-text-muted: #4a5568;
+  --slides-accent: #1b6f88;
+  --slides-line: #d5dae3;
+}
+
+.slides-canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center center;
+  overflow: hidden;
+}
+
+.slides-canvas h2,
+.slides-canvas h3,
+.slides-canvas p {
+  margin: 0;
+}
+
+.slides-slide {
+  position: absolute;
+  inset: 0;
+  padding: 128px 128px 160px;
+  box-sizing: border-box;
+  animation: slides-fade-in 0.5s ease-out both;
+}
+
+/* 見出し。全角のかっこや記号の前後のアキは詰める。 */
+.slides-display {
+  font-weight: 700;
+  font-feature-settings: "palt";
+  line-height: 1.35;
+}
+
+/*
+ * 見出しの改行位置(PhraseHeading が、空白と句読点の後ろで区切ったかたまりをこれで包む)。
+ * まず かたまりの間(空白・句読点の後ろ)で改行し、かたまりの中では改行しない。
+ * 1 行に入りきらないかたまりだけ、中を文節の切れ目で、行の長さをそろえて折り返す。
+ * 文節の推定や行の長さそろえを見出し全体に効かせると、空白や句読点を捨てて
+ * 「ふりか/えり」のような位置で切れることがあるため、かたまりの中に限る。
+ */
+.slides-phrase {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+/* 右上のロゴ。本文(上端 128px)より上の帯に置く。 */
+.slides-logo {
+  position: absolute;
+  top: 48px;
+  right: 128px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.slides-logo img {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+/* サイトのヘッダーと同じく Roboto で、Yamanashi だけ太字。字間は指定しない。 */
+.slides-logo p {
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 24px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.slides-logo b {
+  font-weight: 700;
+}
+
+.slides-foot {
+  position: absolute;
+  left: 128px;
+  bottom: 64px;
+  width: 1664px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: var(--slides-text-muted);
+}
+
+.slides-foot-page {
+  font-variant-numeric: tabular-nums;
+}
+
+.slides-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1920px;
+  height: 8px;
+  background: var(--slides-sky);
+  transform-origin: left center;
+  animation-name: slides-advance;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.slides-progress.is-on-accent {
+  background: var(--slides-ink);
+}
+
+.slides-badge {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2px solid var(--slides-text-muted);
+  color: var(--slides-text-muted);
+  white-space: nowrap;
+}
+
+.slides-badge.is-soon {
+  background: var(--slides-coral);
+  border-color: var(--slides-coral);
+  color: var(--slides-ink);
+}
+
+/* 一覧: 見出し 64 / 日付 44 / 時刻 32 / タイトル 44 / 市町村名・会場・主催 32。
+ * 1 行あたり約 125px で、5 件(LIST_PAGE_SIZE)が本文の高さ 792px に収まる。 */
+.slides-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 48px;
+  margin-bottom: 48px;
+}
+
+.slides-list-head h2 {
+  font-size: 64px;
+  line-height: 1.3;
+}
+
+.slides-list-head p {
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: var(--slides-text-muted);
+  white-space: nowrap;
+}
+
+.slides-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 2px solid var(--slides-line);
+  animation: slides-rise 0.5s ease-out both;
+}
+
+.slides-row-when {
+  width: 200px;
+  flex: none;
+}
+
+.slides-row-date {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--slides-accent);
+}
+
+.slides-row-time {
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--slides-text-muted);
+}
+
+.slides-row-thumb {
+  width: 128px;
+  height: 72px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--slides-surface);
+}
+
+.slides-row-what {
+  flex: 1;
+  min-width: 0;
+}
+
+/* タイトルと 2 行目は 1 行に収め、はみ出す分は「…」で切る(全文は 1 件ずつのスライドで見せる)。 */
+.slides-row-what h3 {
+  font-size: 44px;
+  font-weight: 700;
+  font-feature-settings: "palt";
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slides-row-meta {
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--slides-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slides-row-meta b {
+  font-weight: 700;
+  color: var(--slides-text);
+}
+
+.slides-empty {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  gap: 48px;
+}
+
+.slides-empty h2 {
+  font-size: 64px;
+}
+
+.slides-empty p {
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--slides-text-muted);
+}
+
+/* 1 件ずつ: [ラベル] 48 [日付・時刻] 48 [タイトル・キャッチ] 48 [会場・主催] */
+.slides-event {
+  display: flex;
+  gap: 48px;
+  height: 100%;
+  align-items: center;
+}
+
+.slides-event-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  animation: slides-rise 0.5s ease-out both;
+}
+
+.slides-event-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 48px;
+}
+
+.slides-event-count {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: var(--slides-accent);
+}
+
+.slides-event-date {
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.slides-event-weekday {
+  font-size: 44px;
+  color: var(--slides-text-muted);
+  margin-left: 8px;
+}
+
+.slides-event-time {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--slides-accent);
+  margin-top: 8px;
+  margin-bottom: 48px;
+}
+
+.slides-event-title {
+  font-size: 64px;
+  overflow-wrap: anywhere;
+}
+
+.slides-event-title.is-long {
+  font-size: 44px;
+}
+
+.slides-event-catch {
+  word-break: auto-phrase;
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  color: var(--slides-text-muted);
+  margin-top: 16px;
+}
+
+.slides-event-facts {
+  margin: 48px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ラベルと値は横に並べ、間を 16px 空ける。ラベル(24px)の行の高さを値(32px)の 1 行目に合わせる。 */
+.slides-event-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.slides-event-fact dt {
+  flex: none;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 43px;
+  color: var(--slides-text-muted);
+}
+
+.slides-event-fact dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+.slides-event-fact b {
+  font-weight: 700;
+}
+
+/* 主催にロゴがあるときは、ロゴ(48px)と名前を横に並べ、ラベルもロゴの高さの中央にそろえる。 */
+.slides-event-fact.has-logo dt {
+  line-height: 48px;
+}
+
+.slides-event-fact.has-logo dd {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* サイトのイベントカードと同じく、ロゴの外周の色で枠を塗り伸ばす(正方形でないロゴも枠いっぱいに見せる)。 */
+.slides-group-logo {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 8px;
+  overflow: hidden;
+  padding: 2px;
+  box-sizing: border-box;
+}
+
+.slides-group-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.slides-event-side {
+  width: 640px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: slides-fade-in 0.6s ease-out 0.2s both;
+}
+
+/* 画像は全体を枠に収め、元の大きさより大きくはしない(文字入りの画像や小さい画像があるため)。 */
+.slides-event-photo {
+  width: 640px;
+  height: 360px;
+  border-radius: 16px;
+  background: var(--slides-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.slides-event-photo img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  display: block;
+}
+
+.slides-qr {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  background: var(--slides-surface);
+  border-radius: 16px;
+  padding: 16px 48px 16px 16px;
+  box-sizing: border-box;
+}
+
+/* QR コードの枠はクリックで参加申込ページを開くリンク。マウスを当てたときと
+ * キーボードで選んだときに強調色の輪で示す。カーソルを隠している間(投影中に
+ * マウスを止めた状態)は、たまたま上に止まっていても輪を出さない。 */
+a.slides-qr {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.slides-root:not(.hides-cursor) a.slides-qr:hover,
+a.slides-qr:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 6px var(--slides-accent);
+}
+
+.slides-root.hides-cursor a.slides-qr {
+  cursor: none;
+}
+
+.slides-qr svg {
+  width: 260px;
+  height: 260px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.slides-qr.is-alone svg {
+  width: 400px;
+  height: 400px;
+}
+
+.slides-qr p {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+.slides-qr p span {
+  display: block;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--slides-text-muted);
+  margin-top: 8px;
+}
+
+/* 締め */
+.slides-slide.is-closing {
+  background: var(--slides-sky);
+  color: var(--slides-ink);
+}
+
+.is-closing .slides-foot {
+  color: var(--slides-ink);
+}
+
+.slides-closing {
+  display: flex;
+  align-items: center;
+  gap: 128px;
+  height: 100%;
+}
+
+.slides-closing-text {
+  flex: 1;
+}
+
+/* 締めでは右上の小さなロゴの代わりに、本文の先頭にロゴを大きく置く(締めくくりの署名として)。 */
+.slides-closing-brand {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 48px;
+}
+
+.slides-closing-brand img {
+  width: 96px;
+  height: 96px;
+  display: block;
+}
+
+.slides-closing-brand p {
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 44px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.slides-closing-brand b {
+  font-weight: 700;
+}
+
+.slides-closing h2 {
+  font-size: 96px;
+}
+
+.slides-closing-url {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 48px;
+}
+
+.slides-closing ul {
+  margin: 16px 0 0;
+  padding-left: 1.2em;
+}
+
+.slides-closing li {
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+.slides-closing-qr {
+  width: 480px;
+  flex: none;
+  background: var(--slides-paper);
+  border-radius: 16px;
+  padding: 48px 48px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* イベントの QR コードの枠と同じく、マウスを当てたときとキーボードで選んだときに輪を出す。
+ * 水色の地の上なので、輪は濃い色にする。 */
+a.slides-closing-qr {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: box-shadow 0.15s;
+}
+
+.slides-root:not(.hides-cursor) a.slides-closing-qr:hover,
+a.slides-closing-qr:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 6px var(--slides-ink);
+}
+
+.slides-root.hides-cursor a.slides-closing-qr {
+  cursor: none;
+}
+
+.slides-closing-qr svg {
+  width: 384px;
+  height: 384px;
+}
+
+.slides-closing-qr p {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+/* 操作バー。キャンバスの外に置くので、ここの px は画面上の大きさ。
+ * 画面の上に浮かべる道具なので、ライト表示でも暗い地のままにする。 */
+.slides-root.hides-cursor {
+  cursor: none;
+}
+
+.slides-controls {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(20, 24, 38, 0.88);
+  box-shadow: 0 0 0 1px #2e3550, 0 8px 24px rgba(0, 0, 0, 0.4);
+  color: var(--slides-paper);
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease-out;
+}
+
+/* マウスを動かしたときと、キーボードでボタンにフォーカスしたときに見せる。
+ * :focus-within だとクリックで付いたフォーカスでも見え続けるため、:focus-visible に限る。 */
+.slides-controls.is-visible,
+.slides-controls:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.slides-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.slides-controls button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.slides-controls button:focus-visible {
+  outline: 2px solid var(--slides-sky);
+  outline-offset: 2px;
+}
+
+.slides-controls-position {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #b4bccf;
+}
+
+.slides-controls-state {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--slides-coral);
+  color: var(--slides-ink);
+  font-weight: 700;
+}
+
+/* 読み込み中・エラー */
+.slides-status {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 48px;
+  height: 100%;
+  text-align: center;
+}
+
+.slides-status h2 {
+  font-size: 64px;
+}
+
+.slides-status p {
+  font-size: 32px;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--slides-text-muted);
+}
+
+@keyframes slides-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slides-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slides-advance {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slides-controls {
+    transition: none;
+  }
+
+  .slides-slide,
+  .slides-row,
+  .slides-event-main,
+  .slides-event-side {
+    animation: none;
+  }
+}

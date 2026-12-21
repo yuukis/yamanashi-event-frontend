@@ -1,10 +1,10 @@
 import { extendTheme } from '@chakra-ui/react'
-import { isLightOnlyPage } from './utils/colorMode'
+import { fixedColorMode } from './utils/colorMode'
 
 const theme = extendTheme({
   config: {
-    initialColorMode: isLightOnlyPage ? 'light' : 'system',
-    useSystemColorMode: !isLightOnlyPage,
+    initialColorMode: fixedColorMode ?? 'system',
+    useSystemColorMode: fixedColorMode === null,
     disableTransitionOnChange: true,
   },
   fonts: {

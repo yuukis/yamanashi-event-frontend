@@ -19,6 +19,7 @@ import WidgetEvents from './routes/WidgetEvents.jsx'
 import WidgetGroupEvents from './routes/WidgetGroupEvents.jsx'
 import WidgetNextEvent from './routes/WidgetNextEvent.jsx'
 import WidgetCalendar from './routes/WidgetCalendar.jsx'
+import Slides from './routes/Slides.jsx'
 import AppTheme from './theme.tsx'
 import { colorModeManager } from './utils/colorMode'
 import { ChakraProvider } from '@chakra-ui/react'
@@ -65,6 +66,10 @@ const router = createBrowserRouter([
   {
     path: "/groups/:groupKey",
     element: <Group />,
+  },
+  {
+    path: "/slides",
+    element: <Slides />,
   },
   {
     path: "/widget/events",

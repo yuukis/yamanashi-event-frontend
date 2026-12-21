@@ -12,6 +12,7 @@ import { ActiveFilterBadge } from '../components/ActiveFilterBadge';
 import { StructuredData } from '../components/StructuredData';
 import { RecapBanner } from '../components/RecapBanner';
 import { LatestReportPanel } from '../components/LatestReportPanel';
+import { SlidesLinkButton } from '../components/SlidesLinkButton';
 import '../style.css';
 import {
   Container,
@@ -324,6 +325,10 @@ function Root() {
                                 isLoading={data.isLoading}
                                 errorMessage={data.errorMessage}
                                 />
+                <SlidesLinkButton selectedGroup={selectedGroup}
+                                  selectedKeyword={selectedKeyword}
+                                  selectedArea={selectedArea}
+                                  />
               </SectionToolbar>
               {hasActiveFilter && (
                 <ActiveFilterRow selectedKeyword={selectedKeyword}
