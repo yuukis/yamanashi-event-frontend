@@ -1,7 +1,4 @@
-import { useRef } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
-import { getSlideTapAction } from '../../utils/slideTap';
-import type { SlideTapAction } from '../../utils/slideTap';
 import icon from '../../assets/images/icon.png';
 
 type SlideFrameProps = {
@@ -12,8 +9,6 @@ type SlideFrameProps = {
   showsLogo?: boolean;
   // スライドの中のリンク(QR コードの枠)を開いたとき。中クリックで開いたときも含む。
   onOpenLink?: () => void;
-  // 画面のタップ(指やペン。マウスのクリックは含まない)。左の 3 分の 1 で prev、残りで next。
-  onTap?: (action: SlideTapAction) => void;
   children: ReactNode;
 };
 
@@ -29,24 +24,8 @@ export function SiteLogo({ className }: { className: string }) {
 
 // どのスライドにも共通の外枠。右上にロゴ、下端にサイトの URL とページ番号。
 // サイト名はロゴにあるので、フッターでは重ねない。
-export function SlideFrame({ position, total, className, showsLogo = true, onOpenLink, onTap, children }: SlideFrameProps) {
-  // click には指かマウスかの区別がない(ブラウザによっては PointerEvent でない)ので、
-  // 直前の pointerdown で覚えておく。
-  const pointerTypeRef = useRef<string | null>(null);
+export function SlideFrame({ position, total, className, showsLogo = true, onOpenLink, children }: SlideFrameProps) {
   const handleClick = (event: MouseEvent<HTMLElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    const tapAction = getSlideTapAction({
-      clientX: event.clientX,
-      left: rect.left,
-      width: rect.width,
-      pointerType: pointerTypeRef.current,
-      target: event.target,
-    });
-    pointerTypeRef.current = null;
-    if (tapAction) {
-      onTap?.(tapAction);
-      return;
-    }
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (link) {
       onOpenLink?.();
@@ -59,9 +38,6 @@ export function SlideFrame({ position, total, className, showsLogo = true, onOpe
   return (
     <section
       className={['slides-slide', className].filter(Boolean).join(' ')}
-      onPointerDown={(event) => {
-        pointerTypeRef.current = event.pointerType;
-      }}
       onClick={handleClick}
       onAuxClick={(event) => {
         if (event.button === 1) {
