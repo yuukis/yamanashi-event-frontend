@@ -158,6 +158,7 @@ function Slides() {
     prev: slideshow.prev,
     togglePause: slideshow.togglePause,
     toggleFullscreen: fullscreen.toggle,
+    toggleTheme,
   });
   useWakeLock();
 

@@ -942,6 +942,7 @@ a.slides-closing-qr:focus-visible {
 }
 
 .slides-controls button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -962,6 +963,46 @@ a.slides-closing-qr:focus-visible {
 .slides-controls button:focus-visible {
   outline: 2px solid var(--slides-sky);
   outline-offset: 2px;
+}
+
+/*
+ * ボタンの名前と対応するキー。ボタンにカーソルを当てたとき(キーボードではフォーカスしたとき)、
+ * そのボタンのすぐ上に出す。ブラウザー標準の説明(title)は出るまで待たされるので使わない。
+ */
+.slides-controls-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 14px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(20, 24, 38, 0.92);
+  box-shadow: 0 0 0 1px #2e3550;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease-out;
+}
+
+.slides-controls button:hover .slides-controls-tip,
+.slides-controls button:focus-visible .slides-controls-tip {
+  opacity: 1;
+}
+
+.slides-controls-tip kbd {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid #46517a;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+  color: #d5dae8;
 }
 
 .slides-controls-position {
@@ -1018,7 +1059,8 @@ a.slides-closing-qr:focus-visible {
 
 /* 動きを減らす設定では、動かさずにすぐ入れ替える。 */
 @media (prefers-reduced-motion: reduce) {
-  .slides-controls {
+  .slides-controls,
+  .slides-controls-tip {
     transition: none;
   }
 

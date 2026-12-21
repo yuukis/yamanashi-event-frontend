@@ -263,6 +263,17 @@ describe('Slides', () => {
     expect(document.querySelector('.slides-closing-brand')).not.toBeNull();
   });
 
+  it('shows each control button with its key', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    const tipOf = (name: string) => screen.getByRole('button', { name }).querySelector('.slides-controls-tip');
+    expect(tipOf('前のスライド')).toHaveTextContent('前へ←');
+    expect(tipOf('自動送りを一時停止')).toHaveTextContent('一時停止Space');
+    expect(tipOf('次のスライド')).toHaveTextContent('次へ→');
+    expect(tipOf('ライト表示に切り替え')).toHaveTextContent('ライト表示T');
+  });
+
   it('switches between dark and light from the control bar, without restarting the slides', async () => {
     mockEvents([SOON]);
     await renderSlides();
@@ -277,6 +288,17 @@ describe('Slides', () => {
     expect(screen.getByText('これからのイベント')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'ダーク表示に切り替え' }));
+    expect(document.querySelector('.slides-root')).not.toHaveClass('is-light');
+  });
+
+  it('switches between dark and light with T, even in full-width input mode', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    fireEvent.keyDown(window, { key: 't', code: 'KeyT' });
+    expect(document.querySelector('.slides-root')).toHaveClass('is-light');
+
+    fireEvent.keyDown(window, { key: 'Process', code: 'KeyT' });
     expect(document.querySelector('.slides-root')).not.toHaveClass('is-light');
   });
 

@@ -5,6 +5,7 @@ export type SlideKeyboardActions = {
   prev: () => void;
   togglePause: () => void;
   toggleFullscreen: () => void;
+  toggleTheme: () => void;
 };
 
 // ボタンなどにフォーカスがあるときの Space / Enter は、その要素自身の操作に任せる
@@ -15,10 +16,37 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest('button, input, select, textarea, [contenteditable="true"]') !== null;
 }
 
-// ← → (PageUp / PageDown も。プレゼン用リモコンが送るキー)で前後、Space で一時停止と再開、F で全画面。
-export function getSlideKeyAction(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat' | 'target'>): keyof SlideKeyboardActions | null {
+// 文字のキーは、日本語入力が全角のままだと key が「ｆ」や「Process」(変換中)になって届く。
+// キーボード上の位置(code)でも判定し、全角のままでも、かなの配列でも効くようにする。
+// code が来ない環境(一部のリモコンなど)のために、key(半角・全角)でも判定する。
+type KeyLike = Pick<KeyboardEvent, 'key' | 'code'>;
+
+function isLetterKey(event: KeyLike, letter: 'F' | 'T'): boolean {
+  if (event.code === `Key${letter}`) {
+    return true;
+  }
+  const fullWidth = String.fromCharCode(letter.charCodeAt(0) + 0xfee0);
+  return [letter, letter.toLowerCase(), fullWidth, fullWidth.toLowerCase()].includes(event.key);
+}
+
+function isSpaceKey(event: KeyLike): boolean {
+  return event.code === 'Space' || event.key === ' ' || event.key === '\u3000';
+}
+
+// ← → (PageUp / PageDown も。プレゼン用リモコンが送るキー)で前後、Space で一時停止と再開、
+// F で全画面、T でライト表示とダーク表示の切り替え。
+export function getSlideKeyAction(event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'repeat' | 'target'>): keyof SlideKeyboardActions | null {
   if (event.ctrlKey || event.metaKey || event.altKey) {
     return null;
+  }
+  if (isSpaceKey(event)) {
+    return event.repeat || isInteractiveTarget(event.target) ? null : 'togglePause';
+  }
+  if (isLetterKey(event, 'F')) {
+    return event.repeat ? null : 'toggleFullscreen';
+  }
+  if (isLetterKey(event, 'T')) {
+    return event.repeat ? null : 'toggleTheme';
   }
   switch (event.key) {
     case 'ArrowRight':
@@ -27,11 +55,6 @@ export function getSlideKeyAction(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' |
     case 'ArrowLeft':
     case 'PageUp':
       return 'prev';
-    case ' ':
-      return event.repeat || isInteractiveTarget(event.target) ? null : 'togglePause';
-    case 'f':
-    case 'F':
-      return event.repeat ? null : 'toggleFullscreen';
     default:
       return null;
   }
