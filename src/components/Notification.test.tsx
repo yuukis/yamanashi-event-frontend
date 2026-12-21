@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { NotificationButton } from './Notification';
 import { makeEvent } from '../test/fixtures';
@@ -43,6 +43,14 @@ function makeFutureEvent(overrides: Partial<EventWithGroup> = {}) {
 
 function mockFetchEvents(events: EventWithGroup[]) {
   vi.mocked(fetchUpcomingEvents).mockResolvedValue({ events, lastModified: null });
+}
+
+// メッセージがトーストとして出ていることを確かめる(ふきだしの中の文言とは区別する)。
+async function expectToast(message: string) {
+  await waitFor(() => {
+    const matches = screen.queryAllByText(message);
+    expect(matches.some((element) => element.closest('.chakra-toast__inner'))).toBe(true);
+  });
 }
 
 function openPopover() {
@@ -149,7 +157,6 @@ describe('NotificationButton', () => {
     const permission = new Promise<NotificationPermission>((resolve) => { resolvePermission = resolve; });
     vi.stubGlobal('Notification', { requestPermission: () => permission });
     Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}) }, configurable: true });
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
 
     renderWithChakra(<NotificationButton />);
     openPopover();
@@ -166,8 +173,9 @@ describe('NotificationButton', () => {
 
     expect(screen.queryByText('設定中…')).not.toBeInTheDocument();
     expect(pushSwitch).not.toBeDisabled();
+    // 以前は alert() だった。ほかの失敗と同じくトーストで知らせる。
+    await expectToast('通知が許可されませんでした');
 
-    alertSpy.mockRestore();
     vi.unstubAllGlobals();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     delete (navigator as any).serviceWorker;
@@ -299,5 +307,255 @@ describe('NotificationButton', () => {
     await screen.findByRole('button', { name: 'Notification' });
 
     expect(fetchUpcomingEvents).toHaveBeenCalledWith('uid,title,started_at,updated_at,open_status,group_name,owner_name');
+  });
+});
+
+describe('NotificationButton push switch when the notification server cannot be reached', () => {
+  type FakeSubscription = { endpoint: string; unsubscribe: ReturnType<typeof vi.fn> };
+
+  function makeSubscription(unsubscribe = vi.fn().mockResolvedValue(true)): FakeSubscription {
+    return { endpoint: 'https://push.example.com/abc', unsubscribe };
+  }
+
+  // ブラウザのプッシュ購読と、通知サーバーへの送信(fetch)を差し替える。
+  function setUpPush({ existing, created, fetchImpl, requestPermission }: {
+    existing: FakeSubscription | null;
+    created?: FakeSubscription;
+    fetchImpl: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+    requestPermission?: (callback?: (permission: NotificationPermission) => void) => Promise<NotificationPermission> | undefined;
+  }) {
+    const pushManager = {
+      getSubscription: vi.fn().mockResolvedValue(existing),
+      subscribe: vi.fn().mockResolvedValue(created),
+    };
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: Promise.resolve({ pushManager }) },
+      configurable: true,
+    });
+    vi.stubGlobal('Notification', { requestPermission: vi.fn(requestPermission ?? (() => Promise.resolve('granted'))) });
+    vi.stubEnv('VITE_PUBLIC_VAPID_KEY', 'BEl62iUYgUivxIkv');
+    const fetchMock = vi.fn(fetchImpl);
+    vi.stubGlobal('fetch', fetchMock);
+    return { pushManager, fetchMock };
+  }
+
+  const unreachable = () => Promise.reject(new TypeError('Failed to fetch'));
+  // 接続は受け付けるが応答を返さないサーバー。中断されたときだけ失敗する。
+  const neverAnswers = (_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+  });
+
+  beforeEach(() => {
+    updateTrackingData(() => EMPTY_TRACKING_DATA);
+    mockFetchEvents([]);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (navigator as any).serviceWorker;
+  });
+
+  async function openAndFindSwitch(expectedChecked: boolean) {
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+    const pushSwitch = await screen.findByRole('checkbox', { name: 'Webプッシュ通知' });
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', expectedChecked));
+    return pushSwitch;
+  }
+
+  it('still turns notifications off by unsubscribing in the browser', async () => {
+    const subscription = makeSubscription();
+    const { fetchMock } = setUpPush({ existing: subscription, fetchImpl: unreachable });
+    const pushSwitch = await openAndFindSwitch(true);
+
+    fireEvent.click(pushSwitch);
+
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', false));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/unsubscribe$/), expect.anything());
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(screen.queryByText(/できませんでした/)).not.toBeInTheDocument();
+  });
+
+  it('turns notifications off even when the server never answers, unsubscribing in the browser first', async () => {
+    const subscription = makeSubscription();
+    const { fetchMock } = setUpPush({ existing: subscription, fetchImpl: neverAnswers });
+    const pushSwitch = await openAndFindSwitch(true);
+
+    fireEvent.click(pushSwitch);
+
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', false));
+    expect(pushSwitch).not.toBeDisabled();
+    expect(subscription.unsubscribe.mock.invocationCallOrder[0])
+      .toBeLessThan(fetchMock.mock.invocationCallOrder[0]);
+  });
+
+  it('keeps the switch on, leaves the server untouched and explains when the browser itself fails to unsubscribe', async () => {
+    const subscription = makeSubscription(vi.fn().mockRejectedValue(new Error('unsubscribe failed')));
+    const { fetchMock } = setUpPush({ existing: subscription, fetchImpl: () => Promise.resolve(new Response('{}')) });
+    const pushSwitch = await openAndFindSwitch(true);
+
+    fireEvent.click(pushSwitch);
+
+    await expectToast('通知を解除できませんでした。時間をおいてもう一度お試しください');
+    expect(pushSwitch).toHaveProperty('checked', true);
+    expect(pushSwitch).not.toBeDisabled();
+    // サーバーから先に消すと「ON なのに届かない」状態になるため、送らない。
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringMatching(/\/unsubscribe$/), expect.anything());
+  });
+
+  it('treats a browser that reports it could not unsubscribe as a failure', async () => {
+    const subscription = makeSubscription(vi.fn().mockResolvedValue(false));
+    setUpPush({ existing: subscription, fetchImpl: () => Promise.resolve(new Response('{}')) });
+    const pushSwitch = await openAndFindSwitch(true);
+
+    fireEvent.click(pushSwitch);
+
+    await expectToast('通知を解除できませんでした。時間をおいてもう一度お試しください');
+    expect(pushSwitch).toHaveProperty('checked', true);
+  });
+
+  it('withdraws the browser subscription and explains when turning on fails on the server', async () => {
+    const created = makeSubscription();
+    setUpPush({ existing: null, created, fetchImpl: unreachable });
+    const pushSwitch = await openAndFindSwitch(false);
+
+    fireEvent.click(pushSwitch);
+
+    await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+    expect(created.unsubscribe).toHaveBeenCalled();
+    expect(pushSwitch).toHaveProperty('checked', false);
+  });
+
+  it('gives up turning on after a while when the server never answers, and withdraws the browser subscription', async () => {
+    const created = makeSubscription();
+    setUpPush({ existing: null, created, fetchImpl: neverAnswers });
+    const pushSwitch = await openAndFindSwitch(false);
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.click(pushSwitch);
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('設定中…'));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10_000);
+      });
+
+      await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      expect(created.unsubscribe).toHaveBeenCalled();
+      expect(pushSwitch).toHaveProperty('checked', false);
+      expect(pushSwitch).not.toBeDisabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a subscription that already existed when turning on fails on the server', async () => {
+    const existing = makeSubscription();
+    let resolveReady: (value: unknown) => void = () => {};
+    const pushManager = {
+      getSubscription: vi.fn().mockResolvedValue(existing),
+      // すでに購読があると、ブラウザは新しく作らず既存の購読を返す。
+      subscribe: vi.fn().mockResolvedValue(existing),
+    };
+    setUpPush({ existing: null, fetchImpl: unreachable });
+    // 開いた直後の状態確認がまだ終わっておらず、購読があるのに OFF と出ている状態。
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: new Promise((resolve) => { resolveReady = resolve; }) },
+      configurable: true,
+    });
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+    const pushSwitch = await screen.findByRole('checkbox', { name: 'Webプッシュ通知' });
+    expect(pushSwitch).toHaveProperty('checked', false);
+
+    fireEvent.click(pushSwitch);
+    await act(async () => {
+      resolveReady({ pushManager });
+    });
+
+    await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+    expect(existing.unsubscribe).not.toHaveBeenCalled();
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', true));
+  });
+
+  it('explains when asking for permission itself fails', async () => {
+    const { pushManager } = setUpPush({
+      existing: null,
+      fetchImpl: () => Promise.resolve(new Response('{}')),
+      requestPermission: () => { throw new Error('requestPermission failed'); },
+    });
+    const pushSwitch = await openAndFindSwitch(false);
+
+    fireEvent.click(pushSwitch);
+
+    await expectToast('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+    expect(pushManager.subscribe).not.toHaveBeenCalled();
+    expect(pushSwitch).not.toBeDisabled();
+  });
+
+  it('accepts the callback-style permission request of older Safari', async () => {
+    const created = makeSubscription();
+    setUpPush({
+      existing: null,
+      created,
+      fetchImpl: () => Promise.resolve(new Response('{}')),
+      requestPermission: (callback) => {
+        callback?.('granted');
+        return undefined;
+      },
+    });
+    const pushSwitch = await openAndFindSwitch(false);
+
+    fireEvent.click(pushSwitch);
+
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', true));
+  });
+
+  it('still reports a failure with a toast when the popover was closed while waiting', async () => {
+    const subscription = makeSubscription(vi.fn().mockRejectedValue(new Error('unsubscribe failed')));
+    let resolveReady: (value: unknown) => void = () => {};
+    const pushManager = { getSubscription: vi.fn().mockResolvedValue(subscription), subscribe: vi.fn() };
+    setUpPush({ existing: subscription, fetchImpl: () => Promise.resolve(new Response('{}')) });
+    // 初回の状態確認は済ませ、操作時の ready だけを待たせる。
+    const pushSwitch = await openAndFindSwitch(true);
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { get ready() { return new Promise((resolve) => { resolveReady = resolve; }); } },
+      configurable: true,
+    });
+
+    fireEvent.click(pushSwitch);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    await act(async () => {
+      resolveReady({ pushManager });
+    });
+
+    await expectToast('通知を解除できませんでした。時間をおいてもう一度お試しください');
+  });
+
+  it('tells a browser without notification support with a toast instead of alert()', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Webプッシュ通知' }));
+
+    await expectToast('このブラウザは通知に対応していません');
+    expect(alertSpy).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+  });
+
+  it('turns notifications on when the server accepts the subscription', async () => {
+    const created = makeSubscription();
+    setUpPush({ existing: null, created, fetchImpl: () => Promise.resolve(new Response('{}')) });
+    const pushSwitch = await openAndFindSwitch(false);
+
+    fireEvent.click(pushSwitch);
+
+    await waitFor(() => expect(pushSwitch).toHaveProperty('checked', true));
+    expect(created.unsubscribe).not.toHaveBeenCalled();
+    expect(screen.queryByText(/できませんでした/)).not.toBeInTheDocument();
   });
 });

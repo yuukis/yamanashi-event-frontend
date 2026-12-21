@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { useDisclosure } from "@chakra-ui/react";
+import { useDisclosure, useToast } from "@chakra-ui/react";
 import { BellFill, BellSlash, ChevronRight } from '@chakra-icons/bootstrap';
 import {
   Box,
@@ -60,6 +60,32 @@ const NOTIFICATION_EVENT_FIELDS = [
 
 const PUSH_SWITCH_ID = 'web-push-notification-switch';
 
+// 通知サーバーが応答を返さないまま待ち続けると、スイッチが「設定中…」で止まる。
+// この時間を過ぎたら失敗として扱う。
+const NOTIFY_SERVER_TIMEOUT_MS = 10_000;
+
+function postToNotifyServer(url: string, body: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), NOTIFY_SERVER_TIMEOUT_MS);
+  return fetch(url, {
+    ...init,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    signal: controller.signal,
+  }).finally(() => window.clearTimeout(timeoutId));
+}
+
+// 古い Safari の requestPermission は Promise を返さず、結果をコールバックで渡す。
+function requestNotificationPermission(): Promise<NotificationPermission> {
+  return new Promise((resolve, reject) => {
+    const result = Notification.requestPermission(resolve);
+    if (result) {
+      result.then(resolve, reject);
+    }
+  });
+}
+
 // 左の日付の列に出す値。サイトのイベント一覧の行(EventListRow)と同じ書き方にする。
 function getNewEventStartParts(startedAt: string, now: Date) {
   const date = new Date(startedAt);
@@ -78,6 +104,7 @@ export function NotificationButton() {
 
   const [isNotifyAvailable, setIsNotifyAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const toast = useToast();
   const VAPID = import.meta.env.VITE_PUBLIC_VAPID_KEY as string;
   const API_URL = import.meta.env.VITE_SUBSCRIPTION_API_URL as string;
   const { isOpen, onOpen: openDisclosure, onClose: closeDisclosure } = useDisclosure();
@@ -166,28 +193,18 @@ export function NotificationButton() {
     updateTrackingData((previous) => acknowledgeNewEventDot(dismissNewEvents(previous, uids), uids));
   };
 
-  const sendSubscriptionToServer = (subscription: PushSubscription) => {
-    return fetch(`${API_URL}/subscribe`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(subscription),
-    }).then(function (response) {
-      if (!response.ok) {
-        throw new Error('Failed to send subscription to server');
-      }
-      return response.json();
-    });
+  const sendSubscriptionToServer = async (subscription: PushSubscription) => {
+    const response = await postToNotifyServer(`${API_URL}/subscribe`, JSON.stringify(subscription));
+    if (!response.ok) {
+      throw new Error('Failed to send subscription to server');
+    }
   };
 
-  const removeSubscriptionFromServer = (subscription: PushSubscription) => {
-    return fetch(`${API_URL}/unsubscribe`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(subscription),
+  // サーバーからの削除は結果を待たない(できたら行う)。購読の内容はブラウザで
+  // 解除する前に文字列にしておいたものを受け取る。
+  const removeSubscriptionFromServer = (subscriptionJson: string) => {
+    postToNotifyServer(`${API_URL}/unsubscribe`, subscriptionJson, { keepalive: true }).catch(() => {
+      // サーバーに残った購読は、送信時にプッシュの配信元から宛先がないと返されて使われなくなる
     });
   };
 
@@ -200,37 +217,103 @@ export function NotificationButton() {
     }
   }, []);
 
-  const handleNotifyButtonClick = async () => {
-    setIsLoading(true);
+  // ON・OFF の失敗はトーストで知らせる。処理には最大で通知サーバーの待ち時間が
+  // かかり、その間にふきだしを閉じられても気づけるようにするため。失敗した
+  // ときはスイッチが元の位置に戻るので、トーストが消えたあとも状態は分かる。
+  const showPushError = (message: string) => {
+    toast({ title: message, status: 'error', duration: 5000, isClosable: true });
+  };
+
+  // 通知を受け取れるようにする。ブラウザでの購読とサーバーへの登録の両方が
+  // できたときだけ ON にする。サーバーへの登録に失敗したら、ブラウザに購読だけが
+  // 残らないよう取り消す(残ると、次に開いたとき実際には届かないのに ON と出る)。
+  const enablePush = async () => {
+    let permission: NotificationPermission;
     try {
-      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-        alert('このブラウザは通知に対応していません');
+      permission = await requestNotificationPermission();
+    } catch {
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      return;
+    }
+    if (permission !== 'granted') {
+      showPushError('通知が許可されませんでした');
+      return;
+    }
+
+    let subscription: PushSubscription;
+    // 開いた直後の状態確認が終わる前に押されると、すでに購読があるのに OFF と
+    // 表示されていることがある。そのとき subscribe() は既存の購読を返すので、
+    // 取り消してよいのは今回新しく作った購読かどうかを先に確かめておく。
+    let hadSubscription: boolean;
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      hadSubscription = !!(await registration.pushManager.getSubscription());
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID),
+      });
+    } catch {
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      return;
+    }
+
+    try {
+      await sendSubscriptionToServer(subscription);
+    } catch {
+      showPushError('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      if (hadSubscription) {
+        // 以前からの購読は、サーバーに登録が残っていて届いている可能性があるため
+        // 消さない。表示はブラウザの実際の状態(購読あり)に合わせる。
+        setIsNotifyAvailable(true);
         return;
       }
+      // 取り消しに失敗しても(例外・false のどちらでも)スイッチは OFF のままにする。
+      // サーバーには登録されておらず通知は届かないので、ON と出すと「ON なのに
+      // 届かない」状態になる。ブラウザに残った購読は、もう一度 ON を押せば
+      // subscribe() がそのまま返し、サーバーへの登録が通れば正しく ON になる。
+      await subscription.unsubscribe().catch(() => false);
+      return;
+    }
 
-      if (!isNotifyAvailable) {
-        const permission = await Notification.requestPermission();
-        if (permission !== 'granted') {
-          alert('通知が許可されませんでした');
-          return;
+    setIsNotifyAvailable(true);
+  };
+
+  // 通知を止める。サーバーにつながらない・応答しないときでも止められるよう、
+  // ブラウザの購読の解除を先に行い、それができてからサーバーへ削除を送る。
+  // 先にサーバーから消すと、ブラウザでの解除に失敗したとき「ON なのに届かない」
+  // 状態になるため、この順番にしている。
+  const disablePush = async () => {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        const subscriptionJson = JSON.stringify(subscription);
+        const isUnsubscribed = await subscription.unsubscribe();
+        if (!isUnsubscribed) {
+          throw new Error('Failed to unsubscribe');
         }
+        removeSubscriptionFromServer(subscriptionJson);
+      }
+    } catch {
+      showPushError('通知を解除できませんでした。時間をおいてもう一度お試しください');
+      return;
+    }
 
-        const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID),
-        });
+    setIsNotifyAvailable(false);
+  };
 
-        await sendSubscriptionToServer(subscription);
-        setIsNotifyAvailable(true);
+  const handleNotifyButtonClick = async () => {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      showPushError('このブラウザは通知に対応していません');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      if (isNotifyAvailable) {
+        await disablePush();
       } else {
-        const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.getSubscription();
-        if (subscription) {
-          await removeSubscriptionFromServer(subscription);
-          await subscription.unsubscribe();
-        }
-        setIsNotifyAvailable(false);
+        await enablePush();
       }
     } finally {
       setIsLoading(false);
