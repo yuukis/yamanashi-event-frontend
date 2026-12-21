@@ -135,6 +135,44 @@ describe('NotificationButton', () => {
     expect(screen.getByText('主催者さん')).toBeInTheDocument();
   });
 
+  it('shows the owner name when the community name is empty', async () => {
+    mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Blank Group Event', group_name: '', owner_name: '主催者さん' })]);
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    await screen.findByText('Blank Group Event');
+    expect(screen.getByText('主催者さん')).toBeInTheDocument();
+  });
+
+  it('shows a progress indicator and disables the switch while the push setting is being changed', async () => {
+    let resolvePermission: (value: NotificationPermission) => void = () => {};
+    const permission = new Promise<NotificationPermission>((resolve) => { resolvePermission = resolve; });
+    vi.stubGlobal('Notification', { requestPermission: () => permission });
+    Object.defineProperty(navigator, 'serviceWorker', { value: { ready: new Promise(() => {}) }, configurable: true });
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+
+    renderWithChakra(<NotificationButton />);
+    openPopover();
+
+    const pushSwitch = await screen.findByRole('checkbox', { name: 'Webプッシュ通知' });
+    fireEvent.click(pushSwitch);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('設定中…');
+    expect(pushSwitch).toBeDisabled();
+
+    await act(async () => {
+      resolvePermission('denied');
+    });
+
+    expect(screen.queryByText('設定中…')).not.toBeInTheDocument();
+    expect(pushSwitch).not.toBeDisabled();
+
+    alertSpy.mockRestore();
+    vi.unstubAllGlobals();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    delete (navigator as any).serviceWorker;
+  });
+
   it('sorts new events by start time ascending', async () => {
     mockFetchEvents([
       makeFutureEvent({ uid: 'later', title: 'Later Event', started_at: '2026-01-20T10:00:00+09:00' }),

@@ -10,6 +10,7 @@ import {
   Button,
   IconButton,
   Switch,
+  Spinner,
   Popover,
   PopoverTrigger,
   PopoverContent,
@@ -311,7 +312,8 @@ export function NotificationButton() {
               <Stack spacing={'0'} maxH={'260px'} overflowY={'auto'} overflowX={'hidden'}>
                 {newEvents.map((event, index) => {
                   const { year, month, day, dowTime } = getNewEventStartParts(event.started_at, now);
-                  const organizer = event.group_name ?? event.owner_name;
+                  // 空文字のコミュニティ名もないものとして扱う(ウィジェットの行と同じ)。
+                  const organizer = event.group_name || event.owner_name;
 
                   return (
                     <Button key={event.uid}
@@ -408,14 +410,21 @@ export function NotificationButton() {
                 )}
               </Box>
               {(!isIOS || isNotifyAvailableOnIOS) && (
-                <Switch id={PUSH_SWITCH_ID}
-                        colorScheme={'primary'}
-                        mt={'1'}
-                        flexShrink={0}
-                        isChecked={isNotifyAvailable}
-                        isDisabled={isLoading}
-                        onChange={handleNotifyButtonClick}
-                        />
+                <HStack spacing={'2'} mt={'1'} flexShrink={0}>
+                  {/* 許可の確認やサーバーへの登録に時間がかかることがあるため、処理中であることを見せる */}
+                  {isLoading && (
+                    <HStack spacing={'1'} role={'status'} color={'fg.muted'}>
+                      <Spinner size={'xs'} />
+                      <Text fontSize={'xs'} whiteSpace={'nowrap'}>設定中…</Text>
+                    </HStack>
+                  )}
+                  <Switch id={PUSH_SWITCH_ID}
+                          colorScheme={'primary'}
+                          isChecked={isNotifyAvailable}
+                          isDisabled={isLoading}
+                          onChange={handleNotifyButtonClick}
+                          />
+                </HStack>
               )}
             </HStack>
             <Box h={'1px'} bg={'border.subtle'} />
