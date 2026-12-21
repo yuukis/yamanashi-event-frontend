@@ -351,6 +351,83 @@ describe('Slides', () => {
     expect(screen.getByText('一時停止中')).toBeInTheDocument();
   });
 
+  describe('fullscreen after opening a link', () => {
+    let fullscreenElement: Element | null;
+
+    // ほかのタブへ移ったとき、ブラウザーが全画面を外すのと同じ
+    function leaveFullscreen() {
+      act(() => {
+        fullscreenElement = null;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    }
+
+    beforeEach(() => {
+      fullscreenElement = document.documentElement;
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => fullscreenElement });
+      document.documentElement.requestFullscreen = vi.fn(async () => {
+        fullscreenElement = document.documentElement;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+    });
+
+    afterEach(() => {
+      // @ts-expect-error テスト用に足したものを消す
+      delete document.fullscreenElement;
+      // @ts-expect-error テスト用に足したものを消す
+      delete document.documentElement.requestFullscreen;
+    });
+
+    it('goes back to fullscreen on the first resume, and only once', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      leaveFullscreen();
+
+      fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+      await flush();
+      expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
+
+      leaveFullscreen();
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it('also goes back with the arrow keys and the control bar', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      leaveFullscreen();
+      fireEvent.click(screen.getByRole('button', { name: '次のスライド' }));
+      expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not go back when fullscreen was left without opening a link, as with Esc', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+
+      leaveFullscreen();
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+    });
+
+    it('does not go fullscreen when the link was opened outside fullscreen', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+      leaveFullscreen();
+
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+      expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+    });
+  });
+
   it('links the closing QR code to the site, and pauses when it is opened', async () => {
     mockEvents([SOON]);
     await renderSlides();
