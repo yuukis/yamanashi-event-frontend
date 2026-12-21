@@ -38,7 +38,7 @@ describe('parseSlidesOptions', () => {
   it('uses the defaults when no parameter is given', () => {
     expect(parseSlidesOptions(new URLSearchParams())).toEqual({
       intervalSeconds: 10,
-      limit: 10,
+      limit: null,
       days: 60,
       group: null,
       keyword: null,
@@ -47,10 +47,17 @@ describe('parseSlidesOptions', () => {
   });
 
   it('clamps numbers into their ranges and ignores values that are not numbers', () => {
-    const options = parseSlidesOptions(new URLSearchParams('interval=1&limit=100&days=abc'));
+    const options = parseSlidesOptions(new URLSearchParams('interval=1&days=abc'));
     expect(options.intervalSeconds).toBe(5);
-    expect(options.limit).toBe(20);
     expect(options.days).toBe(60);
+  });
+
+  it('limits the event slides only when a positive number is given', () => {
+    const limitOf = (query: string) => parseSlidesOptions(new URLSearchParams(query)).limit;
+    expect(limitOf('limit=3')).toBe(3);
+    expect(limitOf('limit=30')).toBe(30);
+    expect(limitOf('limit=0')).toBeNull();
+    expect(limitOf('limit=abc')).toBeNull();
   });
 
   it('applies only one filter, in the order group > keyword > area', () => {
@@ -106,7 +113,7 @@ describe('buildSlides', () => {
   }
 
   it('puts the list first, then one slide per event, then the closing slide', () => {
-    const slides = buildSlides(events(3), 10);
+    const slides = buildSlides(events(3), null);
     expect(slides.map((s) => s.key)).toEqual(['list-1', 'event-e1', 'event-e2', 'event-e3', 'closing']);
     expect(slides[1]).toMatchObject({ kind: 'event', position: 1, total: 3 });
   });
@@ -119,6 +126,11 @@ describe('buildSlides', () => {
     expect(lists.every((s) => s.totalCount === 11)).toBe(true);
   });
 
+  it('gives every event its own slide when there is no limit', () => {
+    const slides = buildSlides(events(25), null);
+    expect(slides.filter((s) => s.kind === 'event')).toHaveLength(25);
+  });
+
   it('makes slides only for the nearest events up to the limit, while the list shows all', () => {
     const slides = buildSlides(events(8), 2);
     expect(slides.filter((s) => s.kind === 'event').map((s) => s.key)).toEqual(['event-e1', 'event-e2']);
@@ -126,7 +138,7 @@ describe('buildSlides', () => {
   });
 
   it('still shows an empty list and the closing slide when there is no event', () => {
-    const slides = buildSlides([], 10);
+    const slides = buildSlides([], null);
     expect(slides).toEqual([
       { kind: 'list', key: 'list-1', events: [], page: 1, pageCount: 1, totalCount: 0 },
       { kind: 'closing', key: 'closing' },
@@ -141,7 +153,7 @@ describe('dates in Japan time', () => {
 
   it('formats the time range, adding the end date only when the event spans days', () => {
     expect(formatSlideTimeRange('2026-12-27T13:30:00+09:00', '2026-12-27T17:00:00+09:00')).toBe('13:30 – 17:00');
-    expect(formatSlideTimeRange('2026-12-27T13:30:00+09:00', '2026-12-28T10:00:00+09:00')).toBe('13:30 – 12/28 10:00');
+    expect(formatSlideTimeRange('2026-12-27T13:30:00+09:00', '2026-12-28T10:00:00+09:00')).toBe('13:30 – 12月28日 10:00');
   });
 
   it('counts days by calendar day in Japan time', () => {

@@ -22,8 +22,28 @@ export function SiteLogo({ className }: { className: string }) {
   );
 }
 
-// どのスライドにも共通の外枠。右上にロゴ、下端にサイトの URL とページ番号。
-// サイト名はロゴにあるので、フッターでは重ねない。
+// 富士山の影絵(サイトのフッターの FujiBackdrop と同じ形)。スライドの右下に、文字より奥に置く。
+const FUJI_PATH = 'M0,210 C110,192 190,140 246,66 L262,56 L276,60 L290,52 L304,57 L318,53 L338,64 C392,138 480,190 600,210 Z';
+const SNOW_PATH = 'M230,40 L370,40 L370,84 L356,78 L346,98 L334,82 L322,104 L310,84 L298,100 L286,82 L272,104 L262,84 L250,96 L240,80 L230,88 Z';
+
+function FujiSilhouette() {
+  return (
+    <svg className={'slides-fuji'} viewBox={'0 0 600 210'} aria-hidden={true} focusable={'false'}>
+      <defs>
+        <clipPath id={'slides-fuji-mountain'}>
+          <path d={FUJI_PATH} />
+        </clipPath>
+      </defs>
+      <path className={'slides-fuji-mountain'} d={FUJI_PATH} />
+      <path className={'slides-fuji-snow'} d={SNOW_PATH} clipPath={'url(#slides-fuji-mountain)'} />
+    </svg>
+  );
+}
+
+// どのスライドにも共通の外枠。右上にロゴ、右下に富士山。
+// サイト名はロゴに、URL は締めのスライドにあるので、下端には文字を置かない。ページ番号も出さない(一覧の「全N件」の横と、
+// 1 件ずつの「これからのイベント」の横の点で位置は分かる。数の違う位置表示を 2 つ並べないため)。
+// 読み上げ用の「n / total」は section の aria-label に残す。
 export function SlideFrame({ position, total, className, showsLogo = true, onOpenLink, children }: SlideFrameProps) {
   const handleClick = (event: MouseEvent<HTMLElement>) => {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
@@ -49,10 +69,7 @@ export function SlideFrame({ position, total, className, showsLogo = true, onOpe
     >
       {showsLogo && <SiteLogo className={'slides-logo'} />}
       {children}
-      <div className={'slides-foot'}>
-        <p>{'hub.yamanashi.dev'}</p>
-        <p className={'slides-foot-page'}>{`${position} / ${total}`}</p>
-      </div>
+      <FujiSilhouette />
     </section>
   );
 }

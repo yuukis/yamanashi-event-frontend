@@ -5,7 +5,7 @@
  *
  * 文字と余白の決めごと(プロジェクターで 3〜10m 先から見る前提)
  * - 大きさは 5 段階。96 / 64 / 44(後ろの席にも要る情報: 日付・時刻・タイトル)/
- *   32(近くの席で読めればよい: 会場・主催・キャッチ)/ 24(読めなくても困らない: ラベル・フッター)。
+ *   32(近くの席で読めればよい: 会場・主催・キャッチ)/ 24(読めなくても困らない: ラベル・タグ)。
  *   100 インチで 1px ≒ 1.15mm。44px で約 6m、32px で約 4.4m 先まで読める目安。
  * - 太さは 400 と 700 だけ。900 は投影のにじみで画数の多い漢字がつぶれ、300 以下は線が消える。
  *   多くの日本語フォントが持つのもこの 2 つなので、環境によって太さが変わらない。
@@ -32,7 +32,10 @@
   --slides-text: #f7f8f4;
   --slides-text-muted: #b4bccf;
   --slides-accent: #4abfe3;
+  --slides-dot: #5a668a;
   --slides-line: #2e3550;
+  --slides-fuji-mountain: #1d2236;
+  --slides-fuji-snow: #262d45;
 
   position: fixed;
   inset: 0;
@@ -57,7 +60,10 @@
   --slides-text: #141826;
   --slides-text-muted: #4a5568;
   --slides-accent: #1b6f88;
+  --slides-dot: #8a94ab;
   --slides-line: #d5dae3;
+  --slides-fuji-mountain: #e8ebf1;
+  --slides-fuji-snow: #f0f2f6;
 }
 
 .slides-canvas {
@@ -70,16 +76,18 @@
   overflow: hidden;
 }
 
-.slides-canvas h2,
-.slides-canvas h3,
-.slides-canvas p {
+/* 既定の余白を消す。:where で優先度を 0 にし、要素ごとに付けた余白(.slides-event-time など)が必ず勝つようにする。 */
+:where(.slides-canvas) :where(h2, h3, p) {
   margin: 0;
 }
 
 .slides-slide {
   position: absolute;
   inset: 0;
-  padding: 128px 128px 160px;
+  /* 富士山(z-index: -1)を、スライドの背景より手前・文字より奥に置くため */
+  isolation: isolate;
+  /* 外周の余白は上下左右とも 128px(プロジェクターで端が欠けても読める範囲)。本文の高さは 824px。 */
+  padding: 128px;
   box-sizing: border-box;
   animation: slides-fade-in 0.5s ease-out both;
 }
@@ -134,22 +142,31 @@
   font-weight: 700;
 }
 
-.slides-foot {
+/*
+ * 右下の富士山の影絵(サイトのフッターと同じ形)。背景のすぐ手前、文字より奥に置く。
+ * 地との差はごく小さくし、読むものの邪魔をしない。
+ */
+.slides-fuji {
   position: absolute;
-  left: 128px;
-  bottom: 64px;
-  width: 1664px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 24px;
-  letter-spacing: 0.04em;
-  line-height: 1.3;
-  color: var(--slides-text-muted);
+  right: 0;
+  bottom: 0;
+  width: 720px;
+  height: 252px;
+  z-index: -1;
+  pointer-events: none;
 }
 
-.slides-foot-page {
-  font-variant-numeric: tabular-nums;
+.slides-fuji-mountain {
+  fill: var(--slides-fuji-mountain);
+}
+
+.slides-fuji-snow {
+  fill: var(--slides-fuji-snow);
+}
+
+.is-closing .slides-fuji {
+  --slides-fuji-mountain: #43b3d6;
+  --slides-fuji-snow: #5cc6e7;
 }
 
 .slides-progress {
@@ -182,21 +199,21 @@
 }
 
 /*
- * 1 件スライドのキーワード。ラベルの行の「あと◯日」の右に並べ、高さを増やさない。
+ * 1 件スライドのキーワード。キャッチの下(キャッチがなければタイトルの下)に並べる。
+ * タイトルからキャッチへ続けて読めるよう、間には入れない。
  * 「あと◯日」(枠線・太字)と見分けるよう、地を塗った細字にして控えめにする。
  * 行に入りきらないタグは折り返して 2 行目に送り、2 行目は高さで切って出さない
  * (途中で切れたタグは出さない)。1 個目だけで入りきらないときは「…」で切る。
  */
 .slides-event-tags {
-  flex: 1;
-  min-width: 0;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
   /* タグ 1 個の高さ。文字 24px × 1.3 に、上下の余白 8px × 2 と枠 2px × 2(合わせて 20px)を足す。 */
   max-height: calc(24px * 1.3 + 20px);
   overflow: hidden;
-  margin: 0;
+  margin: 16px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -223,8 +240,9 @@
   color: var(--slides-ink);
 }
 
-/* 一覧: 見出し 64 / 日付 44 / 時刻 32 / タイトル 44 / 市町村名・会場・主催 32。
- * 1 行あたり約 125px で、5 件(LIST_PAGE_SIZE)が本文の高さ 792px に収まる。 */
+/* 一覧: 見出し 64 / 日付 44 / 曜日・時刻 28 / タイトル 40 / 市町村名・会場 28。
+ * 5 件を見比べる画面なので、日付を主役にして、ほかは 1 件ずつのスライドの段(44 / 32)より少し小さくする。
+ * 1 行あたり約 132px で、5 件(LIST_PAGE_SIZE)が本文の高さ 824px に収まる。 */
 .slides-list-head {
   display: flex;
   justify-content: space-between;
@@ -244,19 +262,27 @@
   line-height: 1.3;
   color: var(--slides-text-muted);
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+}
+
+/* 点の左右の空き(28px の枠の中の余り)の分だけ外へ出し、右端を行の線の端にそろえる */
+.slides-list-head .slides-dots {
+  margin-right: -5px;
 }
 
 .slides-row {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 0;
+  padding: 16px 0;
   border-top: 2px solid var(--slides-line);
   animation: slides-rise 0.5s ease-out both;
 }
 
+/* 日付の列。「12/27」と「(日) 13:30〜」が 1 行ずつ収まる幅(描画して確かめた値)。 */
 .slides-row-when {
-  width: 200px;
+  width: 224px;
   flex: none;
 }
 
@@ -265,18 +291,37 @@
   font-weight: 700;
   line-height: 1.3;
   color: var(--slides-accent);
+  white-space: nowrap;
+}
+
+.slides-row-sep {
+  font-weight: 400;
+  color: var(--slides-text-muted);
+  margin: 0 2px;
+}
+
+/* 上下の行がくっついて見えないよう 4px 空ける(5 件が本文の高さに収まる範囲で) */
+.slides-row-time,
+.slides-row-meta {
+  margin-top: 4px;
 }
 
 .slides-row-time {
-  font-size: 32px;
+  font-size: 28px;
   letter-spacing: 0.02em;
   line-height: 1.3;
+  white-space: nowrap;
   color: var(--slides-text-muted);
 }
 
+/*
+ * 上端をタイトル・日付の文字の上端に、下端を 2 行目の文字の下端にそろえる(描画して測った高さが 84px)。
+ * 文字は行の中央より 2px 下に寄って見えるので、上に 4px 足して画像も 2px 下げる。
+ */
 .slides-row-thumb {
-  width: 128px;
-  height: 72px;
+  width: 150px;
+  height: 84px;
+  margin-top: 4px;
   flex: none;
   border-radius: 8px;
   object-fit: cover;
@@ -290,17 +335,18 @@
 
 /* タイトルと 2 行目は 1 行に収め、はみ出す分は「…」で切る(全文は 1 件ずつのスライドで見せる)。 */
 .slides-row-what h3 {
-  font-size: 44px;
+  font-size: 40px;
   font-weight: 700;
   font-feature-settings: "palt";
-  line-height: 1.3;
+  /* 日付の行(44px × 1.3)と同じ高さにし、2 行目(時刻と会場)の位置を左右でそろえる */
+  line-height: calc(44px * 1.3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .slides-row-meta {
-  font-size: 32px;
+  font-size: 28px;
   letter-spacing: 0.02em;
   line-height: 1.3;
   color: var(--slides-text-muted);
@@ -333,33 +379,78 @@
   color: var(--slides-text-muted);
 }
 
-/* 1 件ずつ: [ラベル] 48 [日付・時刻] 48 [タイトル・キャッチ] 48 [会場・主催] */
+/*
+ * 1 件ずつ: [日付・あと◯日 / 時刻] 64 [タイトル / キャッチ / キーワード] 48 [会場・主催]。
+ * 上端にそろえる(中身の量によらず、日付やタイトルの位置をページ間で動かさない)。右の列も上端から。
+ * 上の帯(ラベルとロゴ)との間を空けるため、本文の上端を 48px 下げる(本文の上端は 176px)。
+ * 日時を見出しとして区切るため、最初の間だけ余白の段にない 64px にする。
+ */
 .slides-event {
   display: flex;
   gap: 48px;
   height: 100%;
-  align-items: center;
+  align-items: flex-start;
+  padding-top: 48px;
+  box-sizing: border-box;
 }
 
 .slides-event-main {
   flex: 1;
   min-width: 0;
-  /* 万一それでも収まらないときに、ロゴやフッターに重ならないよう本文の高さで切る */
-  max-height: 100%;
+  /*
+   * 文字が多いイベントは、下の余白(128px)も使って会場と主催まで見せる。
+   * 切るのは、いちばん下の残り時間の線(8px)にかかるところから。
+   */
+  max-height: calc(100% + 120px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   animation: slides-rise 0.5s ease-out both;
 }
 
-.slides-event-eyebrow {
-  display: flex;
+/*
+ * 全体のうち何番目か(1 件ずつのスライドと、2 枚以上の一覧)。今の位置だけ大きく、水色にする。
+ * 1 つ 28px 間隔。件数がとても多いときは、右上のロゴにかからないよう間隔を詰める。
+ */
+.slides-dots {
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 48px;
+  max-width: 1000px;
+  height: 18px;
+  margin-left: 16px;
 }
 
+.slides-dots span {
+  flex: 0 1 28px;
+  width: 28px;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.slides-dots span::before {
+  content: '';
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--slides-dot);
+}
+
+.slides-dots span.is-current::before {
+  width: 18px;
+  height: 18px;
+  background: var(--slides-accent);
+}
+
+/* 「これからのイベント」と位置の点。本文の外、右上のロゴと同じ帯(上から 48px、高さ 48px)の左に置く。 */
 .slides-event-count {
+  position: absolute;
+  top: 48px;
+  left: 128px;
+  height: 48px;
+  display: flex;
+  align-items: center;
   font-size: 24px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -367,14 +458,42 @@
   color: var(--slides-accent);
 }
 
+/*
+ * 「あと◯日」は日付の右(同じまとまりなので間は 16)。下端を日付の文字の下端にそろえる。
+ * 日付の行(96px × 1.3)は文字の下に約 14px の行間があり、数字や漢字の下端はさらに上なので、
+ * 行の下端から 24px 上げる(描画して確かめた値)。
+ */
+.slides-event-when {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.slides-event-when .slides-badge {
+  margin-bottom: 24px;
+}
+
+/* 日付は数字を大きく(96)、単位の「月」「日」を小さく(64)。文字の下端(ベースライン)をそろえる。 */
 .slides-event-date {
-  font-size: 96px;
+  display: flex;
+  align-items: baseline;
   font-weight: 700;
   line-height: 1.3;
+  white-space: nowrap;
+}
+
+.slides-event-num {
+  font-size: 96px;
+}
+
+.slides-event-unit {
+  font-size: 64px;
+  margin: 0 4px;
 }
 
 .slides-event-weekday {
   font-size: 44px;
+  font-weight: 400;
   color: var(--slides-text-muted);
   margin-left: 8px;
 }
@@ -385,7 +504,7 @@
   line-height: 1.3;
   color: var(--slides-accent);
   margin-top: 8px;
-  margin-bottom: 48px;
+  margin-bottom: 64px;
 }
 
 .slides-event-title {
@@ -584,10 +703,6 @@ a.slides-qr:focus-visible {
   color: var(--slides-ink);
 }
 
-.is-closing .slides-foot {
-  color: var(--slides-ink);
-}
-
 .slides-closing {
   display: flex;
   align-items: center;
@@ -635,9 +750,10 @@ a.slides-qr:focus-visible {
   margin-top: 48px;
 }
 
+/* 「・」の左端を見出しの左端にそろえる幅(描画して確かめた値) */
 .slides-closing ul {
   margin: 16px 0 0;
-  padding-left: 1.2em;
+  padding-left: 26px;
 }
 
 .slides-closing li {
