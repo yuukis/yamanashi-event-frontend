@@ -35,8 +35,12 @@ export const SLIDE_INTERVAL_SECONDS: RangeOption = { defaultValue: 10, min: 5, m
 export const SLIDE_EVENT_LIMIT: RangeOption = { defaultValue: 10, min: 1, max: 20 };
 export const SLIDE_DAYS: RangeOption = { defaultValue: 60, min: 1, max: 180 };
 
-// これより長いタイトルは文字を小さくする(省略はせず全文を見せる)。
+// 長いタイトルは文字を小さくして、3 行(slides.css の .slides-event-title の上限)に収める。
+// 30 文字を超えたら 64px → 44px(1 行に約 22 文字)、60 文字を超えたら 32px(約 30 文字)。
+// 2023〜2026 年のタイトルは最長 50 文字で、44px の 3 行に収まる。60 文字を超える段は念のため。
+// それでも 3 行を超える分は切る(会場や主催が本文の高さからはみ出さないように)。
 export const LONG_TITLE_LENGTH = 30;
+export const VERY_LONG_TITLE_LENGTH = 60;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // 「あと◯日」をこの日数以内なら目立たせる。
@@ -286,8 +290,14 @@ export function getSlideKeywords(event: Pick<ApiEvent, 'keywords'>): string[] {
   return (event.keywords ?? []).filter((keyword) => keyword.trim() !== '').slice(0, SLIDE_KEYWORD_LIMIT);
 }
 
-export function isLongTitle(title: string): boolean {
-  return [...title].length > LONG_TITLE_LENGTH;
+export type SlideTitleSize = 'normal' | 'long' | 'very-long';
+
+export function getTitleSize(title: string): SlideTitleSize {
+  const length = [...title].length;
+  if (length > VERY_LONG_TITLE_LENGTH) {
+    return 'very-long';
+  }
+  return length > LONG_TITLE_LENGTH ? 'long' : 'normal';
 }
 
 // 表示を試す画像の順番。イベント画像 → コミュニティのロゴ。読み込みに失敗したら次へ進む。

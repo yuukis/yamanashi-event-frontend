@@ -7,9 +7,9 @@ import {
   getSlideImageCandidates,
   getSlideKeywords,
   getSlideVenue,
-  isLongTitle,
+  getTitleSize,
 } from '../../utils/slides';
-import type { EventSlide as EventSlideData } from '../../utils/slides';
+import type { EventSlide as EventSlideData, SlideTitleSize } from '../../utils/slides';
 import type { EventWithGroup } from '../../types/events';
 import { useLogoBackground } from '../../utils/logoBackground';
 import { PhraseHeading } from './PhraseHeading';
@@ -18,13 +18,20 @@ import { SlideImage } from './SlideImage';
 const QR_FG = '#141826';
 const QR_BG = '#f7f8f4';
 
+const titleSizeClass: Record<SlideTitleSize, string> = {
+  normal: '',
+  long: 'is-long',
+  'very-long': 'is-very-long',
+};
+
 type EventSlideProps = {
   slide: EventSlideData<EventWithGroup>;
   now: Date;
 };
 
 // 参加申込の QR コード。会場の人はスマートフォンで読み取り、PC で見ている人は
-// クリックで同じページを開ける(新しいタブで開き、スライドはそのまま進め続ける)。
+// クリックで同じページを開ける。新しいタブで開き、自動送りは一時停止する
+// (クリックは SlideFrame が受け、Slides.tsx の onOpenLink で止める)。
 function ApplyQr({ url, isAlone }: { url: string; isAlone: boolean }) {
   return (
     <a
@@ -79,7 +86,7 @@ export function EventSlide({ slide, now }: EventSlideProps) {
           <span className={'slides-event-weekday'}>{`(${start.weekday})`}</span>
         </p>
         <p className={'slides-event-time'}>{formatSlideTimeRange(event.started_at, event.ended_at)}</p>
-        <h2 className={['slides-display', 'slides-event-title', isLongTitle(event.title) ? 'is-long' : ''].filter(Boolean).join(' ')}>
+        <h2 className={['slides-display', 'slides-event-title', titleSizeClass[getTitleSize(event.title)]].filter(Boolean).join(' ')}>
           <PhraseHeading text={event.title} />
         </h2>
         {event.catch && <p className={'slides-event-catch'}>{event.catch}</p>}

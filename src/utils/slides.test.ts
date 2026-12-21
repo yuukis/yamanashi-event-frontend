@@ -8,7 +8,7 @@ import {
   getSlideImageCandidates,
   getSlideKeywords,
   getSlideVenue,
-  isLongTitle,
+  getTitleSize,
   LIST_PAGE_SIZE,
   splitHeadingPhrases,
   parseSlideTheme,
@@ -153,10 +153,16 @@ describe('dates in Japan time', () => {
   });
 });
 
-describe('isLongTitle', () => {
-  it('treats titles over 30 characters as long', () => {
-    expect(isLongTitle('あ'.repeat(30))).toBe(false);
-    expect(isLongTitle('あ'.repeat(31))).toBe(true);
+describe('getTitleSize', () => {
+  it('makes titles over 30 characters smaller, and those over 60 smaller still', () => {
+    expect(getTitleSize('あ'.repeat(30))).toBe('normal');
+    expect(getTitleSize('あ'.repeat(31))).toBe('long');
+    expect(getTitleSize('あ'.repeat(60))).toBe('long');
+    expect(getTitleSize('あ'.repeat(61))).toBe('very-long');
+  });
+
+  it('counts characters, not UTF-16 code units', () => {
+    expect(getTitleSize('🎉'.repeat(30))).toBe('normal');
   });
 });
 

@@ -402,6 +402,11 @@
   font-size: 44px;
 }
 
+/* 60 文字を超えるタイトル(過去には例がない、念のための段)。会場や主催と同じ大きさ。 */
+.slides-event-title.is-very-long {
+  font-size: 32px;
+}
+
 .slides-event-catch {
   /* 補足の文なので 2 行まで。はみ出す分は「…」で切る(タイトルと合わせて本文の高さに収めるため)。 */
   display: -webkit-box;
