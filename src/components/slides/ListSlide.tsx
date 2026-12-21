@@ -15,22 +15,27 @@ function ListRow({ event, now, index }: { event: EventWithGroup; now: Date; inde
   const start = getSlideDateParts(event.started_at);
   const countdown = getCountdown(event.started_at, now);
   const venue = getSlideVenue(event);
-  // 2 行目は「市町村名 · 会場 · 主催」。1 行に収まらない分は切り詰めるので、市町村名を先頭に置く。
-  const rest = [venue?.name, event.group_name].filter(Boolean).join(' · ');
+  // 2 行目は「市町村名 · 会場」。見比べる一覧では文字を減らし、主催は 1 件ずつのスライドで見せる。
   return (
     <li className={'slides-row'} style={{ animationDelay: `${index * 0.08}s` }}>
       <div className={'slides-row-when'}>
-        <p className={'slides-row-date'}>{`${start.month}.${start.day}`}</p>
-        <p className={'slides-row-time'}>{`${start.weekday} ${start.time}〜`}</p>
+        {/* 見比べる一覧なので、文字の少ない「12/27」(サイトのイベントカードと同じ)。
+            区切りの「/」は細く薄い色にし、数字だけが目に入るようにする。 */}
+        <p className={'slides-row-date'}>
+          {start.month}
+          <span className={'slides-row-sep'}>{'/'}</span>
+          {start.day}
+        </p>
+        {/* 曜日はかっこで囲み、1 文字でも曜日と分かるようにする。時刻は横幅が限られるので開始だけ。 */}
+        <p className={'slides-row-time'}>{`(${start.weekday}) ${start.time}〜`}</p>
       </div>
       <SlideImage key={event.uid} candidates={getSlideImageCandidates(event)} className={'slides-row-thumb'} />
       <div className={'slides-row-what'}>
         <h3>{event.title}</h3>
-        {(venue?.locality || rest) && (
+        {venue && (
           <p className={'slides-row-meta'}>
-            {venue?.locality && <b>{venue.locality}</b>}
-            {venue?.locality && rest && ' · '}
-            {rest}
+            {venue.locality && <><b>{venue.locality}</b>{' · '}</>}
+            {venue.name}
           </p>
         )}
       </div>

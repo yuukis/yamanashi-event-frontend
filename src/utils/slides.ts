@@ -228,12 +228,13 @@ export function getSlideDateParts(iso: string): SlideDateParts {
   };
 }
 
-// 例: "13:30 – 17:00"。日をまたぐときは終わりにも日付を付ける("13:30 – 12/28 10:00")。
+// 例: "13:30 – 17:00"。日をまたぐときは終わりにも日付を付ける("13:30 – 12月28日 10:00")。
+// 終わりの日付も、上に大きく出す開催日と同じ「◯月◯日」の書き方にそろえる。
 export function formatSlideTimeRange(startedAt: string, endedAt: string): string {
   const start = getSlideDateParts(startedAt);
   const end = getSlideDateParts(endedAt);
   const isSameDay = jstDayStart(new Date(startedAt)) === jstDayStart(new Date(endedAt));
-  return `${start.time} – ${isSameDay ? '' : `${end.month}/${end.day} `}${end.time}`;
+  return `${start.time} – ${isSameDay ? '' : `${end.month}月${end.day}日 `}${end.time}`;
 }
 
 export type Countdown = {

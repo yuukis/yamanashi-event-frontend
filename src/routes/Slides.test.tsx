@@ -97,7 +97,8 @@ describe('Slides', () => {
 
     await advanceSlides(1);
     expect(screen.getByRole('heading', { level: 2, name: '甲斐国もくもく会 #34' })).toBeInTheDocument();
-    expect(screen.getByText('12月27日')).toBeInTheDocument();
+    // 数字と「月」「日」は大きさを変えるため別の要素。まとめた文字で確かめる。
+    expect(document.querySelector('.slides-event-date')).toHaveTextContent('12月27日(日)');
     expect(screen.getByText('13:30 – 17:00')).toBeInTheDocument();
     expect(screen.getByText('これからのイベント · 1 / 2')).toBeInTheDocument();
     expect(screen.getByTitle('参加申込ページの QR コード')).toBeInTheDocument();
@@ -139,11 +140,11 @@ describe('Slides', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 
-  it('shows the municipality first, before the venue and the community', async () => {
+  it('shows the municipality before the venue, leaving the community to the event slide', async () => {
     mockEvents([makeEvent({ ...SOON, address: '山梨県甲府市北口２丁目８−１' })]);
     await renderSlides();
 
-    expect(document.querySelector('.slides-row-meta')).toHaveTextContent('甲府市 · 山梨県立図書館 · 甲斐国もくもく会');
+    expect(document.querySelector('.slides-row-meta')).toHaveTextContent(/^甲府市 · 山梨県立図書館$/);
 
     await advanceSlides(1);
     expect(screen.getByText('会場').nextElementSibling).toHaveTextContent('甲府市 · 山梨県立図書館');
@@ -362,7 +363,7 @@ describe('Slides', () => {
     function tap(clientX: number, pointerType = 'touch', on: 'slide' | 'band' = 'slide') {
       const root = document.querySelector('.slides-root')!;
       vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 768, top: 0, height: 1024, right: 768, bottom: 1024, x: 0, y: 0, toJSON: () => ({}) });
-      const target = on === 'band' ? root : screen.getAllByText('hub.yamanashi.dev')[0];
+      const target = on === 'band' ? root : document.querySelector('.slides-slide')!;
       fireEvent.pointerDown(target, { pointerType });
       fireEvent.click(target, { clientX });
     }
@@ -417,5 +418,42 @@ describe('Slides', () => {
       expect(screen.getByText('これからのイベント · 1 / 1')).toBeInTheDocument();
       expect(screen.getByText('一時停止中')).toBeInTheDocument();
     });
+  });
+
+  it('lays out an event slide as date and countdown, time, title, catch, then keywords', async () => {
+    mockEvents([{ ...SOON, catch: '毎月最終日曜日に開催', keywords: ['もくもく会'] }]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const main = document.querySelector('.slides-event-main')!;
+    const order = Array.from(main.children).map((child) => child.className.split(' ')[0]);
+    expect(order).toEqual([
+      'slides-event-when',
+      'slides-event-time',
+      'slides-display',
+      'slides-event-catch',
+      'slides-event-tags',
+      'slides-event-facts',
+    ]);
+    expect(within(main.querySelector('.slides-event-when') as HTMLElement).getByText('あと6日')).toBeInTheDocument();
+  });
+
+  it('shows the Fuji silhouette at the bottom, and the site URL only on the closing slide', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    expect(document.querySelector('.slides-fuji')).not.toBeNull();
+    expect(screen.queryByText('hub.yamanashi.dev')).not.toBeInTheDocument();
+
+    await advanceSlides(2);
+    expect(screen.getByText('hub.yamanashi.dev')).toHaveClass('slides-closing-url');
+  });
+
+  it('writes the list dates as on the site cards, with the weekday in parentheses', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    expect(document.querySelector('.slides-row-date')).toHaveTextContent(/^12\/27$/);
+    expect(document.querySelector('.slides-row-time')).toHaveTextContent('(日) 13:30〜');
   });
 });

@@ -141,7 +141,7 @@ describe('dates in Japan time', () => {
 
   it('formats the time range, adding the end date only when the event spans days', () => {
     expect(formatSlideTimeRange('2026-12-27T13:30:00+09:00', '2026-12-27T17:00:00+09:00')).toBe('13:30 – 17:00');
-    expect(formatSlideTimeRange('2026-12-27T13:30:00+09:00', '2026-12-28T10:00:00+09:00')).toBe('13:30 – 12/28 10:00');
+    expect(formatSlideTimeRange('2026-12-27T13:30:00+09:00', '2026-12-28T10:00:00+09:00')).toBe('13:30 – 12月28日 10:00');
   });
 
   it('counts days by calendar day in Japan time', () => {

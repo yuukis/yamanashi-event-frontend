@@ -44,7 +44,7 @@ function ApplyQr({ url, isAlone }: { url: string; isAlone: boolean }) {
       <QRCodeSVG value={url} size={400} marginSize={2} fgColor={QR_FG} bgColor={QR_BG} title={'参加申込ページの QR コード'} />
       <p>
         {'参加申込はこちら'}
-        <span>{'connpass などのイベントページ'}</span>
+        <span>{'connpass などの'}<br />{'イベントページ'}</span>
       </p>
     </a>
   );
@@ -71,25 +71,30 @@ export function EventSlide({ slide, now }: EventSlideProps) {
 
   return (
     <div className={'slides-event'}>
+      {/* 本文の外、右上のロゴと同じ帯の左に置く */}
+      <p className={'slides-event-count'}>{`これからのイベント · ${slide.position} / ${slide.total}`}</p>
       <div className={'slides-event-main'}>
-        <div className={'slides-event-eyebrow'}>
-          <p className={'slides-event-count'}>{`これからのイベント · ${slide.position} / ${slide.total}`}</p>
+        <div className={'slides-event-when'}>
+          {/* 数字を大きく、単位の「月」「日」を小さく(遠くから読みたいのは数字) */}
+          <p className={'slides-event-date'}>
+            <span className={'slides-event-num'}>{start.month}</span>
+            <span className={'slides-event-unit'}>{'月'}</span>
+            <span className={'slides-event-num'}>{start.day}</span>
+            <span className={'slides-event-unit'}>{'日'}</span>
+            <span className={'slides-event-weekday'}>{`(${start.weekday})`}</span>
+          </p>
           <p className={['slides-badge', countdown.isSoon ? 'is-soon' : ''].filter(Boolean).join(' ')}>{countdown.label}</p>
-          {keywords.length > 0 && (
-            <ul className={'slides-event-tags'} aria-label={'キーワード'}>
-              {keywords.map((keyword) => <li key={keyword}>{keyword}</li>)}
-            </ul>
-          )}
         </div>
-        <p className={'slides-event-date'}>
-          {`${start.month}月${start.day}日`}
-          <span className={'slides-event-weekday'}>{`(${start.weekday})`}</span>
-        </p>
         <p className={'slides-event-time'}>{formatSlideTimeRange(event.started_at, event.ended_at)}</p>
         <h2 className={['slides-display', 'slides-event-title', titleSizeClass[getTitleSize(event.title)]].filter(Boolean).join(' ')}>
           <PhraseHeading text={event.title} />
         </h2>
         {event.catch && <p className={'slides-event-catch'}>{event.catch}</p>}
+        {keywords.length > 0 && (
+          <ul className={'slides-event-tags'} aria-label={'キーワード'}>
+            {keywords.map((keyword) => <li key={keyword}>{keyword}</li>)}
+          </ul>
+        )}
         {(venue || event.group_name) && (
           <dl className={'slides-event-facts'}>
             {venue && (
