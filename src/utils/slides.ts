@@ -278,6 +278,14 @@ export function splitHeadingPhrases(text: string): string[] {
   return tokens;
 }
 
+// 1 件スライドに出すキーワード。サイトのイベントカードと同じく先頭から 3 個まで
+// (投影では「ほか◯個」を開いて見られないので、残りの数も出さない)。
+export const SLIDE_KEYWORD_LIMIT = 3;
+
+export function getSlideKeywords(event: Pick<ApiEvent, 'keywords'>): string[] {
+  return (event.keywords ?? []).filter((keyword) => keyword.trim() !== '').slice(0, SLIDE_KEYWORD_LIMIT);
+}
+
 export function isLongTitle(title: string): boolean {
   return [...title].length > LONG_TITLE_LENGTH;
 }

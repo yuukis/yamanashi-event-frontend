@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Slides from './Slides';
 import { makeEvent, makeGroup } from '../test/fixtures';
@@ -337,5 +337,22 @@ describe('Slides', () => {
 
     fireEvent.keyDown(document.activeElement ?? window, { key: ' ' });
     expect(screen.queryByText('一時停止中')).not.toBeInTheDocument();
+  });
+
+  it('shows the first three keywords of the event beside the countdown', async () => {
+    mockEvents([{ ...SOON, keywords: ['もくもく会', 'オンライン', 'LT会', 'AI'] }]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    const tags = screen.getByRole('list', { name: 'キーワード' });
+    expect(within(tags).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['もくもく会', 'オンライン', 'LT会']);
+  });
+
+  it('shows no keyword list for an event without keywords', async () => {
+    mockEvents([{ ...SOON, keywords: [] }]);
+    await renderSlides();
+    await advanceSlides(1);
+
+    expect(screen.queryByRole('list', { name: 'キーワード' })).not.toBeInTheDocument();
   });
 });

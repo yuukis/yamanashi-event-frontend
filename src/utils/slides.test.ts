@@ -6,6 +6,7 @@ import {
   getCountdown,
   getSlideDateParts,
   getSlideImageCandidates,
+  getSlideKeywords,
   getSlideVenue,
   isLongTitle,
   LIST_PAGE_SIZE,
@@ -240,5 +241,16 @@ describe('buildSlidesPath', () => {
     expect(buildSlidesPath({ group: 'techmujin', keyword: 'Python', area: 'kofu' })).toBe('/slides?group=techmujin');
     expect(buildSlidesPath({ group: null, keyword: 'C++', area: 'kofu' })).toBe('/slides?keyword=C%2B%2B');
     expect(buildSlidesPath({ group: null, keyword: null, area: 'kofu' })).toBe('/slides?area=kofu');
+  });
+});
+
+describe('getSlideKeywords', () => {
+  it('shows up to the first three keywords, skipping blank ones', () => {
+    expect(getSlideKeywords({ keywords: ['AI', ' ', 'Python', 'もくもく会', 'ハッカソン'] })).toEqual(['AI', 'Python', 'もくもく会']);
+  });
+
+  it('shows nothing when there are no keywords', () => {
+    expect(getSlideKeywords({ keywords: null })).toEqual([]);
+    expect(getSlideKeywords({})).toEqual([]);
   });
 });

@@ -5,6 +5,7 @@ import {
   getCountdown,
   getSlideDateParts,
   getSlideImageCandidates,
+  getSlideKeywords,
   getSlideVenue,
   isLongTitle,
 } from '../../utils/slides';
@@ -57,6 +58,7 @@ export function EventSlide({ slide, now }: EventSlideProps) {
   const start = getSlideDateParts(event.started_at);
   const countdown = getCountdown(event.started_at, now);
   const venue = getSlideVenue(event);
+  const keywords = getSlideKeywords(event);
   const [isGroupLogoBroken, setIsGroupLogoBroken] = useState(false);
   const groupLogoUrl = isGroupLogoBroken ? null : event.group_image_url;
 
@@ -66,6 +68,11 @@ export function EventSlide({ slide, now }: EventSlideProps) {
         <div className={'slides-event-eyebrow'}>
           <p className={'slides-event-count'}>{`これからのイベント · ${slide.position} / ${slide.total}`}</p>
           <p className={['slides-badge', countdown.isSoon ? 'is-soon' : ''].filter(Boolean).join(' ')}>{countdown.label}</p>
+          {keywords.length > 0 && (
+            <ul className={'slides-event-tags'} aria-label={'キーワード'}>
+              {keywords.map((keyword) => <li key={keyword}>{keyword}</li>)}
+            </ul>
+          )}
         </div>
         <p className={'slides-event-date'}>
           {`${start.month}月${start.day}日`}

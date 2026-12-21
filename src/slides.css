@@ -178,6 +178,42 @@
   white-space: nowrap;
 }
 
+/*
+ * 1 件スライドのキーワード。ラベルの行の「あと◯日」の右に並べ、高さを増やさない。
+ * 「あと◯日」(枠線・太字)と見分けるよう、地を塗った細字にして控えめにする。
+ * 行に入りきらないタグは折り返して 2 行目に送り、2 行目は高さで切って出さない
+ * (途中で切れたタグは出さない)。1 個目だけで入りきらないときは「…」で切る。
+ */
+.slides-event-tags {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  /* タグ 1 個の高さ。文字 24px × 1.3 に、上下の余白 8px × 2 と枠 2px × 2(合わせて 20px)を足す。 */
+  max-height: calc(24px * 1.3 + 20px);
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slides-event-tags li {
+  max-width: 100%;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  padding: 8px 16px;
+  border: 2px solid var(--slides-surface);
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: var(--slides-surface);
+  color: var(--slides-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .slides-badge.is-soon {
   background: var(--slides-coral);
   border-color: var(--slides-coral);
