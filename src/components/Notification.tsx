@@ -78,6 +78,7 @@ export function NotificationButton() {
 
   const [isNotifyAvailable, setIsNotifyAvailable] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [pushErrorMessage, setPushErrorMessage] = useState('');
   const VAPID = import.meta.env.VITE_PUBLIC_VAPID_KEY as string;
   const API_URL = import.meta.env.VITE_SUBSCRIPTION_API_URL as string;
   const { isOpen, onOpen: openDisclosure, onClose: closeDisclosure } = useDisclosure();
@@ -155,6 +156,7 @@ export function NotificationButton() {
         return newUids.length > 0 ? acknowledgeNewEventDot(previous, newUids) : previous;
       });
     }
+    setPushErrorMessage('');
     closeDisclosure();
   };
 
@@ -200,37 +202,75 @@ export function NotificationButton() {
     }
   }, []);
 
-  const handleNotifyButtonClick = async () => {
-    setIsLoading(true);
+  // 通知を受け取れるようにする。ブラウザでの購読とサーバーへの登録の両方が
+  // できたときだけ ON にする。サーバーへの登録に失敗したら、ブラウザに購読だけが
+  // 残らないよう取り消す(残ると、次に開いたとき実際には届かないのに ON と出る)。
+  const enablePush = async () => {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      alert('通知が許可されませんでした');
+      return;
+    }
+
+    let subscription: PushSubscription;
     try {
-      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-        alert('このブラウザは通知に対応していません');
-        return;
-      }
+      const registration = await navigator.serviceWorker.ready;
+      subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID),
+      });
+    } catch {
+      setPushErrorMessage('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      return;
+    }
 
-      if (!isNotifyAvailable) {
-        const permission = await Notification.requestPermission();
-        if (permission !== 'granted') {
-          alert('通知が許可されませんでした');
-          return;
-        }
+    try {
+      await sendSubscriptionToServer(subscription);
+    } catch {
+      await subscription.unsubscribe().catch(() => {
+        // 取り消せなくても、次に開いたときの表示が ON になるだけなので何もしない
+      });
+      setPushErrorMessage('通知を有効にできませんでした。時間をおいてもう一度お試しください');
+      return;
+    }
 
-        const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID),
+    setIsNotifyAvailable(true);
+  };
+
+  // 通知を止める。サーバーにつながらなくても止められるよう、ブラウザの購読の
+  // 解除を先に確実に行い、サーバーからの削除はできたら行う。サーバーに残った
+  // 購読は、送信時にプッシュの配信元から宛先がないと返されて使われなくなる。
+  const disablePush = async () => {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await removeSubscriptionFromServer(subscription).catch(() => {
+          // サーバーからの削除はできたら行う(上のコメントを参照)
         });
+        await subscription.unsubscribe();
+      }
+    } catch {
+      setPushErrorMessage('通知を解除できませんでした。時間をおいてもう一度お試しください');
+      return;
+    }
 
-        await sendSubscriptionToServer(subscription);
-        setIsNotifyAvailable(true);
+    setIsNotifyAvailable(false);
+  };
+
+  const handleNotifyButtonClick = async () => {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      alert('このブラウザは通知に対応していません');
+      return;
+    }
+
+    setIsLoading(true);
+    setPushErrorMessage('');
+    try {
+      if (isNotifyAvailable) {
+        await disablePush();
       } else {
-        const registration = await navigator.serviceWorker.ready;
-        const subscription = await registration.pushManager.getSubscription();
-        if (subscription) {
-          await removeSubscriptionFromServer(subscription);
-          await subscription.unsubscribe();
-        }
-        setIsNotifyAvailable(false);
+        await enablePush();
       }
     } finally {
       setIsLoading(false);
@@ -402,6 +442,11 @@ export function NotificationButton() {
                     <Text fontSize={'11px'} color={'fg.subtle'} mt={'1'}>
                       環境によっては届かない場合があります
                     </Text>
+                    {pushErrorMessage && (
+                      <Text role={'alert'} fontSize={'xs'} color={'fg.error'} mt={'1'}>
+                        {pushErrorMessage}
+                      </Text>
+                    )}
                   </>
                 ) : (
                   <Text fontSize={'xs'} color={'fg.muted'} mt={'1'} lineHeight={'1.6'}>
