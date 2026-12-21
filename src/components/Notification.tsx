@@ -267,9 +267,11 @@ export function NotificationButton() {
         setIsNotifyAvailable(true);
         return;
       }
-      await subscription.unsubscribe().catch(() => {
-        // 取り消せなくても、次に開いたときの表示が ON になるだけなので何もしない
-      });
+      // 取り消しに失敗しても(例外・false のどちらでも)スイッチは OFF のままにする。
+      // サーバーには登録されておらず通知は届かないので、ON と出すと「ON なのに
+      // 届かない」状態になる。ブラウザに残った購読は、もう一度 ON を押せば
+      // subscribe() がそのまま返し、サーバーへの登録が通れば正しく ON になる。
+      await subscription.unsubscribe().catch(() => false);
       return;
     }
 
