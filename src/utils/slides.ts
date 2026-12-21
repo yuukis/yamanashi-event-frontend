@@ -32,7 +32,6 @@ export const LIST_PAGE_SIZE = 5;
 type RangeOption = { defaultValue: number; min: number; max: number };
 
 export const SLIDE_INTERVAL_SECONDS: RangeOption = { defaultValue: 10, min: 5, max: 60 };
-export const SLIDE_EVENT_LIMIT: RangeOption = { defaultValue: 10, min: 1, max: 20 };
 export const SLIDE_DAYS: RangeOption = { defaultValue: 60, min: 1, max: 180 };
 
 // 長いタイトルは文字を小さくして、3 行(slides.css の .slides-event-title の上限)に収める。
@@ -77,8 +76,9 @@ export function buildSlidesPath(filter: {
 
 export type SlidesOptions = {
   intervalSeconds: number;
-  // 1 件ずつのスライドにする件数。一覧スライドには期間内のすべてを載せる。
-  limit: number;
+  // 1 件ずつのスライドにする件数。null なら全件(既定)。
+  // 一覧には期間内のすべてを載せ、主催は 1 件ずつのスライドにだけ出すので、既定では絞らない。
+  limit: number | null;
   days: number;
   group: string | null;
   keyword: string | null;
@@ -120,6 +120,12 @@ function parseRange(raw: string | null, { defaultValue, min, max }: RangeOption)
   return Math.min(max, Math.max(min, parsed));
 }
 
+// 1 以上の整数でなければ、指定がないのと同じ(全件)にする。
+function parseLimit(raw: string | null): number | null {
+  const parsed = Number.parseInt(raw ?? '', 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : null;
+}
+
 function isAreaKey(value: string | null): value is AreaKey {
   return value !== null && (AREA_ORDER as string[]).includes(value);
 }
@@ -131,7 +137,7 @@ export function parseSlidesOptions(params: URLSearchParams): SlidesOptions {
   const rawArea = group || keyword ? null : params.get('area');
   return {
     intervalSeconds: parseRange(params.get('interval'), SLIDE_INTERVAL_SECONDS),
-    limit: parseRange(params.get('limit'), SLIDE_EVENT_LIMIT),
+    limit: parseLimit(params.get('limit')),
     days: parseRange(params.get('days'), SLIDE_DAYS),
     group,
     keyword,
@@ -162,9 +168,9 @@ export function selectSlideEvents<T extends ApiEvent>(
   return [...filtered].sort(sortByStartedAtAsc);
 }
 
-// 一覧(5 件ずつ) → 1 件ずつ(近い順に limit 件) → 締め、の順に並べる。
+// 一覧(5 件ずつ) → 1 件ずつ(近い順。limit があればその件数まで) → 締め、の順に並べる。
 // 0 件でも一覧と締めは出す(一覧には「予定がない」ことを表示する)。
-export function buildSlides<T extends ApiEvent>(events: T[], limit: number): Slide<T>[] {
+export function buildSlides<T extends ApiEvent>(events: T[], limit: number | null): Slide<T>[] {
   const pageCount = Math.max(1, Math.ceil(events.length / LIST_PAGE_SIZE));
   const listSlides: ListSlide<T>[] = Array.from({ length: pageCount }, (_, i) => ({
     kind: 'list',
@@ -174,7 +180,7 @@ export function buildSlides<T extends ApiEvent>(events: T[], limit: number): Sli
     pageCount,
     totalCount: events.length,
   }));
-  const featured = events.slice(0, limit);
+  const featured = limit === null ? events : events.slice(0, limit);
   const eventSlides: EventSlide<T>[] = featured.map((event, i) => ({
     kind: 'event',
     key: `event-${event.uid}`,
