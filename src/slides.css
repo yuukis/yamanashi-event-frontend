@@ -388,8 +388,11 @@
 .slides-event-main {
   flex: 1;
   min-width: 0;
-  /* 万一それでも収まらないときに、画面の下端まではみ出さないよう本文の高さで切る */
-  max-height: 100%;
+  /*
+   * 文字が多いイベントは、下の余白(128px)も使って会場と主催まで見せる。
+   * 切るのは、いちばん下の残り時間の線(8px)にかかるところから。
+   */
+  max-height: calc(100% + 120px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
