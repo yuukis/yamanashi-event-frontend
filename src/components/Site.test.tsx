@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, fireEvent } from '@testing-library/react';
-import { renderWithChakra } from '../test/test-utils';
+import { screen, waitFor, fireEvent, within } from '@testing-library/react';
+import { renderWithChakra, mockMatchMedia } from '../test/test-utils';
 import { ICalendarButton } from './Site';
 import { makeEvent } from '../test/fixtures';
 import { fetchEvents } from '../utils/api';
+import { jumpToAnchor } from '../utils/hashScroll';
+import { getEventAnchorId, getEventDateAnchorId } from '../utils/eventAnchors';
 
 const FIXED_NOW = new Date('2026-01-10T12:00:00+09:00');
 
@@ -14,6 +16,10 @@ vi.mock('../utils/nowTicker', () => ({
 
 vi.mock('../utils/api', () => ({
   fetchEvents: vi.fn(),
+}));
+
+vi.mock('../utils/hashScroll', () => ({
+  jumpToAnchor: vi.fn(),
 }));
 
 function mockEvents(events: ReturnType<typeof makeEvent>[]) {
@@ -136,6 +142,113 @@ describe('ICalendarButton', () => {
     }
     expect(screen.getByText('2025年10月')).toBeInTheDocument();
     expect(prevButton).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('scrolls inside the popover body so its bottom stays reachable under the fixed header', async () => {
+    mockEvents([]);
+    const discoveryLink = await openIcalPopover();
+
+    const body = discoveryLink.closest('.chakra-popover__body');
+    expect(body).not.toBeNull();
+    expect(getComputedStyle(body as Element).overflowY).toBe('auto');
+  });
+
+  describe('the "今日" button', () => {
+    it('appears only while another month is shown, and brings the popover back to this month without closing it', async () => {
+      mockEvents([makeEvent({ uid: 'feb', started_at: '2026-02-05T19:00:00+09:00', ended_at: '2026-02-05T21:00:00+09:00' })]);
+      await openIcalPopover();
+
+      const nextButton = screen.getByRole('button', { name: '次月を表示' });
+      await waitFor(() => expect(nextButton).not.toHaveAttribute('aria-disabled'));
+      expect(screen.queryByRole('button', { name: '今日' })).not.toBeInTheDocument();
+
+      fireEvent.click(nextButton);
+      expect(await screen.findByText('2026年2月')).toBeInTheDocument();
+
+      const todayButton = screen.getByRole('button', { name: '今日' });
+      todayButton.focus();
+      fireEvent.click(todayButton);
+
+      const monthLabel = await screen.findByText('2026年1月');
+      expect(screen.queryByRole('button', { name: '今日' })).not.toBeInTheDocument();
+      // 消えるボタンから見出しへフォーカスを移し、closeOnBlur で閉じないようにしている。
+      expect(monthLabel).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'お使いのカレンダーアプリでも見られます' })).toBeInTheDocument();
+    });
+  });
+
+  describe('pressing a day with events', () => {
+    const DAY_EVENTS = [
+      makeEvent({ uid: 'late', title: '夜の勉強会', group_name: '甲府もくもく会', started_at: '2026-01-15T19:00:00+09:00', ended_at: '2026-01-15T21:00:00+09:00' }),
+      makeEvent({ uid: 'early', title: '朝のもくもく会', group_name: '', owner_name: '主催者さん', started_at: '2026-01-15T10:00:00+09:00', ended_at: '2026-01-15T12:00:00+09:00' }),
+    ];
+
+    beforeEach(() => {
+      vi.mocked(jumpToAnchor).mockClear();
+    });
+
+    afterEach(() => {
+      mockMatchMedia(false);
+    });
+
+    it('lists the events of the day in the popover on a device without hover, and jumps only when a row is pressed', async () => {
+      mockMatchMedia(false);
+      mockEvents(DAY_EVENTS);
+      await openIcalPopover();
+
+      const day = await screen.findByRole('button', { name: '1月15日 イベントあり' });
+      fireEvent.click(day);
+
+      const list = screen.getByRole('region', { name: '1月15日のイベント' });
+      expect(day).toHaveAttribute('aria-pressed', 'true');
+      expect(jumpToAnchor).not.toHaveBeenCalled();
+      expect(list).toHaveTextContent('1月15日(木)');
+      expect(list).toHaveTextContent('2件');
+      expect(list).not.toHaveTextContent('開催済み');
+      // 開始時刻の順に並べ、コミュニティ名が空なら主催者名を出す。
+      const rows = within(list).getAllByRole('button');
+      expect(rows[0]).toHaveTextContent('10:00〜朝のもくもく会主催者さん');
+      expect(rows[1]).toHaveTextContent('19:00〜夜の勉強会甲府もくもく会');
+
+      fireEvent.click(rows[1]);
+      expect(jumpToAnchor).toHaveBeenCalledWith(getEventAnchorId('late'));
+    });
+
+    it('closes the list when the same day is pressed again', async () => {
+      mockMatchMedia(false);
+      mockEvents(DAY_EVENTS);
+      await openIcalPopover();
+
+      const day = await screen.findByRole('button', { name: '1月15日 イベントあり' });
+      fireEvent.click(day);
+      fireEvent.click(day);
+
+      expect(screen.queryByRole('region', { name: '1月15日のイベント' })).not.toBeInTheDocument();
+      expect(day).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    it('marks a day before today as already held', async () => {
+      mockMatchMedia(false);
+      mockEvents([makeEvent({ uid: 'past', title: '先週の会', started_at: '2026-01-05T19:00:00+09:00', ended_at: '2026-01-05T21:00:00+09:00' })]);
+      await openIcalPopover();
+
+      fireEvent.click(await screen.findByRole('button', { name: '1月5日 イベントあり' }));
+
+      expect(screen.getByRole('region', { name: '1月5日のイベント' })).toHaveTextContent('1件・開催済み');
+    });
+
+    it('jumps straight to the day on a device with hover, as before', async () => {
+      mockMatchMedia(true);
+      mockEvents(DAY_EVENTS);
+      await openIcalPopover();
+
+      const day = await screen.findByRole('button', { name: '1月15日 イベントあり' });
+      expect(day).not.toHaveAttribute('aria-pressed');
+      fireEvent.click(day);
+
+      expect(jumpToAnchor).toHaveBeenCalledWith(getEventDateAnchorId('2026-01-15'));
+      expect(screen.queryByRole('region', { name: '1月15日のイベント' })).not.toBeInTheDocument();
+    });
   });
 
   describe('external calendar registration panel', () => {

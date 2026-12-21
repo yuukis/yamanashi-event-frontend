@@ -8,6 +8,7 @@ import { MonthStepButton } from './MonthStepButton';
 import {
   Heading,
   Box,
+  Grid,
   Center,
   Stack,
   Spacer,
@@ -27,15 +28,17 @@ import {
   HStack,
   Wrap,
   WrapItem,
-  useDisclosure
+  useDisclosure,
+  useMediaQuery
 } from '@chakra-ui/react';
 import { RepeatClockIcon } from "@chakra-ui/icons";
-import { Github, Calendar3 } from '@chakra-icons/bootstrap';
+import { Github, Calendar3, ChevronRight } from '@chakra-icons/bootstrap';
 import { FiCopy, FiCheck, FiCalendar } from 'react-icons/fi';
 import { SiGoogle, SiApple } from 'react-icons/si';
 import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 import { FaXTwitter } from 'react-icons/fa6';
-import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
+import { formatEventDateKey, getEventAnchorId, getEventDateAnchorId } from '../utils/eventAnchors';
+import { sortByStartedAtAsc } from '../utils/eventSort';
 import { fetchEvents } from '../utils/api';
 import { useAutoRefresh } from '../utils/autoRefresh';
 import { subscribeNow, getNow } from '../utils/nowTicker';
@@ -284,6 +287,12 @@ export function ICalendarButton() {
   const [errorMessage, setErrorMessage] = useState('');
   const [requestedMonthOffset, setRequestedMonthOffset] = useState(0);
   const [isIcalExpanded, setIsIcalExpanded] = useState(false);
+  // マウスを乗せられる端末では、日付に乗せると予定がツールチップで出て、押すとすぐ
+  // トップの該当日へ移動する。乗せられない端末(スマホなど)では押す前に中身を
+  // 確かめる手段がないため、押した日の予定をふきだしの中に出す。
+  const [canHover] = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
+  const monthLabelRef = useRef<HTMLParagraphElement>(null);
   const today = useTodayDate();
   // 取得したイベントがある月の範囲だけ移動できる(トップのパネル・ウィジェットと同じ)。
   const monthRange = useMemo(() => getMonthOffsetRange(events, today), [events, today]);
@@ -372,9 +381,24 @@ export function ICalendarButton() {
 
   const closePopover = () => {
     setRequestedMonthOffset(0);
+    setSelectedDayKey(null);
     setIsIcalExpanded(false);
     onClose();
   };
+
+  const stepMonth = (offset: number) => {
+    setRequestedMonthOffset(clampMonthOffset(offset, monthRange));
+    setSelectedDayKey(null);
+  };
+
+  const showCurrentMonth = () => {
+    // 押したボタンは今月に戻ると消える。フォーカスが body へ外れると
+    // ふきだしが closeOnBlur で閉じるため、先に月の見出しへ移しておく。
+    monthLabelRef.current?.focus();
+    stepMonth(0);
+  };
+
+  const selectedDayEvents = selectedDayKey ? (eventsByDate.get(selectedDayKey) ?? []) : [];
 
   return (
     <Popover isOpen={isOpen} onOpen={openCalendar} onClose={closePopover} placement='bottom-end'>
@@ -416,22 +440,52 @@ export function ICalendarButton() {
       <PopoverContent w={{base: 'calc(100vw - 24px)', md: '360px'}}>
         <PopoverArrow />
         <PopoverHeader>
-          <HStack spacing={'2'} pr={'8'}>
-            <MonthStepButton direction={'prev'}
-                             isDisabled={monthOffset <= monthRange.min}
-                             onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset - 1, monthRange))}
-                             />
-            <Text fontSize={'md'} flex={'1'} textAlign={'center'} fontWeight={'bold'}>
-              {monthLabel}
-            </Text>
-            <MonthStepButton direction={'next'}
-                             isDisabled={monthOffset >= monthRange.max}
-                             onStep={() => setRequestedMonthOffset(clampMonthOffset(monthOffset + 1, monthRange))}
-                             />
-          </HStack>
+          {/* 月の見出しは「今日」ボタンの有無で動かないよう、両脇を同じ幅にして中央に置く。
+              右の列は閉じるボタン(絶対配置)の場所。 */}
+          <Grid templateColumns={'minmax(0, 1fr) auto minmax(0, 1fr)'} alignItems={'center'} columnGap={'2'}>
+            <Box>
+              {monthOffset !== 0 && (
+                <Button size={'xs'} variant={'outline'} fontWeight={'normal'} onClick={showCurrentMonth}>
+                  今日
+                </Button>
+              )}
+            </Box>
+            <HStack spacing={'3'}>
+              <MonthStepButton direction={'prev'}
+                               isDisabled={monthOffset <= monthRange.min}
+                               onStep={() => stepMonth(monthOffset - 1)}
+                               />
+              <Text ref={monthLabelRef}
+                    tabIndex={-1}
+                    fontSize={'md'}
+                    minW={'6.5rem'}
+                    textAlign={'center'}
+                    fontWeight={'bold'}
+                    _focusVisible={{ outline: 'none' }}
+                    >
+                {monthLabel}
+              </Text>
+              <MonthStepButton direction={'next'}
+                               isDisabled={monthOffset >= monthRange.max}
+                               onStep={() => stepMonth(monthOffset + 1)}
+                               />
+            </HStack>
+            <Box />
+          </Grid>
         </PopoverHeader>
         <PopoverCloseButton />
-        <PopoverBody>
+        {/* ふきだしは固定ヘッダーの中にあり、ページをスクロールしても動かない。
+            その日の一覧やカレンダー登録を開いて画面より高くなったときに下端へ
+            指が届くよう、本文を画面の高さに収めて中でスクロールさせる。
+            外枠でスクロールさせると矢印が切れるため本文に付ける。
+            4.5rem はふきだしの見出しとヘッダーとの間・画面下の余白の分。 */}
+        <PopoverBody maxH={{
+                       base: `calc(100dvh - ${HEADER_HEIGHT.base} - 4.5rem)`,
+                       md: `calc(100dvh - ${HEADER_HEIGHT.md} - 4.5rem)`,
+                     }}
+                     overflowY={'auto'}
+                     overscrollBehavior={'contain'}
+                     >
           <Stack spacing={'4'}>
             <MiniEventCalendar
               calendarDays={calendarDays}
@@ -440,16 +494,112 @@ export function ICalendarButton() {
               isLoading={isLoading}
               errorMessage={errorMessage}
               onDayActivate={(_dayEvents, dayKey) => {
-                jumpToAnchor(getEventDateAnchorId(dayKey));
-                closePopover();
+                if (canHover) {
+                  jumpToAnchor(getEventDateAnchorId(dayKey));
+                  closePopover();
+                  return;
+                }
+                setSelectedDayKey((current) => current === dayKey ? null : dayKey);
               }}
+              selectedDayKey={canHover ? undefined : selectedDayKey}
+              suppressTooltips={!canHover}
             />
+            {!canHover && selectedDayKey && selectedDayEvents.length > 0 && (
+              <CalendarDayEvents dayKey={selectedDayKey}
+                                 todayKey={todayKey}
+                                 events={selectedDayEvents}
+                                 onSelect={(event) => {
+                                   jumpToAnchor(getEventAnchorId(event.uid));
+                                   closePopover();
+                                 }}
+                                 />
+            )}
             <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />
           </Stack>
         </PopoverBody>
       </PopoverContent>
     </Popover>
   )
+}
+
+const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+
+// スマホでカレンダーの日付を押したときに出す、その日の予定。行の文字組みは
+// 通知ベルの新着の行と揃える。
+function CalendarDayEvents({ dayKey, todayKey, events, onSelect }: {
+  dayKey: string;
+  todayKey: string;
+  events: ApiEvent[];
+  onSelect: (event: ApiEvent) => void;
+}) {
+  const [year, month, day] = dayKey.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  // 日付キーは YYYY-MM-DD なので、文字列の大小がそのまま日付の前後になる。
+  const isPast = dayKey < todayKey;
+  const sortedEvents = [...events].sort(sortByStartedAtAsc);
+
+  return (
+    <Box as={'section'}
+         aria-label={`${month}月${day}日のイベント`}
+         border={'1px solid'}
+         borderColor={'border.default'}
+         borderRadius={'md'}
+         px={'1'}
+         pt={'2'}
+         pb={'1'}
+         >
+      <HStack spacing={'2'} align={'baseline'} px={'2'} pb={'0.5'}>
+        <Text fontSize={'sm'} fontWeight={'bold'}>{month}月{day}日({DAY_OF_WEEK[date.getDay()]})</Text>
+        <Text fontSize={'xs'} color={'fg.muted'}>{sortedEvents.length}件{isPast && '・開催済み'}</Text>
+      </HStack>
+      <Stack spacing={'0'}>
+        {sortedEvents.map((event) => {
+          const startedAt = new Date(event.started_at);
+          const time = `${startedAt.getHours()}:${`${startedAt.getMinutes()}`.padStart(2, '0')}〜`;
+          const organizer = event.group_name || event.owner_name;
+
+          return (
+            <Button key={event.uid}
+                    variant={'ghost'}
+                    h={'auto'}
+                    w={'full'}
+                    px={'2'}
+                    py={'2'}
+                    justifyContent={'flex-start'}
+                    fontWeight={'normal'}
+                    whiteSpace={'normal'}
+                    textAlign={'left'}
+                    data-group
+                    _hover={{ bg: 'bg.subtle' }}
+                    onClick={() => onSelect(event)}
+                    >
+              <HStack spacing={'3'} align={'center'} w={'full'} minW={0}>
+                <Text w={'2.75rem'} flexShrink={0} fontSize={'xs'} color={'fg.muted'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {time}
+                </Text>
+                <Box flex={'1'} minW={0}>
+                  <Text fontSize={'sm'}
+                        fontWeight={'bold'}
+                        lineHeight={'short'}
+                        color={'fg.default'}
+                        noOfLines={2}
+                        wordBreak={'break-word'}
+                        _groupHover={{ color: 'fg.primary' }}
+                        >
+                    {event.title}
+                  </Text>
+                  {organizer && (
+                    <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1} mt={'1'}>{organizer}</Text>
+                  )}
+                </Box>
+                <ChevronRight alignSelf={'center'} flexShrink={0} boxSize={'3'} color={'fg.faint'} aria-hidden />
+              </HStack>
+            </Button>
+          );
+        })}
+      </Stack>
+    </Box>
+  );
 }
 
 export function ICalendarSubscribe({ isExpanded, onExpand }: { isExpanded: boolean; onExpand: () => void }) {
