@@ -152,11 +152,24 @@ function Slides() {
   const filterLabel = getFilterLabel(options, data.groups);
   const fullscreen = useFullscreen();
   const isPointerIdle = usePointerIdle();
+  // 手で進める・戻す・再開するとき。リンクを開いて全画面が外れていたら、ここで戻す。
+  const next = () => {
+    fullscreen.restoreIfRemembered();
+    slideshow.next();
+  };
+  const prev = () => {
+    fullscreen.restoreIfRemembered();
+    slideshow.prev();
+  };
+  const togglePause = () => {
+    fullscreen.restoreIfRemembered();
+    slideshow.togglePause();
+  };
 
   useSlideKeyboard({
-    next: slideshow.next,
-    prev: slideshow.prev,
-    togglePause: slideshow.togglePause,
+    next,
+    prev,
+    togglePause,
     toggleFullscreen: fullscreen.toggle,
     toggleTheme,
   });
@@ -187,7 +200,7 @@ function Slides() {
       hidesCursor={isPointerIdle}
       theme={theme}
       // タブレットでは画面のタップでもめくる(キーボードの ← → と同じ動き)
-      onTap={(action) => (action === 'prev' ? slideshow.prev() : slideshow.next())}
+      onTap={(action) => (action === 'prev' ? prev() : next())}
       overlay={(
         <SlideControls
           isVisible={!isPointerIdle}
@@ -197,9 +210,9 @@ function Slides() {
           theme={theme}
           position={index + 1}
           total={slideshow.slides.length}
-          onPrev={slideshow.prev}
-          onNext={slideshow.next}
-          onTogglePause={slideshow.togglePause}
+          onPrev={prev}
+          onNext={next}
+          onTogglePause={togglePause}
           onToggleFullscreen={fullscreen.toggle}
           onToggleTheme={toggleTheme}
         />
@@ -210,7 +223,11 @@ function Slides() {
         direction={slideshow.direction}
         // リンクを開いたら自動送りを止める。開いた先を見て戻ってきたとき、
         // 同じスライドのままにしておくため(操作バーかスペースキーで再開する)。
-        onOpenLink={slideshow.pause}
+        // 開いたタブへ移ると全画面が外れるので、再開や移動の操作で戻せるよう覚えておく。
+        onOpenLink={() => {
+          fullscreen.rememberToRestore();
+          slideshow.pause();
+        }}
         renderSlide={(shown) => <SlideBody slide={shown} now={now} filterLabel={filterLabel} />}
       />
       {!isPaused && (
