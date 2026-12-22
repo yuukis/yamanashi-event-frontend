@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Slides from './Slides';
 import { makeEvent, makeGroup } from '../test/fixtures';
+import { LINK_TAB_SWITCH_WINDOW_MS } from '../utils/fullscreen';
 import { fetchGroups, fetchUpcomingEvents } from '../utils/api';
 import type { ApiEvent } from '../types/events';
 
@@ -457,6 +458,40 @@ describe('Slides', () => {
       fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
       // 後で自分で Esc を押して抜ける
       leaveFullscreen();
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+    });
+
+    it('does not go back when the tab is hidden long after a middle click, even after leaving with Esc', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      // 裏にタブが開くだけで、このタブは表に出たまま。自動送りも止まったまま見続ける
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(LINK_TAB_SWITCH_WINDOW_MS + 1);
+      });
+      // 自分で Esc を押して抜け、しばらくして画面ロックなどで裏に回り、また戻る
+      leaveFullscreen();
+      setHidden(true);
+      setHidden(false);
+
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
+    });
+
+    it('does not go back when the tab comes back still in fullscreen', async () => {
+      mockEvents([SOON]);
+      await renderSlides();
+      await advanceSlides(1);
+
+      // タブは裏に回ったが、全画面は外れなかった。そのあと自分で Esc を押して抜ける
+      fireEvent.click(screen.getByRole('link', { name: '参加申込ページを開く' }));
+      setHidden(true);
+      setHidden(false);
+      leaveFullscreen();
+
       fireEvent.keyDown(window, { key: 'ArrowRight' });
       expect(document.documentElement.requestFullscreen).not.toHaveBeenCalled();
     });

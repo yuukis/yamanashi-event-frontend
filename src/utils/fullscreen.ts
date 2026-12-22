@@ -9,6 +9,10 @@ function getIsFullscreen(): boolean {
   return document.fullscreenElement !== null && document.fullscreenElement !== undefined;
 }
 
+// 新しいタブでリンクを開くと、このタブはすぐ裏に回る。これを過ぎても裏に回らなければ
+// (中クリックで裏にタブが開いたときなど)、リンクを開いたことは忘れる。
+export const LINK_TAB_SWITCH_WINDOW_MS = 3000;
+
 export function isFullscreenSupported(): boolean {
   return typeof document.documentElement.requestFullscreen === 'function';
 }
@@ -28,8 +32,8 @@ export type Fullscreen = {
 // Esc やブラウザのメニューで全画面を抜けたときも、表示が合うように fullscreenchange で追う。
 export function useFullscreen(): Fullscreen {
   const isFullscreen = useSyncExternalStore(subscribe, getIsFullscreen);
-  // 全画面のままリンクを開いた(このあとタブが裏に回るかもしれない)
-  const linkOpenedRef = useRef(false);
+  // 全画面のままリンクを開いた時刻(このあとすぐタブが裏に回るかもしれない)
+  const linkOpenedAtRef = useRef<number | null>(null);
   // そのあと実際にタブが裏に回った。中クリックで裏にタブが開いたときや、タブを移らないリンクでは
   // 全画面が外れないので、戻すのはタブが裏に回ったときだけにする(後で自分で Esc を押して抜けたのに、
   // 次の操作で勝手に全画面に戻らないように)。
@@ -37,8 +41,17 @@ export function useFullscreen(): Fullscreen {
 
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.hidden && linkOpenedRef.current) {
-        shouldRestoreRef.current = true;
+      if (document.hidden) {
+        // リンクを開いてすぐ裏に回ったときだけ。ずっと後に画面ロックなどで裏に回ったときは戻さない
+        // (その間に自分で Esc を押して抜けていたかもしれないため)。
+        const openedAt = linkOpenedAtRef.current;
+        if (openedAt !== null && Date.now() - openedAt <= LINK_TAB_SWITCH_WINDOW_MS) {
+          shouldRestoreRef.current = true;
+        }
+        linkOpenedAtRef.current = null;
+      } else if (getIsFullscreen()) {
+        // 表に戻ってもまだ全画面なら、戻す必要はない
+        shouldRestoreRef.current = false;
       }
     };
     document.addEventListener('visibilitychange', handleVisibilityChange);
@@ -46,7 +59,7 @@ export function useFullscreen(): Fullscreen {
   }, []);
 
   const forget = () => {
-    linkOpenedRef.current = false;
+    linkOpenedAtRef.current = null;
     shouldRestoreRef.current = false;
   };
   const toggle = useCallback(() => {
@@ -61,7 +74,7 @@ export function useFullscreen(): Fullscreen {
   const rememberToRestore = useCallback(() => {
     // 上書きはしない。1 つ目のリンクで全画面が外れた後、再開する前に 2 つ目のリンクを開いても戻せるように。
     if (getIsFullscreen()) {
-      linkOpenedRef.current = true;
+      linkOpenedAtRef.current = Date.now();
     }
   }, []);
   const restoreIfRemembered = useCallback(() => {
