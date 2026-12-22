@@ -270,6 +270,30 @@
   transition: fill 0.5s;
 }
 
+/*
+ * キャンバスの下の余白(16:9 より縦長の画面)を、富士山と同じ色で画面の下端まで塗る。富士山の裾がそのまま地面につながり、
+ * 山が宙に浮いて見えないようにする。キャンバスの外なので、位置には拡大率(--slides-scale)を掛ける。
+ * 余白があるときだけキャンバスの下端と 1px 重ね、拡大縮小の端数ですき間の線が出ないようにする
+ * (16:9 ちょうどの画面で、キャンバスの下端に細い線が出ないよう、余白がなければ重ねない)。
+ * 富士山のあるスライドだけ塗る。締めのスライドは水色の地がキャンバスの中だけなので塗らず、
+ * 読み込み中やエラーの画面には富士山がないので塗らない。
+ */
+.slides-fuji-base {
+  position: absolute;
+  top: calc(50% + 540px * var(--slides-scale) - min(1px, 50% - 540px * var(--slides-scale)));
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--slides-fuji-mountain);
+  opacity: 0;
+  transition: opacity 0.5s, background-color 0.5s;
+  pointer-events: none;
+}
+
+.slides-root:has(.slides-deck:not(.is-on-sky)) .slides-fuji-base {
+  opacity: 1;
+}
+
 .is-on-sky .slides-fuji {
   --slides-fuji-mountain: #43b3d6;
   --slides-fuji-snow: #5cc6e7;
@@ -1060,7 +1084,8 @@ a.slides-closing-qr:focus-visible {
 /* 動きを減らす設定では、動かさずにすぐ入れ替える。 */
 @media (prefers-reduced-motion: reduce) {
   .slides-controls,
-  .slides-controls-tip {
+  .slides-controls-tip,
+  .slides-fuji-base {
     transition: none;
   }
 

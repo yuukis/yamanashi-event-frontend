@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import type { SlideTheme } from '../../utils/slides';
 import { getSlideTapAction } from '../../utils/slideTap';
 import type { SlideTapAction } from '../../utils/slideTap';
@@ -37,7 +37,8 @@ type SlideStageProps = {
 };
 
 // 1920×1080 のキャンバスを、縦横比を保ったままウィンドウに収まる大きさで中央に置く。
-// 余った部分(16:9 でない画面の上下や左右)は背景色のまま。
+// 余った部分(16:9 でない画面の上下や左右)は背景色のまま。ただし下の余白は富士山と同じ色で塗り、
+// 16:9 より縦長の画面(16:10 のノート PC や 4:3 のプロジェクター)で富士山が宙に浮いて見えないようにする。
 export function SlideStage({ children, overlay, hidesCursor = false, theme = 'dark', onTap }: SlideStageProps) {
   const scale = useStageScale();
   // click には指かマウスかの区別がない(ブラウザによっては PointerEvent でない)ので、
@@ -62,7 +63,10 @@ export function SlideStage({ children, overlay, hidesCursor = false, theme = 'da
       className={['slides-root', theme === 'light' ? 'is-light' : '', hidesCursor ? 'hides-cursor' : ''].filter(Boolean).join(' ')}
       onPointerDown={onTap ? (event) => { pointerTypeRef.current = event.pointerType; } : undefined}
       onClick={onTap ? handleClick : undefined}
+      style={{ '--slides-scale': scale } as CSSProperties}
     >
+      {/* キャンバスより先に置き、キャンバスの下に敷く */}
+      <div className={'slides-fuji-base'} aria-hidden={true} />
       <div
         className={'slides-canvas'}
         style={{ transform: `translate(-50%, -50%) scale(${scale})` }}

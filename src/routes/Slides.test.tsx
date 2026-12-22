@@ -275,6 +275,18 @@ describe('Slides', () => {
     expect(tipOf('ライト表示に切り替え')).toHaveTextContent('ライト表示T');
   });
 
+  it('lays the Fuji-coloured ground under the slide, sized to the same scale', async () => {
+    mockEvents([SOON]);
+    await renderSlides();
+
+    // 下の余白を富士山の色で塗る層。位置は CSS で拡大率から決めるので、拡大率を渡していることを見る
+    const base = document.querySelector('.slides-fuji-base');
+    expect(base).toHaveAttribute('aria-hidden', 'true');
+    const root = document.querySelector<HTMLElement>('.slides-root')!;
+    const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    expect(root.style.getPropertyValue('--slides-scale')).toBe(String(scale));
+  });
+
   it('switches between dark and light from the control bar, without restarting the slides', async () => {
     mockEvents([SOON]);
     await renderSlides();
