@@ -31,3 +31,7 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # typescript-eslint(8.x は typescript <6.1.0 まで)が TypeScript 7 に
+      # 正式対応するまで、7 以上は除外する。6.0 系への更新は届く。(#138)
+      - dependency-name: typescript
+        versions: [">=7.0.0"]
