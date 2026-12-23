@@ -6,13 +6,13 @@ import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchi
 function listYears(startYear: number, selectedYear: number): number[] {
   const lastYear = Math.max(new Date().getFullYear(), selectedYear);
   const years: number[] = [];
-  for (let y = lastYear; y >= startYear; y--) {
+  for (let y = startYear; y <= lastYear; y++) {
     years.push(y);
   }
   return years;
 }
 
-// 年別アーカイブの全年へのリンク。新しい年から並べる。
+// 年別アーカイブの全年へのリンク。年ごとのまとめ(/events)と同じく古い年から並べる。
 // 絞り込み中なら、その条件のまま別の年を開く。
 export function YearArchiveNav({ startYear, selectedYear, yearFilter }: { startYear: number; selectedYear: number; yearFilter?: YearArchiveFilter }) {
   return (

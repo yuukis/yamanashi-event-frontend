@@ -7,7 +7,7 @@ describe('YearArchiveNav', () => {
     vi.useRealTimers();
   });
 
-  it('links every year from the current year down to the start year and marks the selected one', () => {
+  it('links every year from the start year up to the current year and marks the selected one', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-18T12:00:00+09:00'));
 
@@ -15,7 +15,7 @@ describe('YearArchiveNav', () => {
 
     const nav = screen.getByRole('navigation', { name: '年別アーカイブ' });
     const yearLinks = Array.from(nav.querySelectorAll('a')).filter((link) => /^\d{4}$/.test(link.textContent ?? ''));
-    expect(yearLinks.map((link) => link.textContent)).toEqual(['2026', '2025', '2024', '2023']);
+    expect(yearLinks.map((link) => link.textContent)).toEqual(['2023', '2024', '2025', '2026']);
     expect(screen.getByRole('link', { name: '2025' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('href', '/events/2024');
     expect(screen.getByRole('link', { name: '2024' })).not.toHaveAttribute('aria-current');
