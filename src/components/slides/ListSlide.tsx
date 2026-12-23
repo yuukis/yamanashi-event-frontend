@@ -70,7 +70,7 @@ export function ListSlide({ slide, now, heading, filterLabel }: ListSlideProps) 
           <PositionDots position={slide.page} total={slide.pageCount} unit={'枚'} />
         </p>
       </div>
-      <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+      <ol className={'slides-list-rows'} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {slide.events.map((event) => (
           <ListRow key={event.uid} event={event} now={now} />
         ))}
