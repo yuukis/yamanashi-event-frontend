@@ -34,20 +34,19 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
     <SimpleGrid columns={4} spacing={'1.5'}>
       {entries.map(({ month, count, firstDateKey }) => (
         isLoading ? (
-          <Skeleton key={month} h={'3.25rem'} borderRadius={'md'} />
+          <Skeleton key={month} h={'9'} borderRadius={'md'} />
         ) : (
+          // 件数は画面には出さない(量は草で見せる)。開催のない月は押せない見た目で区別し、
+          // 件数は読み上げ用のラベルにだけ残す。
           <Button key={month}
                   variant={'ghost'}
-                  h={'auto'}
-                  py={'2'}
-                  flexDirection={'column'}
+                  h={'9'}
                   fontWeight={'normal'}
                   isDisabled={firstDateKey === null}
                   aria-label={`${month}月(${count}件)へ移動`}
                   onClick={() => firstDateKey && onMonthActivate(firstDateKey)}
                   >
             <Text as={'span'} fontSize={'sm'} fontWeight={'bold'} color={'fg.default'}>{month}月</Text>
-            <Text as={'span'} fontSize={'xs'} color={count > 0 ? 'fg.muted' : 'fg.faint'}>{count}件</Text>
           </Button>
         )
       ))}
