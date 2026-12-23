@@ -17,6 +17,9 @@ bower_components
 # wrangler pages dev のローカルキャッシュ/ログ
 .wrangler
 
+# vite build の出力先
+/dist
+
 # ビルド時に scripts/generate-sitemap.mjs が生成する(npm run dev/build の pre フックで自動生成)
 /public/sitemap.xml
 
