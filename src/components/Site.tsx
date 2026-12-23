@@ -40,6 +40,7 @@ import { FaXTwitter } from 'react-icons/fa6';
 import { formatEventDateKey, getEventAnchorId, getEventDateAnchorId } from '../utils/eventAnchors';
 import { sortByStartedAtAsc } from '../utils/eventSort';
 import { fetchEvents } from '../utils/api';
+import { buildCurrentYearArchivePath } from '../utils/yearArchive';
 import { useAutoRefresh } from '../utils/autoRefresh';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { subscribeHeaderVisibility, getHeaderVisible, getNearPageTop, HEADER_HEIGHT } from '../utils/headerVisibility';
@@ -68,12 +69,15 @@ export const STICKY_HEADING_TOP = '0';
 
 export const STICKY_HEADING_STUCK_SHADOW = '0 6px 6px -6px rgba(0, 0, 0, 0.2)';
 
-const HEADER_NAV_LINKS = [
-  { href: '/groups', label: 'コミュニティ' },
-  { href: '/events', label: 'アーカイブ' },
-  { href: REPORTS_PATH, label: '開催レポート' },
-  { href: '/guide', label: 'はじめての方へ' },
-];
+// 「アーカイブ」は今年の年別ページを開く。年ごとのまとめ(/events)へはそこから移れる
+function getHeaderNavLinks() {
+  return [
+    { href: '/groups', label: 'コミュニティ' },
+    { href: buildCurrentYearArchivePath(), label: 'アーカイブ' },
+    { href: REPORTS_PATH, label: '開催レポート' },
+    { href: '/guide', label: 'はじめての方へ' },
+  ];
+}
 
 function SiteHeaderContent({ maxW }: { maxW: string }) {
   return (
@@ -116,7 +120,7 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
                 pl={'6'}
                 display={{base: 'none', lg: 'flex'}}
                 >
-          {HEADER_NAV_LINKS.map((link) => (
+          {getHeaderNavLinks().map((link) => (
             <Link key={link.href}
                   href={link.href}
                   fontSize={'sm'}

@@ -42,6 +42,7 @@ import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
+import { buildCurrentYearArchivePath } from '../utils/yearArchive';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
@@ -287,7 +288,7 @@ function Root() {
             <HStack spacing={'4'} fontSize={'sm'} fontWeight={'bold'}>
               <Link href={'/guide'} color={'fg.primary'} textDecoration={'none'}>はじめての方へ</Link>
               <Link href={'/groups'} color={'fg.primary'} textDecoration={'none'}>コミュニティ</Link>
-              <Link href={'/events'} color={'fg.primary'} textDecoration={'none'}>アーカイブ</Link>
+              <Link href={buildCurrentYearArchivePath()} color={'fg.primary'} textDecoration={'none'}>アーカイブ</Link>
             </HStack>
           </WrapItem>
         </Wrap>
@@ -403,7 +404,7 @@ function Root() {
                         さらに表示
                       </Button>
                     ) : <Box />}
-                    <Link href={'/events'} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
+                    <Link href={buildCurrentYearArchivePath()} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
                       年別アーカイブを見る →
                     </Link>
                   </HStack>

@@ -86,7 +86,7 @@ function Events() {
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'イベントアーカイブ', href: '/events' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={'イベントアーカイブ'}
-                   description={'山梨県内で開かれたITイベントの記録を年ごとにまとめています。ロゴはその年に活動したコミュニティ、右のグラフは月ごとの開催数です。'}
+                   description={'山梨県内で開かれたITイベントの記録を年ごとにまとめています。年の横のグラフは月ごとの開催数、並んでいるのはその年にイベントの記録があるコミュニティです。'}
                    />
       </Container>
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '4', md: '4' }}>
@@ -108,7 +108,7 @@ function Events() {
                   読み込みに時間がかかっています。もうしばらくお待ちください。
                 </Text>
               )}
-              <Stack spacing={'2'}
+              <Stack spacing={'3'}
                      ml={{base: '4', md: '0'}}
                      mr={{base: '4', md: '0'}}
                      >
