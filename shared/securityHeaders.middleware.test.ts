@@ -18,7 +18,7 @@ describe('onRequest security headers', () => {
     expect(next).toHaveBeenCalled();
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     expect(response.headers.get('x-frame-options')).toBe('SAMEORIGIN');
-    expect(response.headers.get('content-security-policy-report-only')).toContain("frame-ancestors 'self'");
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'self'");
   });
 
   it('lets widgets be embedded on other sites', async () => {
@@ -27,7 +27,7 @@ describe('onRequest security headers', () => {
     const response = await onRequest(context);
 
     expect(response.headers.get('x-frame-options')).toBeNull();
-    expect(response.headers.get('content-security-policy-report-only')).not.toContain('frame-ancestors');
+    expect(response.headers.get('content-security-policy')).not.toContain('frame-ancestors');
   });
 
   it('adds the headers to non-GET requests too', async () => {
@@ -36,6 +36,6 @@ describe('onRequest security headers', () => {
     const response = await onRequest(context);
 
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(response.headers.get('content-security-policy-report-only')).toBeNull();
+    expect(response.headers.get('content-security-policy')).toBeNull();
   });
 });

@@ -83,10 +83,10 @@ describe('buildSecurityHeaders', () => {
     expect(headers['Permissions-Policy']).toContain('camera=()');
   });
 
-  it('sends the CSP in report-only mode, and only for HTML', () => {
-    expect(buildSecurityHeaders('/', 'text/html; charset=utf-8')['Content-Security-Policy-Report-Only']).toBeDefined();
-    expect(buildSecurityHeaders('/', 'text/html; charset=utf-8')['Content-Security-Policy']).toBeUndefined();
-    expect(buildSecurityHeaders('/sitemap.xml', 'application/xml')['Content-Security-Policy-Report-Only']).toBeUndefined();
+  it('enforces the CSP (not report-only), and only for HTML', () => {
+    expect(buildSecurityHeaders('/', 'text/html; charset=utf-8')['Content-Security-Policy']).toBeDefined();
+    expect(buildSecurityHeaders('/', 'text/html; charset=utf-8')['Content-Security-Policy-Report-Only']).toBeUndefined();
+    expect(buildSecurityHeaders('/sitemap.xml', 'application/xml')['Content-Security-Policy']).toBeUndefined();
   });
 
   it('denies framing by other sites except on embeddable pages', () => {
@@ -111,7 +111,7 @@ describe('withSecurityHeaders', () => {
     expect(await response.text()).toBe('<p>hi</p>');
     expect(response.headers.get('cache-control')).toBe('public, max-age=120');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(response.headers.get('content-security-policy-report-only')).toContain("default-src 'self'");
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
   });
 
   it('does not overwrite a header the response already has', () => {
