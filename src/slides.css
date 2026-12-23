@@ -138,7 +138,7 @@
 }
 
 /*
- * 動かすのは、一覧と締めでは層ごと、1 件ずつのスライドでは部品ごと(見出しと点だけを残せるように)。
+ * 動かすのは、締めでは層ごと、一覧と 1 件ずつのスライドでは部品ごと(見出しと点だけを残せるように)。
  * 決まった始点から再生する animation ではなく transition にする。素早くめくって途中で向きが変わっても、
  * 今の見た目から続くので、まだ見えていなかったスライドが一瞬光ることがない。
  */
@@ -147,8 +147,9 @@
   animation: none;
 }
 
-.is-entering:not(.is-event),
-.is-event.is-entering :is(.slides-event-count, .slides-event-main, .slides-event-side) {
+.is-entering:not(.is-event, .is-list),
+.is-event.is-entering :is(.slides-event-count, .slides-event-main, .slides-event-side),
+.is-list.is-entering :is(.slides-list-head, .slides-list-rows, .slides-empty) {
   transition: opacity 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.14s, transform 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
 }
 
@@ -158,31 +159,38 @@
 }
 
 @starting-style {
-  .is-entering:not(.is-event),
-  .is-event.is-entering :is(.slides-event-count, .slides-event-main, .slides-event-side) {
+  .is-entering:not(.is-event, .is-list),
+  .is-event.is-entering :is(.slides-event-count, .slides-event-main, .slides-event-side),
+  .is-list.is-entering :is(.slides-list-head, .slides-list-rows, .slides-empty) {
     opacity: 0;
     transform: translateX(var(--slides-shift));
   }
 }
 
-.is-leaving:not(.is-event),
-.is-event.is-leaving :is(.slides-event-count, .slides-event-main, .slides-event-side) {
+.is-leaving:not(.is-event, .is-list),
+.is-event.is-leaving :is(.slides-event-count, .slides-event-main, .slides-event-side),
+.is-list.is-leaving :is(.slides-list-head, .slides-list-rows, .slides-empty) {
   opacity: 0;
   transform: translateX(calc(var(--slides-shift) * -1));
   transition: opacity 0.22s cubic-bezier(0.4, 0, 1, 1), transform 0.22s cubic-bezier(0.4, 0, 1, 1);
 }
 
-/* 1 件ずつのスライドどうしでは、「これからのイベント」はそのままで、今の位置の点だけが滑る */
-.is-event.keeps-head .slides-event-count {
+/*
+ * 1 件ずつのスライドどうし、一覧のページどうしでは、見出し(「これからのイベント」と点の行)はそのままで、
+ * 今の位置の点だけが滑る。一覧では、並んだイベントだけが入れ替わる。
+ */
+/* 入ってくる・出ていく動きの規則(.is-list.is-entering :is(...) など)より優先度を高くする。
+   素早く行き来して、出ていく途中の層がそのまま戻ってきたときも、見出しが入り直さないように。 */
+.slides-slide.keeps-head :is(.slides-event-count, .slides-list-head) {
   transition: none;
 }
 
-.keeps-head.is-leaving .slides-event-count {
+.keeps-head.is-leaving :is(.slides-event-count, .slides-list-head) {
   visibility: hidden;
 }
 
 @starting-style {
-  .is-event.keeps-head.is-entering .slides-event-count {
+  .keeps-head.is-entering :is(.slides-event-count, .slides-list-head) {
     opacity: 1;
     transform: none;
   }

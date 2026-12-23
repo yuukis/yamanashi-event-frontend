@@ -18,7 +18,7 @@ type Transition = {
   leaving: SlideView | null;
   // 最初の 1 枚は、どこからも動いてこないので null
   direction: SlideDirection | null;
-  // 1 件ずつのスライドどうしか。「これからのイベント」は動かさず、点だけを滑らせる。
+  // 1 件ずつのスライドどうし、または一覧のページどうしか。見出しは動かさず、点だけを滑らせる。
   keepsHead: boolean;
 };
 
@@ -35,7 +35,7 @@ function useSlideTransition(view: SlideView, direction: SlideDirection): Transit
       view,
       leaving: transition.view,
       direction,
-      keepsHead: transition.view.slide.kind === 'event' && view.slide.kind === 'event',
+      keepsHead: transition.view.slide.kind === view.slide.kind && (view.slide.kind === 'event' || view.slide.kind === 'list'),
     };
     setTransition(current);
   }

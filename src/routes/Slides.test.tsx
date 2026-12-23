@@ -702,7 +702,7 @@ describe('Slides', () => {
     expect(screen.getByRole('region', { name: '1 / 3' })).toHaveClass('to-next');
   });
 
-  it('keeps the heading and dots in place only between event slides', async () => {
+  it('keeps the heading and dots in place between event slides, but not from the list or to the closing slide', async () => {
     mockEvents([SOON, LATER]);
     await renderSlides();
 
@@ -712,6 +712,28 @@ describe('Slides', () => {
     expect(screen.getByRole('region')).toHaveClass('keeps-head');
     await advanceSlides(1);
     expect(screen.getByRole('region')).not.toHaveClass('keeps-head');
+  });
+
+  it('also keeps the heading and dots in place between the pages of the list', async () => {
+    mockEvents(Array.from({ length: 6 }, (_, i) => makeEvent({
+      uid: `e${i}`,
+      title: `イベント${i + 1}`,
+      started_at: `2027-01-${String(i + 10).padStart(2, '0')}T13:00:00+09:00`,
+      ended_at: `2027-01-${String(i + 10).padStart(2, '0')}T17:00:00+09:00`,
+    })));
+    await renderSlides();
+
+    await advanceSlides(1);
+    expect(screen.getByRole('region', { name: '2 / 9' })).toHaveClass('is-list', 'keeps-head');
+    await finishTransition();
+    // 一覧から 1 件ずつのスライドへは、見出しも一緒に動かす
+    await advanceSlides(1);
+    expect(screen.getByRole('region', { name: '3 / 9' })).not.toHaveClass('keeps-head');
+    await finishTransition();
+    // 戻るときも同じ
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    fireEvent.keyDown(window, { key: 'ArrowLeft' });
+    expect(screen.getByRole('region', { name: '1 / 9' })).toHaveClass('is-list', 'keeps-head', 'to-prev');
   });
 
   it('marks the position with dots, and shows none for a single event', async () => {
