@@ -794,6 +794,17 @@ describe.each([
   });
 });
 
+// jsdom 31 からは CSS 変数が実際の色に置き換わって計算されるため、同じ変数を
+// 当てた要素の色を読み取って、枠の影に impact.500 が使われているかを比べる。
+function resolveCssColor(value: string): string {
+  const probe = document.createElement('div');
+  probe.style.color = value;
+  document.body.appendChild(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+}
+
 describe('EventListCard の開催中の強調', () => {
   beforeEach(() => {
     mockMatchMedia(true);
@@ -807,7 +818,9 @@ describe('EventListCard の開催中の強調', () => {
   ])('%s', (_label, started_at, ended_at, isEmphasized) => {
     const { container } = renderWithChakra(<EventListCard event={makeEvent({ started_at, ended_at })} />);
     const ring = getComputedStyle(container.querySelector('[data-event-card]')!).boxShadow;
-    expect(ring.includes('impact-500')).toBe(isEmphasized);
+    const impact500 = resolveCssColor('var(--chakra-colors-impact-500)');
+    expect(impact500).not.toBe('');
+    expect(ring.includes(impact500)).toBe(isEmphasized);
     expect(screen.queryAllByTestId('card-ongoing-dot')).toHaveLength(isEmphasized ? 1 : 0);
   });
 });

@@ -102,9 +102,10 @@ describe('Group', () => {
     expect(readMoreButton).toHaveAttribute('aria-expanded', 'true');
     expect(description).toHaveStyle({ maxHeight: '240px' });
     // 色モードを当てる間、Chakra が一時的に全要素の transition を止める(disableTransitionOnChange)。
-    // その指定が外れるのを待ってから確かめる。
+    // その指定が外れるのを待ってから確かめる。計算後の値は、ブラウザと同じく
+    // 360ms ではなく 0.36s と表される。
     await waitFor(() => {
-      expect(description).toHaveStyle({ transition: 'max-height 360ms cubic-bezier(0.22, 1, 0.36, 1)' });
+      expect(description).toHaveStyle({ transition: 'max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1)' });
     });
     expect(screen.getByTestId('group-stat-events')).toHaveTextContent('開催イベント2件');
     expect(screen.getByTestId('group-stat-since')).toHaveTextContent('活動開始2025年');

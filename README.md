@@ -28,7 +28,7 @@ Event data is sourced from [connpass](https://connpass.com) and community-provid
 
 ### Prerequisites
 
-- Node.js 22.x (22.13.0 or later), 24.x, or 26 or later
+- Node.js 22.x (22.22.2 or later), 24.x (24.15.0 or later), or 26 or later
 - npm (use the committed `package-lock.json` for reproducible installs)
 
 ### Installation
