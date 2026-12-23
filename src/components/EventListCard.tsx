@@ -464,7 +464,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
               ) : d.title}
             </Heading>
             {d.is_new && !d.has_ended && (
-              <Badge flexShrink={0} mt={'1'} bg={'bg.impactMuted'} color={'fg.impactStrong'} fontSize={'xs'}>NEW</Badge>
+              <Badge flexShrink={0} mt={'1'} bg={'bg.purpleMuted'} color={'fg.purple'} fontSize={'xs'}>NEW</Badge>
             )}
             {d.is_archive_event && (
               <Badge flexShrink={0} mt={'1'} colorScheme={'secondary'} variant={'subtle'}>アーカイブ</Badge>
@@ -726,7 +726,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
               </Badge>
             )}
             {d.is_new && !d.has_ended && (
-              <Badge flexShrink={0} bg={'bg.impactMuted'} color={'fg.impactStrong'} fontSize={'2xs'}>NEW</Badge>
+              <Badge flexShrink={0} bg={'bg.purpleMuted'} color={'fg.purple'} fontSize={'2xs'}>NEW</Badge>
             )}
             {d.is_archive_event && (
               <Badge flexShrink={0} colorScheme={'secondary'} variant={'subtle'} fontSize={'2xs'}>アーカイブ</Badge>
