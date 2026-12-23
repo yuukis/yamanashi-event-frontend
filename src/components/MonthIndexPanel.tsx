@@ -1,5 +1,6 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import {
+  Box,
   Button,
   Drawer,
   DrawerBody,
@@ -54,12 +55,19 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
   );
 }
 
-// サイドバーに置く常設版(lg 以上)。
-export function MonthIndexPanel(props: MonthIndexProps) {
+// サイドバーに置く常設版(lg 以上)。header を渡すと、カードの見出し行として上に区切って置く。
+export function MonthIndexPanel({ header, ...props }: MonthIndexProps & { header?: ReactNode }) {
   return (
-    <SurfaceCard as={'nav'} aria-label={`${props.year}年の月別インデックス`} p={'4'}>
-      <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>月から探す</Heading>
-      <MonthIndexGrid {...props} />
+    <SurfaceCard p={'0'} overflow={'hidden'}>
+      {header && (
+        <Box p={'2'} borderBottom={'1px solid'} borderColor={'border.default'}>
+          {header}
+        </Box>
+      )}
+      <Box as={'nav'} aria-label={`${props.year}年の月別インデックス`} p={'4'}>
+        <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>月から探す</Heading>
+        <MonthIndexGrid {...props} />
+      </Box>
     </SurfaceCard>
   );
 }

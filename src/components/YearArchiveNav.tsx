@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading, Link, Wrap, WrapItem, type BoxProps } from '@chakra-ui/react';
+import { Box, Button, Grid, Heading, Link, Text, Wrap, WrapItem, type BoxProps } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
 
@@ -58,38 +58,62 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
   );
 }
 
-// 前年・翌年への移動ボタン。前年は左端、翌年は右端に固定し、範囲外の年の側は空けておく。
-// 片側だけの年でも位置が動かないよう、ボタンは左右の枠に入れて両端へ寄せる。
+// 前年・今の年・翌年を 1 行に並べる年の切り替え。カードの見出しとして使う。
+// 前年は左端、翌年は右端に固定する。範囲外の年の側は、形が崩れないよう薄い矢印だけを出す
+// (リンクではないため読み上げからは外す)。
 export function YearStepper({ startYear, year, ...boxProps }: { startYear: number; year: number } & BoxProps) {
   const lastYear = Math.max(new Date().getFullYear(), year);
   const stepButtonProps = {
     as: 'a' as const,
     size: 'sm',
-    variant: 'outline',
-    bg: 'bg.surface',
-    borderRadius: 'full',
+    variant: 'ghost',
     fontWeight: 'normal',
-    borderColor: 'border.strong',
-    color: 'fg.secondary',
+    color: 'fg.muted',
+    px: '2.5',
     sx: { fontVariantNumeric: 'tabular-nums' },
+  };
+  const placeholderProps = {
+    'aria-hidden': true,
+    display: 'inline-flex',
+    alignItems: 'center',
+    h: '8', // size="sm" のボタンと同じ高さにして、矢印の上下位置をそろえる
+    px: '2.5',
+    color: 'fg.faint',
   };
 
   return (
-    <Flex as={'nav'} aria-label={'前年・翌年'} justify={'space-between'} align={'center'} gap={'2'} {...boxProps}>
-      <Box>
-        {year > startYear && (
+    <Grid as={'nav'}
+          aria-label={'前年・翌年'}
+          templateColumns={'minmax(0, 1fr) auto minmax(0, 1fr)'}
+          alignItems={'center'}
+          {...boxProps}
+          >
+      <Box justifySelf={'start'}>
+        {year > startYear ? (
           <Button {...stepButtonProps} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
             {year - 1}年
           </Button>
+        ) : (
+          <Box {...placeholderProps}><ChevronLeftIcon /></Box>
         )}
       </Box>
-      <Box>
-        {year < lastYear && (
+      <Text as={'span'}
+            fontSize={'lg'}
+            fontWeight={'bold'}
+            color={'fg.default'}
+            sx={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+        {year}年
+      </Text>
+      <Box justifySelf={'end'}>
+        {year < lastYear ? (
           <Button {...stepButtonProps} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
             {year + 1}年
           </Button>
+        ) : (
+          <Box {...placeholderProps}><ChevronRightIcon /></Box>
         )}
       </Box>
-    </Flex>
+    </Grid>
   );
 }

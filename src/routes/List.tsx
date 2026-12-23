@@ -7,7 +7,7 @@ import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { StructuredData } from '../components/StructuredData';
-import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
+import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar, SurfaceCard } from '../components/PageLayout';
 import { MonthIndexButton, MonthIndexPanel } from '../components/MonthIndexPanel';
 import { YearArchiveNav, YearStepper } from '../components/YearArchiveNav';
 import { YearActivityGrid } from '../components/YearActivityGrid';
@@ -226,8 +226,10 @@ function List({ startYear} : {startYear: number}) {
         <PageIntro title={`${year}年のイベント`}
                    description={`山梨県内で${year}年に開催されたIT勉強会・コミュニティイベントの一覧です。`}
                    />
-        {/* サイドバーのない幅では説明文の下に置く。lg 以上はサイドバーの先頭に置いて追従させる */}
-        <YearStepper startYear={startYear} year={year} display={{ base: 'flex', lg: 'none' }} mt={'3'} />
+        {/* サイドバーのない幅では説明文の下にカードで置く。lg 以上は「月から探す」カードの見出しにする */}
+        <SurfaceCard display={{ base: 'block', lg: 'none' }} mt={'3'} p={'2'}>
+          <YearStepper startYear={startYear} year={year} />
+        </SurfaceCard>
       </Container>
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '2', md: '2' }}>
         <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
@@ -244,11 +246,11 @@ function List({ startYear} : {startYear: number}) {
                  gridRow={1}
                  sx={STICKY_SIDEBAR_SX}
                  >
-            <YearStepper startYear={startYear} year={year} />
             <MonthIndexPanel year={year}
                              events={events}
                              isLoading={data.isLoading}
                              onMonthActivate={jumpToDate}
+                             header={<YearStepper startYear={startYear} year={year} />}
                              />
             <YearArchiveNav startYear={startYear} selectedYear={year} />
           </Stack>
