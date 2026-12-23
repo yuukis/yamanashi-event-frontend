@@ -1,4 +1,4 @@
-import { Button, HStack, Heading, Link, Wrap, WrapItem } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Link, Wrap, WrapItem, type BoxProps } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
 
@@ -58,8 +58,9 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
   );
 }
 
-// 前年・翌年への移動ボタン。範囲外の年は出さない。
-export function YearStepper({ startYear, year }: { startYear: number; year: number }) {
+// 前年・翌年への移動ボタン。前年は左端、翌年は右端に固定し、範囲外の年の側は空けておく。
+// 片側だけの年でも位置が動かないよう、ボタンは左右の枠に入れて両端へ寄せる。
+export function YearStepper({ startYear, year, ...boxProps }: { startYear: number; year: number } & BoxProps) {
   const lastYear = Math.max(new Date().getFullYear(), year);
   const stepButtonProps = {
     as: 'a' as const,
@@ -70,20 +71,25 @@ export function YearStepper({ startYear, year }: { startYear: number; year: numb
     fontWeight: 'normal',
     borderColor: 'border.strong',
     color: 'fg.secondary',
+    sx: { fontVariantNumeric: 'tabular-nums' },
   };
 
   return (
-    <HStack spacing={'2'} flexShrink={0}>
-      {year > startYear && (
-        <Button {...stepButtonProps} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
-          {year - 1}年
-        </Button>
-      )}
-      {year < lastYear && (
-        <Button {...stepButtonProps} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
-          {year + 1}年
-        </Button>
-      )}
-    </HStack>
+    <Flex as={'nav'} aria-label={'前年・翌年'} justify={'space-between'} align={'center'} gap={'2'} {...boxProps}>
+      <Box>
+        {year > startYear && (
+          <Button {...stepButtonProps} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
+            {year - 1}年
+          </Button>
+        )}
+      </Box>
+      <Box>
+        {year < lastYear && (
+          <Button {...stepButtonProps} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
+            {year + 1}年
+          </Button>
+        )}
+      </Box>
+    </Flex>
   );
 }
