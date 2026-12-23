@@ -62,10 +62,10 @@ export function buildSecurityHeaders(pathname: string, contentType: string): Rec
   if (!isFrameablePath(pathname)) {
     headers['X-Frame-Options'] = 'SAMEORIGIN';
   }
-  // CSP はまず違反を報告するだけのモードで入れ、ブラウザのコンソールで
-  // 違反が出ないことを確かめてから Content-Security-Policy に切り替える
+  // 新しい外部の読み込み先や通信先を足すときは、CSP_DIRECTIVES にも足すこと。
+  // 足し忘れるとブラウザがブロックし、その機能が動かなくなる。
   if (contentType.includes('text/html')) {
-    headers['Content-Security-Policy-Report-Only'] = buildContentSecurityPolicy(pathname);
+    headers['Content-Security-Policy'] = buildContentSecurityPolicy(pathname);
   }
   return headers;
 }
