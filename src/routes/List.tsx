@@ -216,8 +216,9 @@ function List({ startYear} : {startYear: number}) {
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={`${year}年のイベント`}
                    description={`山梨県内で${year}年に開催されたIT勉強会・コミュニティイベントの一覧です。`}
-                   actions={<YearStepper startYear={startYear} year={year} />}
                    />
+        {/* サイドバーのない幅では説明文の下に置く。lg 以上はサイドバーの先頭に置いて追従させる */}
+        <YearStepper startYear={startYear} year={year} display={{ base: 'flex', lg: 'none' }} mt={'3'} />
       </Container>
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '2', md: '2' }}>
         <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
@@ -315,6 +316,7 @@ function List({ startYear} : {startYear: number}) {
                  position={{ lg: 'sticky' }}
                  top={{ lg: '5rem' }}
                  >
+            <YearStepper startYear={startYear} year={year} display={{ base: 'none', lg: 'flex' }} />
             <Box display={{ base: 'none', lg: 'block' }}>
               <MonthIndexPanel year={year}
                                events={events}

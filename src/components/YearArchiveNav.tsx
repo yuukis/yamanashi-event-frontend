@@ -1,4 +1,4 @@
-import { Button, HStack, Heading, Link, Wrap, WrapItem } from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Link, Wrap, WrapItem, type BoxProps } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
 
@@ -58,11 +58,12 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
   );
 }
 
-// 前年・翌年への移動ボタン。範囲外の年はリンクにせず、同じ幅の見えない枠だけ残す。
-// 年を行き来してもボタンの位置が動かないよう、枠は常に 2 つ並べ、数字も等幅にする。
-export function YearStepper({ startYear, year }: { startYear: number; year: number }) {
+// 前年・翌年への移動ボタン。前年は左端、翌年は右端に固定し、範囲外の年の側は空けておく。
+// 片側だけの年でも位置が動かないよう、ボタンは左右の枠に入れて両端へ寄せる。
+export function YearStepper({ startYear, year, ...boxProps }: { startYear: number; year: number } & BoxProps) {
   const lastYear = Math.max(new Date().getFullYear(), year);
   const stepButtonProps = {
+    as: 'a' as const,
     size: 'sm',
     variant: 'outline',
     bg: 'bg.surface',
@@ -72,33 +73,23 @@ export function YearStepper({ startYear, year }: { startYear: number; year: numb
     color: 'fg.secondary',
     sx: { fontVariantNumeric: 'tabular-nums' },
   };
-  const placeholderProps = {
-    as: 'span' as const,
-    visibility: 'hidden' as const,
-    'aria-hidden': true,
-    tabIndex: -1,
-  };
 
   return (
-    <HStack spacing={'2'} flexShrink={0}>
-      {year > startYear ? (
-        <Button {...stepButtonProps} as={'a'} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
-          {year - 1}年
-        </Button>
-      ) : (
-        <Button {...stepButtonProps} {...placeholderProps} leftIcon={<ChevronLeftIcon />}>
-          {year - 1}年
-        </Button>
-      )}
-      {year < lastYear ? (
-        <Button {...stepButtonProps} as={'a'} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
-          {year + 1}年
-        </Button>
-      ) : (
-        <Button {...stepButtonProps} {...placeholderProps} rightIcon={<ChevronRightIcon />}>
-          {year + 1}年
-        </Button>
-      )}
-    </HStack>
+    <Flex as={'nav'} aria-label={'前年・翌年'} justify={'space-between'} align={'center'} gap={'2'} {...boxProps}>
+      <Box>
+        {year > startYear && (
+          <Button {...stepButtonProps} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
+            {year - 1}年
+          </Button>
+        )}
+      </Box>
+      <Box>
+        {year < lastYear && (
+          <Button {...stepButtonProps} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
+            {year + 1}年
+          </Button>
+        )}
+      </Box>
+    </Flex>
   );
 }
