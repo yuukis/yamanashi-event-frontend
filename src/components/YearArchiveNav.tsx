@@ -1,11 +1,7 @@
 import { Box, Button, Grid, Heading, Link, Text, Wrap, WrapItem, type BoxProps } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
-
-// 年を切り替えたらページの先頭(見出しと草)から見せるため、アンカーは付けない
-function buildYearPath(year: number): string {
-  return `/events/${year}`;
-}
+import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
 
 function listYears(startYear: number, selectedYear: number): number[] {
   const lastYear = Math.max(new Date().getFullYear(), selectedYear);
@@ -17,7 +13,8 @@ function listYears(startYear: number, selectedYear: number): number[] {
 }
 
 // 年別アーカイブの全年へのリンク。新しい年から並べる。
-export function YearArchiveNav({ startYear, selectedYear }: { startYear: number; selectedYear: number }) {
+// 絞り込み中なら、その条件のまま別の年を開く。
+export function YearArchiveNav({ startYear, selectedYear, yearFilter }: { startYear: number; selectedYear: number; yearFilter?: YearArchiveFilter }) {
   return (
     <SurfaceCard as={'nav'} aria-label={'年別アーカイブ'} p={'4'}>
       <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>年別アーカイブ</Heading>
@@ -27,7 +24,7 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
           return (
             <WrapItem key={year}>
               <Button as={'a'}
-                      href={buildYearPath(year)}
+                      href={buildYearArchivePath(year, yearFilter)}
                       size={'sm'}
                       borderRadius={'full'}
                       fontWeight={'normal'}
@@ -60,8 +57,8 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
 
 // 前年・今の年・翌年を 1 行に並べる年の切り替え。カードの見出しとして使う。
 // 前年は左端、翌年は右端に固定する。範囲外の年の側は、形が崩れないよう薄い矢印だけを出す
-// (リンクではないため読み上げからは外す)。
-export function YearStepper({ startYear, year, ...boxProps }: { startYear: number; year: number } & BoxProps) {
+// (リンクではないため読み上げからは外す)。絞り込み中なら、その条件のまま前年・翌年を開く。
+export function YearStepper({ startYear, year, yearFilter, ...boxProps }: { startYear: number; year: number; yearFilter?: YearArchiveFilter } & BoxProps) {
   const lastYear = Math.max(new Date().getFullYear(), year);
   const stepButtonProps = {
     as: 'a' as const,
@@ -90,7 +87,7 @@ export function YearStepper({ startYear, year, ...boxProps }: { startYear: numbe
           >
       <Box justifySelf={'start'}>
         {year > startYear ? (
-          <Button {...stepButtonProps} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
+          <Button {...stepButtonProps} href={buildYearArchivePath(year - 1, yearFilter)} leftIcon={<ChevronLeftIcon />}>
             {year - 1}年
           </Button>
         ) : (
@@ -107,7 +104,7 @@ export function YearStepper({ startYear, year, ...boxProps }: { startYear: numbe
       </Text>
       <Box justifySelf={'end'}>
         {year < lastYear ? (
-          <Button {...stepButtonProps} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
+          <Button {...stepButtonProps} href={buildYearArchivePath(year + 1, yearFilter)} rightIcon={<ChevronRightIcon />}>
             {year + 1}年
           </Button>
         ) : (

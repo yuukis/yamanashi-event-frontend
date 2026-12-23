@@ -42,7 +42,7 @@ import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
-import { buildCurrentYearArchivePath } from '../utils/yearArchive';
+import { buildCurrentYearArchivePath, buildYearArchivePath, getYearBeforeLoadedEvents } from '../utils/yearArchive';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
@@ -99,6 +99,9 @@ function Root() {
   // 優先順で扱う。
   const selectedKeyword = selectedGroup ? null : searchParams.get('keyword');
   const selectedArea = (selectedGroup || selectedKeyword) ? null : (searchParams.get('area') as AreaKey | null);
+  // 一覧の続きとして年別ページへ案内するときは、選んでいる絞り込み条件を引き継ぐ。
+  // ページ上部のナビ(ヘッダーの代わり)からの「アーカイブ」は条件を付けない。
+  const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea };
   const [data, setData] = useState<RootState>({
     isLoading: true,
     events: [],
@@ -250,6 +253,8 @@ function Root() {
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
   const hasActiveFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
   const futureEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allFutureEvents, selectedKeyword), selectedGroup), selectedArea);
+  // 過去欄の「これより前」は、カレンダーと同じく絞り込みに関係なく、読み込んだ過去のいちばん古い年
+  const archiveYearBeforePast = getYearBeforeLoadedEvents(allPastEvents);
   const pastEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allPastEvents, selectedKeyword), selectedGroup), selectedArea);
 
   const anchoredDateKeys = new Set<string>();
@@ -404,8 +409,8 @@ function Root() {
                         さらに表示
                       </Button>
                     ) : <Box />}
-                    <Link href={buildCurrentYearArchivePath()} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
-                      年別アーカイブを見る →
+                    <Link href={buildYearArchivePath(archiveYearBeforePast, yearFilter)} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
+                      これより前は {archiveYearBeforePast}年のアーカイブへ →
                     </Link>
                   </HStack>
                 </Stack>
@@ -450,6 +455,7 @@ function Root() {
                                 ) : null}
                                 isLoading={data.isLoading}
                                 errorMessage={data.errorMessage}
+                                archiveFilter={yearFilter}
                                 />
             <RecapBanner />
             <LatestReportPanel layout={'stacked'} />

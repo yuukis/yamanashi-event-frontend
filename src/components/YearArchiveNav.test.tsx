@@ -20,6 +20,17 @@ describe('YearArchiveNav', () => {
     expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('href', '/events/2024');
     expect(screen.getByRole('link', { name: '2024' })).not.toHaveAttribute('aria-current');
   });
+
+  it('keeps the active filter on every year link', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-18T12:00:00+09:00'));
+
+    renderWithChakra(<YearArchiveNav startYear={2023} selectedYear={2025} yearFilter={{ group: 'shingenpy' }} />);
+
+    expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('href', '/events/2024?group=shingenpy');
+    expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute('href', '/events/2026?group=shingenpy');
+    expect(screen.getByRole('link', { name: '年ごとのまとめを見る →' })).toHaveAttribute('href', '/events');
+  });
 });
 
 describe('YearStepper', () => {
@@ -49,5 +60,15 @@ describe('YearStepper', () => {
     renderWithChakra(<YearStepper startYear={2010} year={2026} />);
     expect(screen.getByRole('link', { name: /2025年/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /2027年/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the active filter when stepping to the previous or next year', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-18T12:00:00+09:00'));
+
+    renderWithChakra(<YearStepper startYear={2010} year={2025} yearFilter={{ keyword: 'もくもく会' }} />);
+
+    expect(screen.getByRole('link', { name: /2024年/ })).toHaveAttribute('href', `/events/2024?keyword=${encodeURIComponent('もくもく会')}`);
+    expect(screen.getByRole('link', { name: /2026年/ })).toHaveAttribute('href', `/events/2026?keyword=${encodeURIComponent('もくもく会')}`);
   });
 });

@@ -11,6 +11,7 @@ import {
 } from '../utils/calendar';
 import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors';
 import { jumpToAnchor } from '../utils/hashScroll';
+import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
 import type { ApiEvent } from '../types/events';
 
 type EventCalendarPanelProps = {
@@ -22,6 +23,8 @@ type EventCalendarPanelProps = {
   errorMessage: string;
   // 絞り込み中の表示など、月見出しの下に置く要素。
   notice?: ReactNode;
+  // 年別アーカイブへ案内するときに引き継ぐ絞り込み条件。
+  archiveFilter?: YearArchiveFilter;
 };
 
 export function EventCalendarPanel({
@@ -30,6 +33,7 @@ export function EventCalendarPanel({
   isLoading,
   errorMessage,
   notice,
+  archiveFilter,
 }: EventCalendarPanelProps) {
   const today = useTodayDate();
   const [requestedMonthOffset, setRequestedMonthOffset] = useState(0);
@@ -82,7 +86,7 @@ export function EventCalendarPanel({
                            onDayActivate={(_dayEvents, dayKey) => jumpToAnchor(getEventDateAnchorId(dayKey))}
                            />
         {isAtEarliestMonth && !isLoading && !errorMessage && (
-          <Link href={`/events/${archiveYear}`}
+          <Link href={buildYearArchivePath(archiveYear, archiveFilter)}
                 fontSize={'xs'}
                 color={'fg.primary'}
                 textAlign={'right'}
