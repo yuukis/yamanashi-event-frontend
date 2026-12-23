@@ -47,6 +47,15 @@ type ListState = {
   errorMessage: string;
 };
 
+// サイドバーは lg 以上で追従させる。ただし画面の高さが足りないと下端(年別アーカイブ)が
+// 見切れて届かなくなるため、高さに余裕があるときだけにする。
+const STICKY_SIDEBAR_SX = {
+  '@media screen and (min-width: 62em) and (min-height: 720px)': {
+    position: 'sticky',
+    top: '5rem',
+  },
+};
+
 function List({ startYear} : {startYear: number}) {
   const { year: paramYear } = useParams();
   const year = parseInt(paramYear as string);
@@ -225,7 +234,26 @@ function List({ startYear} : {startYear: number}) {
               gap={'7'}
               alignItems={'start'}
               >
-          <Box as={'main'} minW={0}>
+          {/* lg 以上の右の列。キーボード操作で一覧より先に届くよう、DOM では main より前に置く */}
+          <Stack as={'aside'}
+                 aria-label={'年別ナビゲーション'}
+                 display={{ base: 'none', lg: 'flex' }}
+                 spacing={'4'}
+                 pt={'3'}
+                 gridColumn={2}
+                 gridRow={1}
+                 sx={STICKY_SIDEBAR_SX}
+                 >
+            <YearStepper startYear={startYear} year={year} />
+            <MonthIndexPanel year={year}
+                             events={events}
+                             isLoading={data.isLoading}
+                             onMonthActivate={jumpToDate}
+                             />
+            <YearArchiveNav startYear={startYear} selectedYear={year} />
+          </Stack>
+
+          <Box as={'main'} minW={0} gridColumn={{ lg: 1 }} gridRow={{ lg: 1 }}>
             {/* sticky 化した見出しバーは座標が動かず境界にできないため、目印として使う */}
             <Box ref={headerBoundaryRef} />
             {!data.errorMessage && (
@@ -308,24 +336,14 @@ function List({ startYear} : {startYear: number}) {
             )}
           </Box>
 
-          <Stack as={'aside'}
-                 aria-label={'年別ナビゲーション'}
-                 spacing={'4'}
-                 pt={{ lg: '3' }}
-                 px={{ base: '4', md: '0' }}
-                 position={{ lg: 'sticky' }}
-                 top={{ lg: '5rem' }}
-                 >
-            <YearStepper startYear={startYear} year={year} display={{ base: 'none', lg: 'flex' }} />
-            <Box display={{ base: 'none', lg: 'block' }}>
-              <MonthIndexPanel year={year}
-                               events={events}
-                               isLoading={data.isLoading}
-                               onMonthActivate={jumpToDate}
-                               />
-            </Box>
+          {/* lg 未満では右の列がないため、年別アーカイブは見た目どおり一覧の後ろに置く */}
+          <Box as={'aside'}
+               aria-label={'年別ナビゲーション'}
+               display={{ base: 'block', lg: 'none' }}
+               px={{ base: '4', md: '0' }}
+               >
             <YearArchiveNav startYear={startYear} selectedYear={year} />
-          </Stack>
+          </Box>
         </Grid>
         <SiteFooter />
         {isRecapReturnActive && <Box h={'24'} />}
