@@ -54,7 +54,7 @@ async function expectToast(message: string) {
 }
 
 function openPopover() {
-  fireEvent.click(screen.getByRole('button', { name: /Notification|新着イベントの通知があります/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Notification|新着イベントの通知が\d+件あります/ }));
 }
 
 describe('NotificationButton', () => {
@@ -247,17 +247,17 @@ describe('NotificationButton', () => {
     mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Dot Event' })]);
     renderWithChakra(<NotificationButton />);
 
-    await screen.findByRole('button', { name: '新着イベントの通知があります' });
+    await screen.findByRole('button', { name: '新着イベントの通知が1件あります' });
 
-    fireEvent.click(screen.getByRole('button', { name: '新着イベントの通知があります' }));
+    fireEvent.click(screen.getByRole('button', { name: '新着イベントの通知が1件あります' }));
     await screen.findByText('Dot Event');
 
-    expect(screen.getByRole('button', { name: '新着イベントの通知があります' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '新着イベントの通知が1件あります' })).toBeInTheDocument();
     expect(screen.getByTestId('new-event-dot-e1')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
-    expect(screen.queryByRole('button', { name: '新着イベントの通知があります' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '新着イベントの通知が1件あります' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notification' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Notification' }));
@@ -265,11 +265,27 @@ describe('NotificationButton', () => {
     expect(screen.queryByTestId('new-event-dot-e1')).not.toBeInTheDocument();
   });
 
+  it('tells how many new events are unseen on the bell, and folds ten or more into 9+', async () => {
+    mockFetchEvents(Array.from({ length: 3 }, (_, i) => makeFutureEvent({ uid: `e${i}`, title: `Event ${i}` })));
+    const { unmount } = renderWithChakra(<NotificationButton />);
+    await screen.findByRole('button', { name: '新着イベントの通知が3件あります' });
+    unmount();
+    updateTrackingData(() => EMPTY_TRACKING_DATA);
+
+    mockFetchEvents(Array.from({ length: 12 }, (_, i) => makeFutureEvent({ uid: `f${i}`, title: `Event ${i}` })));
+    renderWithChakra(<NotificationButton />);
+    await screen.findByRole('button', { name: '新着イベントの通知が12件あります' });
+    // jsdomは疑似要素の算出スタイルを返さないため、差し込まれたスタイルで確かめる。
+    const css = [...document.querySelectorAll('style')].map((style) => style.textContent).join('');
+    expect(css).toContain('content:"9+"');
+    expect(css).not.toContain('content:"12"');
+  });
+
   it('runs addTrackingRecords exactly once when the popover is opened with a single click', async () => {
     mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Event' })]);
     renderWithChakra(<NotificationButton />);
 
-    await screen.findByRole('button', { name: '新着イベントの通知があります' });
+    await screen.findByRole('button', { name: '新着イベントの通知が1件あります' });
     vi.mocked(addTrackingRecords).mockClear();
 
     openPopover();
@@ -283,7 +299,7 @@ describe('NotificationButton', () => {
   it('keeps what another tab dismissed when the popover is opened with an older list', async () => {
     mockFetchEvents([makeFutureEvent({ uid: 'e1', title: 'Event' })]);
     renderWithChakra(<NotificationButton />);
-    await screen.findByRole('button', { name: '新着イベントの通知があります' });
+    await screen.findByRole('button', { name: '新着イベントの通知が1件あります' });
 
     // 別のタブが、このタブの一覧にまだないイベントを記録して消去した状態。
     act(() => {

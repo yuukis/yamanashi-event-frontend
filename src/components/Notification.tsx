@@ -164,6 +164,8 @@ export function NotificationButton() {
     [trackingData, newEvents],
   );
   const hasDot = isLocalStorageOk && unacknowledgedUids.size > 0;
+  // 2桁になるとベルからはみ出すので、10件以上は「9+」にまとめる。
+  const badgeLabel = unacknowledgedUids.size > 9 ? '9+' : String(unacknowledgedUids.size);
 
   const onOpen = () => {
     // 一覧が古いこともあるため、ここでは記録を消さない(整理は取得直後だけ行う)。
@@ -340,19 +342,29 @@ export function NotificationButton() {
     <Popover isOpen={isOpen} onOpen={onOpen} onClose={onClose} placement='bottom-end'>
       <PopoverTrigger>
         <IconButton
-          aria-label={hasDot ? '新着イベントの通知があります' : 'Notification'}
+          aria-label={hasDot ? `新着イベントの通知が${unacknowledgedUids.size}件あります` : 'Notification'}
           variant={'ghost'}
           icon={isNotifyAvailable ? <BellFill /> : <BellSlash />}
           position={'relative'}
           _after={hasDot ? {
-            content: '""',
+            content: `"${badgeLabel}"`,
             position: 'absolute',
-            top: '6px',
-            right: '6px',
-            w: '8px',
-            h: '8px',
+            // 疑似要素はcontent-boxのままなので、縁取りと余白を含めた大きさで指定する。
+            boxSizing: 'border-box',
+            // 左端を固定し、「9+」のように幅が増えてもベルに被らず右へ伸びるようにする。
+            top: '4px',
+            left: '21px',
+            minW: '16px',
+            h: '16px',
+            px: '3px',
             borderRadius: 'full',
             bg: 'purple.500',
+            color: 'white',
+            fontSize: '10px',
+            fontWeight: 'bold',
+            lineHeight: '12px',
+            textAlign: 'center',
+            fontVariantNumeric: 'tabular-nums',
             border: '2px solid',
             borderColor: 'bg.surface',
           } : undefined}
