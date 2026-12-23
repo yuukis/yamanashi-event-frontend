@@ -241,7 +241,7 @@ function List({ startYear} : {startYear: number}) {
                  aria-label={'年別ナビゲーション'}
                  display={{ base: 'none', lg: 'flex' }}
                  spacing={'4'}
-                 pt={'3'}
+                 pt={'1'} // 左の草のカード(pt=1)と上端をそろえる
                  gridColumn={2}
                  gridRow={1}
                  sx={STICKY_SIDEBAR_SX}
