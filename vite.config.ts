@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config'
 import type { Connect, Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { IMAGE_PROXY_CACHE_TTL_SECONDS, IMAGE_PROXY_PATH, resolveImageProxyTarget } from './shared/imageProxy'
+import { IMAGE_PROXY_PATH, buildImageProxyResponseHeaders, resolveImageProxyTarget } from './shared/imageProxy'
 
 // 本番では Pages Function(functions/image-proxy.ts)が返す /image-proxy を、
 // 開発サーバーと vite preview でも同じ決まり(shared/imageProxy.ts)で返す。
@@ -24,9 +24,9 @@ function imageProxyForDev(): Plugin {
         res.end('Bad Gateway')
         return
       }
-      res.setHeader('Content-Type', contentType)
-      res.setHeader('Cache-Control', `public, max-age=${IMAGE_PROXY_CACHE_TTL_SECONDS}`)
-      res.setHeader('X-Content-Type-Options', 'nosniff')
+      for (const [name, value] of Object.entries(buildImageProxyResponseHeaders(contentType))) {
+        res.setHeader(name, value)
+      }
       res.end(Buffer.from(await upstream.arrayBuffer()))
     } catch {
       res.statusCode = 502
