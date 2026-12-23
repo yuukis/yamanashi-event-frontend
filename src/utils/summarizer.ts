@@ -103,7 +103,9 @@ async function readSummaryStream(
   stream: ReadableStream<string> | AsyncIterable<string>,
   onChunk: (chunk: string) => void,
 ): Promise<void> {
-  if (Symbol.asyncIterator in stream) {
+  // TypeScript 6 の DOM の型では ReadableStream も非同期イテレーターとして扱われるが、
+  // for await で回せないブラウザもあるため、ReadableStream は getReader で読む。
+  if (!('getReader' in stream)) {
     for await (const chunk of stream) {
       onChunk(chunk);
     }
