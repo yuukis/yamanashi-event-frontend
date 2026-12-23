@@ -520,3 +520,50 @@ describe('non-array responses', () => {
     await expect(request()).rejects.toThrow('Unexpected API response');
   });
 });
+
+describe('unsafe link URLs in responses', () => {
+  const UNSAFE = 'javascript:alert(1)';
+
+  it.each([
+    ['fetchEvents', async () => (await fetchEvents()).events],
+    ['fetchUpcomingEvents', async () => (await fetchUpcomingEvents()).events],
+    ['fetchEventsByYear', async () => (await fetchEventsByYear(2026)).events],
+    ['fetchGroupEvents', async () => (await fetchGroupEvents('g')).events],
+  ])('%s strips non-http(s) event and group URLs', async (_name, request) => {
+    vi.mocked(axios.get).mockReset().mockResolvedValue({
+      data: [{ uid: 'a', event_url: UNSAFE, group_url: UNSAFE }, { uid: 'b', event_url: 'https://example.com/e' }],
+      headers: {},
+    });
+
+    const events = await request();
+
+    expect(events).toEqual([
+      { uid: 'a', event_url: '', group_url: null },
+      { uid: 'b', event_url: 'https://example.com/e' },
+    ]);
+  });
+
+  it('fetchGroups strips non-http(s) archive URLs', async () => {
+    vi.mocked(axios.get).mockReset().mockResolvedValue({
+      data: [{ key: 'g', title: 'G', archive_url: UNSAFE }],
+      headers: {},
+    });
+
+    expect(await fetchGroups()).toEqual([{ key: 'g', title: 'G', archive_url: null }]);
+  });
+
+  it('fetchGroup strips non-http(s) link URLs', async () => {
+    vi.mocked(axios.get).mockReset().mockResolvedValue({
+      data: { key: 'g', title: 'G', url: UNSAFE, website_url: 'https://example.com/', facebook_url: UNSAFE },
+      headers: {},
+    });
+
+    expect(await fetchGroup('g')).toEqual({
+      key: 'g',
+      title: 'G',
+      url: null,
+      website_url: 'https://example.com/',
+      facebook_url: null,
+    });
+  });
+});

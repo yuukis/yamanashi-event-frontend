@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { ApiEvent, ApiGroup, ApiGroupDetail, ApiEventsSummary } from '../types/events';
+import { sanitizeEventUrls, sanitizeGroupUrls } from './safeUrl';
 
 export const EVENTS_API_URL = 'https://api.event.yamanashi.dev/events';
 export const GROUPS_API_URL = 'https://api.event.yamanashi.dev/groups';
@@ -82,7 +83,7 @@ export async function fetchEvents(fields: string = EVENTS_FIELDS): Promise<{ eve
 
   const request = axios.get(EVENTS_API_URL, { params: { fields }, timeout: REQUEST_TIMEOUT_MS })
     .then((res) => ({
-      events: ensureArray<ApiEvent>(res.data),
+      events: ensureArray<ApiEvent>(res.data).map(sanitizeEventUrls),
       lastModified: res.headers['last-modified'] ?? null,
     }))
     .finally(() => {
@@ -104,7 +105,7 @@ export async function fetchUpcomingEvents(fields: string = EVENTS_FIELDS): Promi
 
   const request = axios.get(`${EVENTS_API_URL}/upcoming`, { params: { fields }, timeout: REQUEST_TIMEOUT_MS })
     .then((res) => ({
-      events: ensureArray<ApiEvent>(res.data),
+      events: ensureArray<ApiEvent>(res.data).map(sanitizeEventUrls),
       lastModified: res.headers['last-modified'] ?? null,
     }))
     .finally(() => {
@@ -119,7 +120,7 @@ export async function fetchUpcomingEvents(fields: string = EVENTS_FIELDS): Promi
 export async function fetchEventsByYear(year: number): Promise<{ events: ApiEvent[]; lastModified: string | null }> {
   const res = await axios.get(`${EVENTS_API_URL}/year/${year}`, { params: { fields: EVENTS_FIELDS } });
   return {
-    events: res.data as ApiEvent[],
+    events: (res.data as ApiEvent[]).map(sanitizeEventUrls),
     lastModified: res.headers['last-modified'] ?? null,
   };
 }
@@ -165,7 +166,7 @@ export async function fetchGroupEvents(groupKey: string, options: GroupEventsPag
 
   const res = await axios.get(`${GROUPS_API_URL}/${encodeURIComponent(groupKey)}/events`, { params });
   return {
-    events: res.data as ApiEvent[],
+    events: (res.data as ApiEvent[]).map(sanitizeEventUrls),
     lastModified: res.headers['last-modified'] ?? null,
     page: parseIntHeader(res.headers['x-page']),
     perPage: parseIntHeader(res.headers['x-per-page']),
@@ -183,12 +184,12 @@ export async function fetchEventDescription(uid: string, options?: { year?: numb
 
 export async function fetchGroup(groupKey: string, fields: string = GROUP_DETAIL_FIELDS): Promise<ApiGroupDetail> {
   const res = await axios.get(`${GROUPS_API_URL}/${encodeURIComponent(groupKey)}`, { params: { fields } });
-  return res.data as ApiGroupDetail;
+  return sanitizeGroupUrls(res.data as ApiGroupDetail);
 }
 
 export async function fetchGroups(fields: string = GROUPS_FIELDS): Promise<ApiGroup[]> {
   const res = await axios.get(GROUPS_API_URL, { params: { fields }, timeout: REQUEST_TIMEOUT_MS });
-  return ensureArray<ApiGroup>(res.data);
+  return ensureArray<ApiGroup>(res.data).map(sanitizeGroupUrls);
 }
 
 export async function fetchEventsSummary(): Promise<{ summary: ApiEventsSummary; lastModified: string | null }> {

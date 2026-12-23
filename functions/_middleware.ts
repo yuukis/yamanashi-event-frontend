@@ -7,6 +7,7 @@ import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
 import { SITE_URL } from '../src/utils/site';
+import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
 import type { ApiEvent, ApiEventsSummary, ApiGroup, ApiGroupDetail, EventWithGroup } from '../src/types/events';
@@ -208,8 +209,8 @@ function buildRecapPageData(year: number): BotPageData {
 
 async function buildRootPageData(): Promise<BotPageData> {
   const [rawEvents, groups] = await Promise.all([
-    fetchJson<ApiEvent[]>(withFields(EVENTS_API_URL, EVENTS_FIELDS)),
-    fetchJson<ApiGroup[]>(withFields(GROUPS_API_URL, GROUPS_FIELDS)),
+    fetchEventsJson(withFields(EVENTS_API_URL, EVENTS_FIELDS)),
+    fetchGroupsJson(withFields(GROUPS_API_URL, GROUPS_FIELDS)),
   ]);
   const events = enrichEventsWithGroups(rawEvents, groups);
   const now = new Date();
@@ -263,8 +264,8 @@ async function buildEventsArchivePageData(): Promise<BotPageData> {
 
 async function buildYearPageData(year: number): Promise<BotPageData> {
   const [rawEvents, groups] = await Promise.all([
-    fetchJson<ApiEvent[]>(withFields(`${EVENTS_API_URL}/year/${year}`, EVENTS_FIELDS)),
-    fetchJson<ApiGroup[]>(withFields(GROUPS_API_URL, GROUPS_FIELDS)),
+    fetchEventsJson(withFields(`${EVENTS_API_URL}/year/${year}`, EVENTS_FIELDS)),
+    fetchGroupsJson(withFields(GROUPS_API_URL, GROUPS_FIELDS)),
   ]);
   const events = enrichEventsWithGroups(rawEvents, groups)
     .filter(isVisibleEvent)
@@ -284,7 +285,7 @@ async function buildYearPageData(year: number): Promise<BotPageData> {
 
 async function buildGroupsIndexPageData(): Promise<BotPageData> {
   const [groups, rawEvents] = await Promise.all([
-    fetchJson<ApiGroup[]>(withFields(GROUPS_API_URL, GROUPS_SUMMARY_FIELDS)),
+    fetchGroupsJson(withFields(GROUPS_API_URL, GROUPS_SUMMARY_FIELDS)),
     fetchJson<Pick<ApiEvent, 'group_key'>[]>(withFields(EVENTS_API_URL, 'group_key')),
   ]);
   const activeGroupKeys = collectActiveGroupKeys(rawEvents);
@@ -353,8 +354,8 @@ function buildGroupListHtml(groups: ApiGroup[]): string {
 async function buildGroupPageData(key: string): Promise<BotPageData> {
   const encodedKey = encodeURIComponent(key);
   const [group, rawEvents] = await Promise.all([
-    fetchJson<ApiGroupDetail>(withFields(`${GROUPS_API_URL}/${encodedKey}`, GROUP_DETAIL_FIELDS)),
-    fetchJson<ApiEvent[]>(withGroupEventsParams(`${GROUPS_API_URL}/${encodedKey}/events`, EVENTS_FIELDS)),
+    fetchJson<ApiGroupDetail>(withFields(`${GROUPS_API_URL}/${encodedKey}`, GROUP_DETAIL_FIELDS)).then(sanitizeGroupUrls),
+    fetchEventsJson(withGroupEventsParams(`${GROUPS_API_URL}/${encodedKey}/events`, EVENTS_FIELDS)),
   ]);
   const events = enrichEventsWithGroups(rawEvents, [group]).filter(isVisibleEvent);
   const now = new Date();
@@ -422,6 +423,15 @@ async function fetchJson<T>(url: string): Promise<T> {
     throw new Error(`fetch failed: ${url} (${res.status})`);
   }
   return res.json() as Promise<T>;
+}
+
+// 外部の人が書いたURLが <a href> に入るため、受け取った時点で http/https 以外を除く
+async function fetchEventsJson(url: string): Promise<ApiEvent[]> {
+  return (await fetchJson<ApiEvent[]>(url)).map(sanitizeEventUrls);
+}
+
+async function fetchGroupsJson(url: string): Promise<ApiGroup[]> {
+  return (await fetchJson<ApiGroup[]>(url)).map(sanitizeGroupUrls);
 }
 
 function limitEvents(events: EventWithGroup[]): EventWithGroup[] {
