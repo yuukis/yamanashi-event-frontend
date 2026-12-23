@@ -169,6 +169,8 @@ type EventListItemProps = EventBodyProps & {
 
 // 場所とコミュニティ名の行。カードと1行表示で共通にする。
 // 長いときはどちらも1行で省略し、コミュニティ名は行の半分までにとどめる。
+// 省略は文字単位で行う(isTruncated)。noOfLines だと英語の会場名が単語の切れ目で
+// 次の行へ送られ、1行目の末尾に単語1つぶんの空白が残ってしまう。
 function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
   d: EventCardData;
   showGroupName: boolean;
@@ -181,21 +183,21 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
   }
   return (
     <HStack spacing={'1.5'} color={'fg.muted'} minW={0} {...rest}>
-      {placeText && (
-        <>
-          <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
-          <Text noOfLines={1} minW={0}>{placeText}</Text>
-        </>
-      )}
-      {groupName && (
-        // display の切り替えは外側の箱で行う。Text に display を渡すと、
-        // noOfLines(1行で省略)の指定が上書きされて折り返してしまう。
-        <Box display={groupNameDisplay} minW={0} maxW={'50%'} flexShrink={0}>
-          <Text noOfLines={1} color={'fg.subtle'}>
-            {placeText && '· '}{groupName}
-          </Text>
-        </Box>
-      )}
+      {placeText && <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />}
+      {/* 場所とコミュニティ名の間は、場所の中の「甲府市 · 会場」と同じ空白1つにそろえる。
+          HStack の間隔(gap)は子ごとに変えられないので、この2つは間隔0で並べ、
+          空白は文字で入れる。行頭で消えないよう、改行しない空白にしておく。 */}
+      <HStack spacing={'0'} minW={0}>
+        {placeText && <Text isTruncated minW={0}>{placeText}</Text>}
+        {groupName && (
+          // display の切り替えは外側の箱で行い、Text は1行で省略する役目だけにする。
+          <Box display={groupNameDisplay} minW={0} maxW={'50%'} flexShrink={0}>
+            <Text isTruncated color={'fg.subtle'}>
+              {placeText && '\u00a0· '}{groupName}
+            </Text>
+          </Box>
+        )}
+      </HStack>
     </HStack>
   );
 }
