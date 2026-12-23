@@ -62,6 +62,15 @@ describe('EventCalendarPanel', () => {
       .toHaveAttribute('href', '/events/2026');
   });
 
+  it('keeps the active filter on the archive link', () => {
+    renderWithChakra(
+      <EventCalendarPanel events={[]} isLoading={false} errorMessage={''} archiveFilter={{ group: 'shingenpy' }} />,
+    );
+
+    expect(screen.getByRole('link', { name: 'これより前は 2026年のアーカイブへ →' }))
+      .toHaveAttribute('href', '/events/2026?group=shingenpy');
+  });
+
   it('hides the archive link while loading', () => {
     renderWithChakra(
       <EventCalendarPanel events={[]} isLoading errorMessage={''} />,

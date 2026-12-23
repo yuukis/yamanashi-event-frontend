@@ -137,3 +137,53 @@ describe('Root slides link', () => {
     expect(screen.getByRole('link', { name: 'スライドモード' })).toHaveAttribute('href', '/slides');
   });
 });
+
+describe('Root links to the yearly archive', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-10T12:00:00+09:00'));
+    vi.mocked(fetchEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
+    vi.mocked(fetchUpcomingEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
+    vi.mocked(fetchGroups).mockReset().mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('carries the current filter over to the archive links under the past events and in the calendar', async () => {
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&area=kofu']}><Root /></MemoryRouter>);
+    await advance(1000);
+    // 過去欄の下と、PC のカレンダー(読み込んだ最初の月)の 2 か所に出る
+    const archiveLinks = screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ →' });
+    expect(archiveLinks).toHaveLength(2);
+    for (const link of archiveLinks) {
+      expect(link).toHaveAttribute('href', '/events/2026?keyword=Python');
+    }
+  });
+
+  it('points to the year of the oldest past event, even right after the new year', async () => {
+    const lastDecember = makeEvent({ uid: 'dec', title: '年末のイベント', started_at: '2025-12-20T10:00:00+09:00', ended_at: '2025-12-20T12:00:00+09:00' });
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [lastDecember, FIRST], lastModified: null });
+    await renderRoot();
+    // カレンダーは今月(2026年1月)を表示していて最初の月ではないため、出るのは過去欄の下の 1 つだけ
+    expect(screen.getByRole('link', { name: 'これより前は 2025年のアーカイブへ →' })).toHaveAttribute('href', '/events/2025');
+  });
+
+  it('does not carry the filter over to the site navigation link', async () => {
+    renderWithChakra(<MemoryRouter initialEntries={['/?group=shingenpy']}><Root /></MemoryRouter>);
+    await advance(1000);
+    // ヘッダーとスマホ幅だけに出すナビの「アーカイブ」。jsdom では隠れて読み上げ名が空になるため、文字から探す
+    const navLinks = screen.getAllByText('アーカイブ').map((el) => el.closest('a'));
+    expect(navLinks.length).toBeGreaterThan(0);
+    for (const link of navLinks) {
+      expect(link).toHaveAttribute('href', '/events/2026');
+    }
+    // 過去欄の下と、PC のカレンダー(読み込んだ最初の月)の 2 か所に出る
+    const archiveLinks = screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ →' });
+    expect(archiveLinks).toHaveLength(2);
+    for (const link of archiveLinks) {
+      expect(link).toHaveAttribute('href', '/events/2026?group=shingenpy');
+    }
+  });
+});

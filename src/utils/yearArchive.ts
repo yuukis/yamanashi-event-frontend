@@ -28,3 +28,10 @@ export function buildCurrentYearArchivePath(now: Date = new Date()): string {
   return buildYearArchivePath(now.getFullYear());
 }
 
+// 読み込んだ一覧の「これより前」が載っている年。いちばん古いイベントの年で、
+// 年が明けた直後に前の年のイベントまで並んでいても、その続きの年を指す。
+// started_at は日本時間の日時なので、先頭の 4 文字がその年になる。
+export function getYearBeforeLoadedEvents(events: { started_at: string }[], now: Date = new Date()): number {
+  const years = events.map((event) => parseInt(event.started_at.slice(0, 4), 10)).filter(Number.isFinite);
+  return years.length > 0 ? Math.min(...years) : now.getFullYear();
+}
