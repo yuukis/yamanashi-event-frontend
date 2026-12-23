@@ -8,6 +8,7 @@ import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
 import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
+import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
@@ -102,6 +103,11 @@ const handleRequest: PagesFunction = async (context) => {
   }
 
   const url = new URL(request.url);
+  // スライドモードは投影用なので、本文は作らず、共有したときのタイトル・説明・画像だけを入れる。
+  // bot かどうかによらず入れる(recap と同じ。UA で見分けられない共有先もあるため)。
+  if (isSlidesPath(url.pathname)) {
+    return injectMetaOnly(await next(), buildSlidesPageData(url.search));
+  }
   const page = resolvePage(url.pathname);
   const ua = request.headers.get('user-agent') ?? '';
   if (!BOT_UA_PATTERN.test(ua)) {
@@ -210,6 +216,20 @@ function buildRecapPageData(year: number): BotPageData {
       `<p><a href="${SITE_URL}/events/${year}">${year}年のイベント一覧</a></p>`,
     ].join(''),
     headExtraHtml: '<meta name="twitter:card" content="summary_large_image" />',
+  };
+}
+
+function buildSlidesPageData(search: string): BotPageData {
+  const url = buildSlidesShareUrl(search);
+  return {
+    title: SLIDES_META_TITLE,
+    description: SLIDES_META_DESCRIPTION,
+    ogUrl: url,
+    ogImage: SLIDES_META_IMAGE,
+    // injectMetaOnly では使わない
+    jsonLd: null,
+    bodyHtml: '',
+    headExtraHtml: SLIDES_META_HEAD_HTML,
   };
 }
 

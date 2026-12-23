@@ -90,7 +90,7 @@ function Slides() {
   const [data, setData] = useState<SlidesData>({ isLoading: true, events: [], groups: [], errorMessage: '' });
   const now = useSyncExternalStore(subscribeNow, getNow);
 
-  document.title = 'Yamanashi Developer Hub - スライドモード';
+  document.title = 'スライドモード - Yamanashi Developer Hub';
 
   const isUnmountedRef = useRef(false);
   const loadedGroupsRef = useRef<ApiGroup[] | null>(null);

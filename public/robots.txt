@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /widget/
-Disallow: /slides
 
 Sitemap: https://hub.yamanashi.dev/sitemap.xml
