@@ -179,7 +179,9 @@
  * 1 件ずつのスライドどうし、一覧のページどうしでは、見出し(「これからのイベント」と点の行)はそのままで、
  * 今の位置の点だけが滑る。一覧では、並んだイベントだけが入れ替わる。
  */
-.keeps-head :is(.slides-event-count, .slides-list-head) {
+/* 入ってくる・出ていく動きの規則(.is-list.is-entering :is(...) など)より優先度を高くする。
+   素早く行き来して、出ていく途中の層がそのまま戻ってきたときも、見出しが入り直さないように。 */
+.slides-slide.keeps-head :is(.slides-event-count, .slides-list-head) {
   transition: none;
 }
 
