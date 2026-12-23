@@ -90,7 +90,9 @@ describe.each([
 
   it('場所の後ろにコミュニティ名を出す', () => {
     renderWithChakra(<Component event={event} />);
-    expect(screen.getByText('· kintone Café 山梨')).toBeInTheDocument();
+    // 会場名の続きに見えないよう、「·」ではつながない
+    expect(screen.getByText('kintone Café 山梨')).toBeInTheDocument();
+    expect(screen.queryByText(/· kintone Café 山梨/)).not.toBeInTheDocument();
   });
 
   it('showGroupName が false のときはコミュニティ名を出さない', () => {
@@ -98,7 +100,7 @@ describe.each([
     expect(screen.queryByText(/kintone Café 山梨/)).not.toBeInTheDocument();
   });
 
-  it('場所がなくてもコミュニティ名は出す(区切りの「·」は付けない)', () => {
+  it('場所がなくてもコミュニティ名は出す', () => {
     renderWithChakra(<Component event={{ ...event, address: undefined, place: undefined }} />);
     expect(screen.getByText('kintone Café 山梨')).toBeInTheDocument();
   });

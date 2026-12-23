@@ -30,7 +30,7 @@ import {
   useToast,
 } from '@chakra-ui/react';
 import { FaXTwitter } from 'react-icons/fa6';
-import { FiArchive, FiExternalLink, FiGlobe, FiLink, FiMap, FiMapPin, FiMoreHorizontal } from 'react-icons/fi';
+import { FiArchive, FiExternalLink, FiGlobe, FiLink, FiMap, FiMapPin, FiMoreHorizontal, FiUsers } from 'react-icons/fi';
 import { People, Star, StarFill } from '@chakra-icons/bootstrap';
 import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
 import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
@@ -167,14 +167,22 @@ type EventListItemProps = EventBodyProps & {
   showGroupName?: boolean;
 };
 
-// 場所とコミュニティ名の行。カードと1行表示で共通にする。
-// 長いときはどちらも1行で省略し、コミュニティ名は行の半分までにとどめる。
-// 省略は文字単位で行う(isTruncated)。noOfLines だと英語の会場名が単語の切れ目で
-// 次の行へ送られ、1行目の末尾に単語1つぶんの空白が残ってしまう。
-function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
+// 場所とコミュニティ名。カードと1行表示で共通にする。
+// カード(isStacked)では2行に分け、それぞれ行の幅いっぱいまで使う。1行表示では
+// 横に並べ、コミュニティ名は行の半分までにとどめて、場所との間を広めに空ける。
+// どちらも長いときは1行で省略する。省略は文字単位で行う(isTruncated)。
+// noOfLines だと英語の会場名が単語の切れ目で次の行へ送られ、1行目の末尾に
+// 単語1つぶんの空白が残ってしまう。
+// コミュニティ名は「·」ではなく人のアイコンで始める。場所の中でも「甲府市 · 会場」と
+// 「·」を使うため、「·」でつなぐと会場名の続きに見えてしまう。アイコンは絞り込みの
+// 「エリア」「コミュニティ」と同じもの。
+// 色は場所と同じ(fg.muted)にする。一段薄い fg.subtle は白地で 4.5:1 に届かず、
+// 行とアイコンで分かれているので、濃さで区別する必要もない。
+function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...rest }: {
   d: EventCardData;
   showGroupName: boolean;
   groupNameDisplay?: StackProps['display'];
+  isStacked?: boolean;
 } & StackProps) {
   const { isOnline, placeText } = getPlace(d);
   const groupName = showGroupName ? d.group_name : null;
@@ -182,23 +190,30 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, ...rest }: {
     return null;
   }
   return (
-    <HStack spacing={'1.5'} color={'fg.muted'} minW={0} {...rest}>
-      {placeText && <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />}
-      {/* 場所とコミュニティ名の間は、場所の中の「甲府市 · 会場」と同じ空白1つにそろえる。
-          HStack の間隔(gap)は子ごとに変えられないので、この2つは間隔0で並べ、
-          空白は文字で入れる。行頭で消えないよう、改行しない空白にしておく。 */}
-      <HStack spacing={'0'} minW={0}>
-        {placeText && <Text isTruncated minW={0}>{placeText}</Text>}
-        {groupName && (
-          // display の切り替えは外側の箱で行い、Text は1行で省略する役目だけにする。
-          <Box display={groupNameDisplay} minW={0} maxW={'50%'} flexShrink={0}>
-            <Text isTruncated color={'fg.subtle'}>
-              {placeText && '\u00a0· '}{groupName}
-            </Text>
-          </Box>
-        )}
-      </HStack>
-    </HStack>
+    <Stack direction={isStacked ? 'column' : 'row'}
+           spacing={isStacked ? '1' : '3'}
+           align={isStacked ? 'stretch' : 'center'}
+           color={'fg.muted'}
+           minW={0}
+           {...rest}
+           >
+      {placeText && (
+        <HStack spacing={'1.5'} minW={0}>
+          <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
+          <Text isTruncated minW={0}>{placeText}</Text>
+        </HStack>
+      )}
+      {groupName && (
+        // display の切り替えは外側の箱で行う。中の HStack に display を渡すと、
+        // 横並び(flex)の指定が上書きされてしまう。
+        <Box display={groupNameDisplay} minW={0} maxW={isStacked ? undefined : '50%'} flexShrink={0}>
+          <HStack spacing={'1.5'} minW={0}>
+            <Box as={FiUsers} flexShrink={0} aria-hidden />
+            <Text isTruncated minW={0}>{groupName}</Text>
+          </HStack>
+        </Box>
+      )}
+    </Stack>
   );
 }
 
@@ -476,7 +491,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
           {d.sub_title && (
             <Text fontSize={'sm'} color={'fg.muted'} mt={'1'} noOfLines={{ base: 2, md: undefined }}>{d.sub_title}</Text>
           )}
-          <PlaceLine d={d} showGroupName={showGroupName} mt={'2'} fontSize={'sm'} />
+          <PlaceLine d={d} showGroupName={showGroupName} isStacked mt={'2'} fontSize={'sm'} />
           </Box>
         </Box>
 
