@@ -80,6 +80,7 @@ const theme = extendTheme({
         secondarySubtle: { default: '#eefaea', _dark: 'rgba(165, 222, 140, 0.12)' },
         secondaryMuted: { default: 'secondary.100', _dark: 'rgba(165, 222, 140, 0.22)' },
         purpleSubtle: { default: '#f3e8fb', _dark: 'rgba(183, 148, 244, 0.16)' },
+        purpleMuted: { default: 'purple.100', _dark: 'rgba(183, 148, 244, 0.24)' },
       },
       fg: {
         strong: { default: 'gray.900', _dark: 'white' },

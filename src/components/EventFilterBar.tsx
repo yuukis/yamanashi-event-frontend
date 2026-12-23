@@ -60,8 +60,14 @@ function GroupBadge({ type }: { type: GroupBadgeType | null }) {
   if (!type) {
     return null;
   }
+  // 新着は紫、開催中・本日開催は赤系(カードの NEW やコミュニティ選択と同じ使い分け)。
+  const isNew = type === 'new';
   return (
-    <Badge bg={'bg.impactMuted'} color={'fg.impactStrong'} fontSize={'2xs'} flexShrink={0}>
+    <Badge bg={isNew ? 'bg.purpleMuted' : 'bg.impactMuted'}
+           color={isNew ? 'fg.purple' : 'fg.impactStrong'}
+           fontSize={'2xs'}
+           flexShrink={0}
+           >
       {BADGE_LABELS[type]}
     </Badge>
   );
