@@ -120,6 +120,27 @@ describe('EventDescriptionSummary', () => {
     });
   });
 
+  it('reads a ReadableStream summary with getReader, for browsers whose streams cannot be iterated with for await', async () => {
+    mockMatchMedia(true);
+    vi.mocked(fetchEventDescription).mockResolvedValue('Reactの基礎をハンズオンで学ぶイベントです。');
+    const stream = new ReadableStream<string>({
+      start(controller) {
+        controller.enqueue('- 初心者向けの');
+        controller.enqueue('React勉強会です。');
+        controller.close();
+      },
+    });
+    // for await で回せないブラウザを再現する
+    Object.defineProperty(stream, Symbol.asyncIterator, { value: undefined });
+    const { summarizeStreaming } = mockSummarizer('available', []);
+    summarizeStreaming.mockImplementation(() => stream);
+    renderWithChakra(<SummaryHarness />);
+
+    await openSummary();
+
+    expect((await screen.findByText('初心者向けのReact勉強会です。')).tagName).toBe('LI');
+  });
+
   it('asks before downloading the model, then shows download progress and streams the summary', async () => {
     mockMatchMedia(true);
     vi.mocked(fetchEventDescription).mockResolvedValue('Reactの基礎をハンズオンで学ぶイベントです。');
