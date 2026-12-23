@@ -1,4 +1,4 @@
-import { IMAGE_PROXY_CACHE_TTL_SECONDS as CACHE_TTL_SECONDS, resolveImageProxyTarget } from '../shared/imageProxy';
+import { IMAGE_PROXY_CACHE_TTL_SECONDS as CACHE_TTL_SECONDS, buildImageProxyResponseHeaders, resolveImageProxyTarget } from '../shared/imageProxy';
 
 export const onRequestGet: PagesFunction = async ({ request }) => {
   const target = resolveImageProxyTarget(request.url);
@@ -17,10 +17,6 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
   }
 
   return new Response(upstream.body, {
-    headers: {
-      'Content-Type': contentType,
-      'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}`,
-      'X-Content-Type-Options': 'nosniff',
-    },
+    headers: buildImageProxyResponseHeaders(contentType),
   });
 };

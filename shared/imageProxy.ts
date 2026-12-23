@@ -14,6 +14,20 @@ export const IMAGE_PROXY_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
 
 export const IMAGE_PROXY_CACHE_TTL_SECONDS = 86400;
 
+// 中継の URL を直接開かれたとき、SVG などに含まれるスクリプトが自サイトの
+// オリジンで動かないようにする。<img> や canvas で画像として読み込むときは
+// CSP は効かないため、ロゴの表示や色の読み取りには影響しない。
+export const IMAGE_PROXY_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
+export function buildImageProxyResponseHeaders(contentType: string): Record<string, string> {
+  return {
+    'Content-Type': contentType,
+    'Cache-Control': `public, max-age=${IMAGE_PROXY_CACHE_TTL_SECONDS}`,
+    'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': IMAGE_PROXY_CONTENT_SECURITY_POLICY,
+  };
+}
+
 export type ImageProxyTarget =
   | { ok: true; url: URL }
   | { ok: false; status: 400 | 403 };

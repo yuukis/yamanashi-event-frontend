@@ -7,6 +7,7 @@ import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
 import { SITE_URL } from '../src/utils/site';
+import { withSecurityHeaders } from '../shared/securityHeaders';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
@@ -89,6 +90,11 @@ type BotPageData = {
 };
 
 export const onRequest: PagesFunction = async (context) => {
+  const response = await handleRequest(context);
+  return withSecurityHeaders(response, new URL(context.request.url).pathname);
+};
+
+const handleRequest: PagesFunction = async (context) => {
   const { request, next } = context;
 
   if (request.method !== 'GET') {
