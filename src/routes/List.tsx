@@ -67,6 +67,8 @@ function List({ startYear} : {startYear: number}) {
   // 優先順で扱う。
   const selectedKeyword = selectedGroup ? null : searchParams.get('keyword');
   const selectedArea = (selectedGroup || selectedKeyword) ? null : (searchParams.get('area') as AreaKey | null);
+  // 年を切り替えても、選んでいる絞り込み条件はそのまま引き継ぐ
+  const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea };
   const [data, setData] = useState<ListState>({
     isLoading: true,
     events: [],
@@ -228,7 +230,7 @@ function List({ startYear} : {startYear: number}) {
                    />
         {/* サイドバーのない幅では説明文の下にカードで置く。lg 以上は「月から探す」カードの見出しにする */}
         <SurfaceCard display={{ base: 'block', lg: 'none' }} mt={'3'} p={'2'}>
-          <YearStepper startYear={startYear} year={year} />
+          <YearStepper startYear={startYear} year={year} yearFilter={yearFilter} />
         </SurfaceCard>
       </Container>
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '2', md: '2' }}>
@@ -250,9 +252,9 @@ function List({ startYear} : {startYear: number}) {
                              events={events}
                              isLoading={data.isLoading}
                              onMonthActivate={jumpToDate}
-                             header={<YearStepper startYear={startYear} year={year} />}
+                             header={<YearStepper startYear={startYear} year={year} yearFilter={yearFilter} />}
                              />
-            <YearArchiveNav startYear={startYear} selectedYear={year} />
+            <YearArchiveNav startYear={startYear} selectedYear={year} yearFilter={yearFilter} />
           </Stack>
 
           <Box as={'main'} minW={0} gridColumn={{ lg: 1 }} gridRow={{ lg: 1 }}>
@@ -344,7 +346,7 @@ function List({ startYear} : {startYear: number}) {
                display={{ base: 'block', lg: 'none' }}
                px={{ base: '4', md: '0' }}
                >
-            <YearArchiveNav startYear={startYear} selectedYear={year} />
+            <YearArchiveNav startYear={startYear} selectedYear={year} yearFilter={yearFilter} />
           </Box>
         </Grid>
         <SiteFooter />

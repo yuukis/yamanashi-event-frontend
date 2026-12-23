@@ -11,8 +11,16 @@ describe('yearArchive', () => {
     expect(buildYearGroupArchivePath(2025, 'a b/c')).toBe('/events/2025?group=a%20b%2Fc');
   });
 
+  it('carries only one filter, in the order group > keyword > area', () => {
+    expect(buildYearArchivePath(2024, { area: 'kofu' })).toBe('/events/2024?area=kofu');
+    expect(buildYearArchivePath(2024, { keyword: 'AI', area: 'kofu' })).toBe('/events/2024?keyword=AI');
+    expect(buildYearArchivePath(2024, { group: 'g', keyword: 'AI', area: 'kofu' })).toBe('/events/2024?group=g');
+    expect(buildYearArchivePath(2024, { group: null, keyword: null, area: null })).toBe('/events/2024');
+  });
+
   it('opens the current year, also right after the new year', () => {
     expect(buildCurrentYearArchivePath(new Date(2026, 11, 24))).toBe('/events/2026');
     expect(buildCurrentYearArchivePath(new Date(2027, 0, 2))).toBe('/events/2027');
   });
+
 });
