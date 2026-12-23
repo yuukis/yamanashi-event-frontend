@@ -95,11 +95,11 @@ function getLayout(hasImage: boolean) {
   // 出ないようにする。PC は本文(body)を1つの領域として扱う。
   return hasImage
     ? {
-        areas: { base: `"date thumb" "title thumb" "meta meta" "foot foot"`, md: `"date body thumb" "date foot thumb"` },
+        areas: { base: `"date thumb" "title thumb" "meta meta" "foot foot"`, md: `"date body thumb" "date foot foot"` },
         columns: { base: 'minmax(0, 1fr) 6rem', md: '5.5rem minmax(0, 1fr) 12.5rem' },
       }
     : {
-        areas: { base: `"date logo" "title title" "meta meta" "foot foot"`, md: `"date body logo" "date foot logo"` },
+        areas: { base: `"date logo" "title title" "meta meta" "foot foot"`, md: `"date body logo" "date foot foot"` },
         columns: { base: 'minmax(0, 1fr) 2.75rem', md: '5.5rem minmax(0, 1fr) 3rem' },
       };
 }
@@ -539,6 +539,8 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
           </Box>
         )}
 
+        {/* 下の段は写真(ロゴ)の列の右端まで広げる。キーワードを広く並べられ、
+            星・メニューのボタンは1行表示(EventListRow)と同じく右端にそろう。 */}
         <HStack gridArea={'foot'} mt={'3'} spacing={'2'} align={'center'} minW={0}>
           {d.keywords.length > 0 && (
             // スマホではタグを1行に収め、はみ出しをフェードで隠す。「+N」は
@@ -678,7 +680,8 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                gridTemplateAreas={{ base: `"date body actions"`, md: `"date body logo actions"` }}
                columnGap={{ base: '3', md: '4' }}
                alignItems={'center'}
-               px={{ base: '3', md: '5' }}
+               // 標準表示のカード(p 4 / 5)と左右の余白をそろえ、日付と星・メニューの列を縦に合わせる
+               px={{ base: '4', md: '5' }}
                py={'3'}
                sx={d.isDesktopScreenSize ? TOUCH_LONG_PRESS_STYLES : undefined}
                transition={'background-color 150ms ease-out'}
