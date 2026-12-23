@@ -58,11 +58,11 @@ export function YearArchiveNav({ startYear, selectedYear }: { startYear: number;
   );
 }
 
-// 前年・翌年への移動ボタン。範囲外の年は出さない。
+// 前年・翌年への移動ボタン。範囲外の年はリンクにせず、同じ幅の見えない枠だけ残す。
+// 年を行き来してもボタンの位置が動かないよう、枠は常に 2 つ並べ、数字も等幅にする。
 export function YearStepper({ startYear, year }: { startYear: number; year: number }) {
   const lastYear = Math.max(new Date().getFullYear(), year);
   const stepButtonProps = {
-    as: 'a' as const,
     size: 'sm',
     variant: 'outline',
     bg: 'bg.surface',
@@ -70,17 +70,32 @@ export function YearStepper({ startYear, year }: { startYear: number; year: numb
     fontWeight: 'normal',
     borderColor: 'border.strong',
     color: 'fg.secondary',
+    sx: { fontVariantNumeric: 'tabular-nums' },
+  };
+  const placeholderProps = {
+    as: 'span' as const,
+    visibility: 'hidden' as const,
+    'aria-hidden': true,
+    tabIndex: -1,
   };
 
   return (
     <HStack spacing={'2'} flexShrink={0}>
-      {year > startYear && (
-        <Button {...stepButtonProps} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
+      {year > startYear ? (
+        <Button {...stepButtonProps} as={'a'} href={buildYearPath(year - 1)} leftIcon={<ChevronLeftIcon />}>
+          {year - 1}年
+        </Button>
+      ) : (
+        <Button {...stepButtonProps} {...placeholderProps} leftIcon={<ChevronLeftIcon />}>
           {year - 1}年
         </Button>
       )}
-      {year < lastYear && (
-        <Button {...stepButtonProps} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
+      {year < lastYear ? (
+        <Button {...stepButtonProps} as={'a'} href={buildYearPath(year + 1)} rightIcon={<ChevronRightIcon />}>
+          {year + 1}年
+        </Button>
+      ) : (
+        <Button {...stepButtonProps} {...placeholderProps} rightIcon={<ChevronRightIcon />}>
           {year + 1}年
         </Button>
       )}
