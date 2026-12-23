@@ -79,7 +79,9 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
       </Stack>
       <Box minW={0} flex={'1'}>
         <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={2}>
-          <Link href={event.event_url} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
+          {event.event_url ? (
+            <Link href={event.event_url} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
+          ) : event.title}
         </Text>
         {address_array.length > 0 && (
           <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{ address_array.join(' ') }</Text>

@@ -18,7 +18,7 @@ export function buildEventJsonLd(event: EventWithGroup): Record<string, unknown>
   const location = isOnline
     ? {
         '@type': 'VirtualLocation',
-        url: event.event_url,
+        url: event.event_url || undefined,
       }
     : {
         '@type': 'Place',
@@ -36,7 +36,7 @@ export function buildEventJsonLd(event: EventWithGroup): Record<string, unknown>
       ? 'https://schema.org/OnlineEventAttendanceMode'
       : 'https://schema.org/OfflineEventAttendanceMode',
     location,
-    url: event.event_url,
+    url: event.event_url || undefined,
   };
 
   if (event.catch) {

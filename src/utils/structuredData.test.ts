@@ -45,6 +45,13 @@ describe('buildEventJsonLd', () => {
     expect(jsonLd.location).toEqual({ '@type': 'VirtualLocation', url: event.event_url });
   });
 
+  it('omits url when the event has no link (an unsafe event_url was removed)', () => {
+    const jsonLd = buildEventJsonLd(makeEvent({ place: '', address: '', event_url: '' }));
+
+    expect(jsonLd.url).toBeUndefined();
+    expect(jsonLd.location).toEqual({ '@type': 'VirtualLocation', url: undefined });
+  });
+
   it('treats connpass\'s "オンライン" place label as an online event, not a physical Place', () => {
     const event = makeEvent({ place: 'オンライン', address: '' });
 

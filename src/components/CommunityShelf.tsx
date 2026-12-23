@@ -167,14 +167,16 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
           )}
         </HStack>
         <Heading as={'h4'} fontSize={'sm'} lineHeight={'short'} color={'fg.default'} noOfLines={2}>
-          <LinkOverlay href={event.event_url}
-                       isExternal
-                       textDecoration={'none'}
-                       _hover={{ textDecoration: 'none' }}
-                       _groupHover={{ color: 'fg.primary' }}
-                       >
-            {event.title}
-          </LinkOverlay>
+          {event.event_url ? (
+            <LinkOverlay href={event.event_url}
+                         isExternal
+                         textDecoration={'none'}
+                         _hover={{ textDecoration: 'none' }}
+                         _groupHover={{ color: 'fg.primary' }}
+                         >
+              {event.title}
+            </LinkOverlay>
+          ) : event.title}
         </Heading>
       </Stack>
     </LinkBox>

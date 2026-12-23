@@ -1,5 +1,6 @@
 import { SITE_URL, FEED_ORIGIN } from './site';
 import type { ApiGroupDetail } from '../types/events';
+import { isHttpUrl } from './safeUrl';
 
 export function buildGroupPagePath(groupKey: string): string {
   return `/groups/${encodeURIComponent(groupKey)}`;
@@ -15,17 +16,6 @@ export function buildGroupFeedUrl(groupKey: string): string {
 
 export function buildGroupFeedTitle(groupTitle: string): string {
   return `${groupTitle} - 新着・更新イベント`;
-}
-
-// APIから来るURLをそのまま<a href target="_blank">に流すため、
-// javascript: 等の危険なスキームを弾く。http/https以外は表示しない。
-function isHttpUrl(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-  } catch {
-    return false;
-  }
 }
 
 export function buildXProfileUrl(username?: string | null): string | null {
@@ -68,5 +58,6 @@ export function buildGroupExternalLinks(group: ApiGroupDetail): GroupExternalLin
       fontWeight: 'normal',
     });
   }
+  // APIから来るURLをそのまま<a href target="_blank">に流すため、http/https以外は表示しない
   return links.filter((link) => isHttpUrl(link.url));
 }

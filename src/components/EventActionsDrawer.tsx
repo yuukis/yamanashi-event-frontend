@@ -77,15 +77,17 @@ export function EventActionsDrawer({
               { attendanceMarkLabel }
             </Button>
             <ShareButton event={event} onAfterAction={handleClose} label={nativeShareLabel} />
-            <Button w="full"
-                    leftIcon={<FiExternalLink />}
-                    onClick={() => {
-                      window.open(event.event_url);
-                      handleClose();
-                    }}
-                    >
-              情報提供元のページを開く
-            </Button>
+            {event.event_url && (
+              <Button w="full"
+                      leftIcon={<FiExternalLink />}
+                      onClick={() => {
+                        window.open(event.event_url);
+                        handleClose();
+                      }}
+                      >
+                情報提供元のページを開く
+              </Button>
+            )}
             {hasGroupPage && (
               <Button w="full"
                       leftIcon={<People />}

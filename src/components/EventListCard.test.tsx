@@ -72,6 +72,29 @@ describe.each([
 describe.each([
   ['EventListCard', EventListCard],
   ['EventListRow', EventListRow],
+])('%s のリンク先が無いイベント', (_name, Component) => {
+  const noLinkEvent = makeEvent({ ...pastEvent, event_url: '' });
+
+  beforeEach(() => {
+    mockMatchMedia(true);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
+  });
+
+  it('タイトルをリンクにせず、メニューにも「情報提供元のページを開く」を出さない', async () => {
+    renderWithChakra(<Component event={noLinkEvent} />);
+
+    expect(screen.getByText(noLinkEvent.title)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: noLinkEvent.title })).not.toBeInTheDocument();
+
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: '情報提供元のページを開く' })).not.toBeInTheDocument();
+  });
+});
+
+describe.each([
+  ['EventListCard', EventListCard],
+  ['EventListRow', EventListRow],
 ])('%s のコミュニティ名', (_name, Component) => {
   const event = makeEvent({
     title: 'よっちゃばれっkintone無尽！Vol.6',
