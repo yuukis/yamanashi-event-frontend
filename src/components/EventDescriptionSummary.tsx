@@ -376,7 +376,9 @@ export function EventDescriptionSummary({
       {summaryStatus !== 'confirm-download' && (
         <Text mt={'3'} fontSize={'xs'} color={'fg.subtle'}>
           {'ブラウザ内蔵のAIによる要約で、誤りを含むことがあります。日時・会場・参加費などは'}
-          <Link href={eventUrl} isExternal color={'fg.teal'} textDecoration={'underline'}>元のページ</Link>
+          {eventUrl ? (
+            <Link href={eventUrl} isExternal color={'fg.teal'} textDecoration={'underline'}>元のページ</Link>
+          ) : '元のページ'}
           でご確認ください。
         </Text>
       )}

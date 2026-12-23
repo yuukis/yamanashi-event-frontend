@@ -269,9 +269,11 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
           {/* 後ろに並ぶカードのボタン類(zIndex 1)に隠れないよう、body 直下に出す。 */}
           <Portal>
           <MenuList fontSize={'sm'} zIndex={'popover'}>
-            <MenuItem icon={<FiExternalLink />} onClick={() => window.open(d.event_url)}>
-              情報提供元のページを開く
-            </MenuItem>
+            {d.event_url && (
+              <MenuItem icon={<FiExternalLink />} onClick={() => window.open(d.event_url)}>
+                情報提供元のページを開く
+              </MenuItem>
+            )}
             {onSummarize && (
               <MenuItem icon={<SummaryIcon />} onClick={onSummarize}>
                 どんなイベント？（AIで要約）
@@ -474,7 +476,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                      color={'fg.default'}
                      _groupHover={{ color: 'fg.primary' }}
                      >
-              {d.isDesktopScreenSize ? (
+              {d.isDesktopScreenSize && d.event_url ? (
                 <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
                   {d.title}
                 </LinkOverlay>
@@ -725,7 +727,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                      noOfLines={2}
                      _groupHover={{ color: 'fg.primary' }}
                      >
-              {d.isDesktopScreenSize ? (
+              {d.isDesktopScreenSize && d.event_url ? (
                 <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
                   {d.title}
                 </LinkOverlay>

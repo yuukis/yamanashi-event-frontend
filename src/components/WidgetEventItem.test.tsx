@@ -19,6 +19,13 @@ describe('WidgetEventItem', () => {
     updateTrackingData(() => EMPTY_TRACKING_DATA);
   });
 
+  it('shows the title as plain text when the event has no event page', () => {
+    renderWithChakra(<WidgetEventItem event={makeEvent({ title: '甲府もくもく会 #1', event_url: '' })} />);
+
+    expect(screen.getByText('甲府もくもく会 #1')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '甲府もくもく会 #1' })).not.toBeInTheDocument();
+  });
+
   it('renders the event title as an external link, address and group name', () => {
     renderWithChakra(
       <WidgetEventItem event={makeEvent({

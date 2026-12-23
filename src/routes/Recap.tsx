@@ -567,9 +567,13 @@ function RecapEventList({ year, events, excluded, onToggle }: RecapEventListProp
               </label>
               <div>
                 <small>{DATE_FORMAT.format(new Date(event.started_at))}{event.group_name && ` · ${event.group_name}`}</small>
-                <a href={event.event_url} target={'_blank'} rel={'noopener noreferrer'}>
-                  {event.title} <FiExternalLink aria-hidden={'true'} />
-                </a>
+                {event.event_url ? (
+                  <a href={event.event_url} target={'_blank'} rel={'noopener noreferrer'}>
+                    {event.title} <FiExternalLink aria-hidden={'true'} />
+                  </a>
+                ) : (
+                  <span>{event.title}</span>
+                )}
               </div>
             </li>
           );

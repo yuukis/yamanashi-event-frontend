@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import {
   Box,
   HStack,
@@ -26,6 +27,26 @@ type NextEventBannerProps = {
 const EVENT_THUMBNAIL_HEIGHT = '96px';
 const DEFAULT_BORDER_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-border-default)';
 const STATUS_BORDER_SHADOW = 'inset 0 0 0 2px #ff6e61';
+
+// バナー全体をイベントページへのリンクにする。リンク先が無い(不正なURLを
+// 取り除いた)イベントでは、リンクにせず中身だけを出す。
+function BannerLink({ url, label, children }: { url: string; label: string; children: ReactNode }) {
+  if (!url) {
+    return <Box h={'100%'}>{children}</Box>;
+  }
+  return (
+    <Link href={url}
+          isExternal
+          aria-label={label}
+          display={'block'}
+          h={'100%'}
+          textDecoration={'none'}
+          _hover={{ textDecoration: 'none', bg: 'bg.subtle' }}
+          >
+      {children}
+    </Link>
+  );
+}
 
 function EventThumbnail({ nextEvent }: { nextEvent: ApiEvent }) {
   return (
@@ -119,14 +140,7 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
          borderRadius={'md'}
          overflow={'hidden'}
          >
-      <Link href={nextEvent.event_url}
-            isExternal
-            aria-label={nextEvent.title}
-            display={'block'}
-            h={'100%'}
-            textDecoration={'none'}
-            _hover={{ textDecoration: 'none', bg: 'bg.subtle' }}
-            >
+      <BannerLink url={nextEvent.event_url} label={nextEvent.title}>
         <HStack spacing={'3'} align={'stretch'} h={'100%'}>
           <EventThumbnail nextEvent={nextEvent} />
           <Box minW={0} flex={'1'} py={'3'} pr={'3'} display={'flex'} flexDirection={'column'} justifyContent={'center'} overflow={'hidden'}>
@@ -152,7 +166,7 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
             </Text>
           </Box>
         </HStack>
-      </Link>
+      </BannerLink>
       <Box position={'absolute'}
            inset={'0'}
            borderRadius={'md'}

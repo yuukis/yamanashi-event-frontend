@@ -276,7 +276,7 @@ export function useEventBodyData(data: EventBodyProps) {
     }
 
     // PC の表示(タブレット)では、タップはカード全体のリンクに任せる
-    if (!isDesktopScreenSize && !isScrolling && !isLongPressRef.current && !movedRef.current && touchStartPosRef.current) {
+    if (event_url && !isDesktopScreenSize && !isScrolling && !isLongPressRef.current && !movedRef.current && touchStartPosRef.current) {
       window.open(event_url, '_self');
     }
     resetState();

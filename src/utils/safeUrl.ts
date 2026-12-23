@@ -21,7 +21,8 @@ export function toHttpUrlOrNull(url: unknown): string | null {
   return isHttpUrl(url) ? url : null;
 }
 
-// event_url は必須項目のため、不正な値は空文字にする(リンク先は自ページになる)。
+// event_url は必須項目のため、不正な値は空文字にする。表示側は空文字を
+// 「リンクなし」として扱い、リンク・開くボタン・QRコードを出さない。
 export function sanitizeEventUrls<T extends Partial<ApiEvent>>(event: T): T {
   const sanitized = { ...event };
   if ('event_url' in sanitized) {

@@ -34,6 +34,10 @@ type EventSlideProps = {
 // クリックで同じページを開ける。新しいタブで開き、自動送りは一時停止する
 // (クリックは SlideFrame が受け、Slides.tsx の onOpenLink で止める)。
 function ApplyQr({ url, isAlone }: { url: string; isAlone: boolean }) {
+  // リンク先が無い(不正なURLを取り除いた)イベントでは、空のQRコードを出さない
+  if (!url) {
+    return null;
+  }
   return (
     <a
       className={['slides-qr', isAlone ? 'is-alone' : ''].filter(Boolean).join(' ')}

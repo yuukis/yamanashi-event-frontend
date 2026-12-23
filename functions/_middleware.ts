@@ -452,8 +452,11 @@ function buildEventListHtml(events: EventWithGroup[]): string {
           : `<span>${groupName}</span>`
         : '';
       const place = event.place ? `<span>${escapeHtml(event.place)}</span>` : '';
+      const title = event.event_url
+        ? `<a href="${escapeHtml(event.event_url)}">${escapeHtml(event.title)}</a>`
+        : escapeHtml(event.title);
       return (
-        `<li><a href="${escapeHtml(event.event_url)}">${escapeHtml(event.title)}</a>` +
+        `<li>${title}` +
         `<time datetime="${escapeHtml(event.started_at)}">${escapeHtml(date)}</time>${group}${place}</li>`
       );
     })
