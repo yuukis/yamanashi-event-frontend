@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "@chakra-icons/bootstrap": "^1.5.1",
-    "@cloudflare/workers-types": "^5.20260718.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@eslint/js": "^10.0.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
