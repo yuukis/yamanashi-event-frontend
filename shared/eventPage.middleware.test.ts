@@ -140,7 +140,7 @@ describe('カレンダーに登録する .ics', () => {
     const response = await request('/event/415940.ics');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toBe('text/calendar; charset=utf-8');
-    expect(response.headers.get('content-disposition')).toBe('attachment; filename="415940.ics"');
+    expect(response.headers.get('content-disposition')).toBe('inline; filename="415940.ics"');
     expect(response.headers.get('cache-control')).toBe('public, max-age=60');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
     const body = await response.text();

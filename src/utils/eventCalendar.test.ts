@@ -84,7 +84,30 @@ describe('.ics', () => {
     expect(buildEventIcs(makeEvent({ open_status: 'cancelled' }), NOW)).toContain('STATUS:CANCELLED\r\n');
   });
 
-  it('日時が読めないときは作らない', () => {
-    expect(buildEventIcs(makeEvent({ ended_at: 'invalid' }), NOW)).toBeNull();
+  it('始まりの日時が読めないときは作らない', () => {
+    expect(buildEventIcs(makeEvent({ started_at: 'invalid' }), NOW)).toBeNull();
+  });
+
+  it.each([
+    ['読めない', 'invalid'],
+    ['始まりと同じ', '2026-12-27T17:30:00+09:00'],
+    ['始まりより前', '2026-12-27T17:00:00+09:00'],
+  ])('終わりの日時が%sときは、始まりの 30 分後にする', (_name, endedAt) => {
+    const ics = buildEventIcs({ ...event, ended_at: endedAt }, NOW)!;
+    expect(ics).toContain('DTSTART:20261227T083000Z\r\n');
+    expect(ics).toContain('DTEND:20261227T090000Z\r\n');
+    expect(new URL(buildGoogleCalendarUrl({ ...event, ended_at: endedAt })!).searchParams.get('dates')).toBe('20261227T083000Z/20261227T090000Z');
+  });
+
+  it('主催者のページの URL がないときは、URL も案内も書かない', () => {
+    const ics = buildEventIcs({ ...event, event_url: '' }, NOW)!.replace(/\r\n /g, '');
+    expect(ics).not.toMatch(/^URL:/m);
+    expect(ics).not.toContain('主催者のページ');
+    expect(ics).toContain('DESCRIPTION:Yamanashi Developer Hub: https://hub.yamanashi.dev/event/415940\r\n');
+    expect(new URL(buildGoogleCalendarUrl({ ...event, event_url: '' })!).searchParams.get('details')).toBe('Yamanashi Developer Hub: https://hub.yamanashi.dev/event/415940');
+  });
+
+  it('主催者のページもイベントのページもないときは、説明を書かない', () => {
+    expect(buildEventIcs(makeEvent({ event_url: '' }), NOW)).not.toContain('DESCRIPTION:');
   });
 });

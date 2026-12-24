@@ -9,6 +9,8 @@ import type { ApiEvent } from '../types/events';
 const GOOGLE_CALENDAR_TEMPLATE_URL = 'https://calendar.google.com/calendar/render';
 const OUTLOOK_CALENDAR_COMPOSE_URL = 'https://outlook.live.com/calendar/0/deeplink/compose';
 const ICS_PRODID = '-//Yamanashi Developer Hub//Event//JA';
+// 終わりの時刻がないときの長さ。始まりと同じにすると、長さ 0 の予定を受け付けないカレンダーがある
+const DEFAULT_DURATION_MS = 30 * 60 * 1000;
 // RFC 5545: 1行は改行を除いて 75 オクテットまで
 const ICS_MAX_LINE_OCTETS = 75;
 
@@ -16,12 +18,14 @@ type EventPeriod = { start: Date; end: Date };
 
 function getEventPeriod(event: ApiEvent): EventPeriod | null {
   const start = new Date(event.started_at);
-  const end = new Date(event.ended_at);
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+  if (Number.isNaN(start.getTime())) {
     return null;
   }
-  // 終わりが読めない・始まりより前のときは、始まりと同じにしておく
-  return { start, end: end < start ? start : end };
+  // 終わりが読めない・始まりより後でないときは、画面の表示(「17:30〜」)と同じく終わりがないものとして、
+  // 始まりの 30 分後にしておく
+  const end = new Date(event.ended_at);
+  const hasEnd = !Number.isNaN(end.getTime()) && end.getTime() > start.getTime();
+  return { start, end: hasEnd ? end : new Date(start.getTime() + DEFAULT_DURATION_MS) };
 }
 
 // 20260110T010000Z
@@ -43,14 +47,18 @@ export function getEventCalendarLocation(event: ApiEvent): string {
   return [place, address].filter(Boolean).join(' ');
 }
 
-// 説明文はコピーしない。申し込みと最新の情報は、主催者のページで見てもらう
+// 説明文はコピーしない。申し込みと最新の情報は、主催者のページで見てもらう。
+// 主催者のページの URL は、http/https でないと取り込むときに空にしているので、そのときは案内しない
 export function getEventCalendarDescription(event: ApiEvent): string {
-  const lines = ['申し込みと最新の情報は、主催者のページで確認できます。', event.event_url];
+  const paragraphs: string[] = [];
+  if (event.event_url) {
+    paragraphs.push(`申し込みと最新の情報は、主催者のページで確認できます。\n${event.event_url}`);
+  }
   const pageUrl = buildEventPageUrl(event.uid);
   if (pageUrl) {
-    lines.push('', `Yamanashi Developer Hub: ${pageUrl}`);
+    paragraphs.push(`Yamanashi Developer Hub: ${pageUrl}`);
   }
-  return lines.join('\n');
+  return paragraphs.join('\n\n');
 }
 
 export function buildGoogleCalendarUrl(event: ApiEvent): string | null {
@@ -121,6 +129,7 @@ export function buildEventIcs(event: ApiEvent, now: Date = new Date()): string |
     return null;
   }
   const location = getEventCalendarLocation(event);
+  const description = getEventCalendarDescription(event);
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -134,8 +143,8 @@ export function buildEventIcs(event: ApiEvent, now: Date = new Date()): string |
     `DTEND:${formatUtcBasic(period.end)}`,
     `SUMMARY:${escapeIcsText(event.title)}`,
     ...(location ? [`LOCATION:${escapeIcsText(location)}`] : []),
-    `DESCRIPTION:${escapeIcsText(getEventCalendarDescription(event))}`,
-    `URL:${event.event_url}`,
+    ...(description ? [`DESCRIPTION:${escapeIcsText(description)}`] : []),
+    ...(event.event_url ? [`URL:${event.event_url}`] : []),
     ...(isVisibleEvent(event) ? [] : ['STATUS:CANCELLED']),
     'END:VEVENT',
     'END:VCALENDAR',

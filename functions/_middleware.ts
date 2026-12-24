@@ -223,7 +223,9 @@ async function handleEventCalendar(pathname: string, method: string, { waitUntil
   return new Response(method === 'HEAD' ? null : ics, {
     headers: {
       'content-type': 'text/calendar; charset=utf-8',
-      'content-disposition': `attachment; filename="${filename}"`,
+      // attachment にすると、iPhone の Safari が追加の画面を出さずにファイルとして保存することがある。
+      // 表示できないブラウザ(PC の Chrome など)は、inline でもダウンロードになる
+      'content-disposition': `inline; filename="${filename}"`,
       'cache-control': EVENT_CACHE_CONTROL,
     },
   });
