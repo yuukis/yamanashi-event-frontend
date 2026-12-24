@@ -56,3 +56,30 @@ export function formatEventSeats(event: Pick<ApiEvent, 'accepted' | 'limit'>, ha
   }
   return parts.length > 0 ? parts.join(' / ') : null;
 }
+
+type EventStatus = {
+  is_cancelled: boolean;
+  has_ended: boolean;
+  is_ongoing: boolean;
+  is_today: boolean;
+  days_until: number;
+};
+
+export function getEventStatusText(d: EventStatus): string {
+  if (d.is_cancelled) {
+    return '中止になったイベント';
+  }
+  if (d.has_ended) {
+    return '終了したイベント';
+  }
+  if (d.is_ongoing) {
+    return '開催中';
+  }
+  if (d.is_today) {
+    return '本日開催';
+  }
+  if (d.days_until === 1) {
+    return '明日開催';
+  }
+  return `開催まであと${d.days_until}日`;
+}

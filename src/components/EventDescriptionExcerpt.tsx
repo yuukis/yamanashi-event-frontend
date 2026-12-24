@@ -87,7 +87,12 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, s
     return <Text fontSize={'sm'} color={'fg.muted'}>説明文を読み込めませんでした。</Text>;
   }
   if (html === null) {
-    return <SkeletonText noOfLines={5} spacing={'3'} skeletonHeight={'3'} aria-label={'説明文を読み込んでいます'} />;
+    // 本文が入ったときに下のものが大きく動かないよう、本文と「続きを読む」の分の高さを空けておく
+    return (
+      <Box minH={`calc(${EXCERPT_MAX_H}px + 2.75rem)`}>
+        <SkeletonText noOfLines={7} spacing={'3'} skeletonHeight={'3'} aria-label={'説明文を読み込んでいます'} />
+      </Box>
+    );
   }
 
   const { blocks, isCut } = takeExcerpt(html, shownTexts);

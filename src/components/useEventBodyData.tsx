@@ -11,7 +11,7 @@ import { subscribeNow, getNow } from '../utils/nowTicker';
 import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { isEventMarked, markEvent, unmarkEvent } from '../utils/markedEvents';
-import { isArchiveEvent } from '../utils/eventGroups';
+import { isArchiveEvent, isVisibleEvent } from '../utils/eventGroups';
 import { subscribeMarkedEvents, getMarkedEventsSnapshot, updateMarkedEventsData } from '../utils/markedEventsStore';
 import { buildEventXSearchUrl, getEventXSearchLabel } from '../utils/eventXSearch';
 import type { EventWithGroup } from '../types/events';
@@ -62,6 +62,7 @@ export function useEventBodyData(data: EventBodyProps) {
   const is_today = formatEventDateKey(start_date) === formatEventDateKey(now);
   const has_ended = now.getTime() > end_date.getTime();
   const is_ongoing = now.getTime() >= start_date.getTime() && !has_ended;
+  const is_cancelled = !isVisibleEvent(event);
   const is_new = isEventNew(trackingData, event, now);
   const days_until = Math.round(
     (new Date(start_year, start_date.getMonth(), start_day).getTime()
@@ -213,6 +214,7 @@ export function useEventBodyData(data: EventBodyProps) {
     is_today,
     has_ended,
     is_ongoing,
+    is_cancelled,
     is_new,
     days_until,
 

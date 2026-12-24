@@ -10,6 +10,11 @@ describe('buildEventShareUrl', () => {
     window.history.pushState({}, '', '/');
   });
 
+  it('イベントごとのページを指し、どの一覧から共有しても同じURLになる', () => {
+    window.history.pushState({}, '', '/events/2026');
+    expect(buildEventShareUrl('event_415940@connpass.com')).toBe(`${window.location.origin}/event/415940`);
+  });
+
   it('builds an absolute URL pointing at the event anchor on the top page', () => {
     expect(buildEventShareUrl('abc123')).toBe(`${window.location.origin}/#${getEventAnchorId('abc123')}`);
   });

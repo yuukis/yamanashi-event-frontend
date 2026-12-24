@@ -5,6 +5,7 @@ import {
   fetchUpcomingEvents,
   fetchEventsByYear,
   fetchGroupEvents,
+  fetchEvent,
   fetchEventDescription,
   fetchGroup,
   fetchGroups,
@@ -565,5 +566,30 @@ describe('unsafe link URLs in responses', () => {
       website_url: 'https://example.com/',
       facebook_url: null,
     });
+  });
+});
+
+describe('fetchEvent', () => {
+  beforeEach(() => {
+    vi.mocked(axios.get).mockReset();
+  });
+
+  it('uid で1件を引き、危険なリンクは取り除く', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { uid: 'event_1@connpass.com', event_url: 'javascript:alert(1)' }, headers: {} });
+
+    expect(await fetchEvent('event_1@connpass.com')).toEqual({ uid: 'event_1@connpass.com', event_url: '' });
+    expect(axios.get).toHaveBeenCalledWith(`${EVENTS_API_URL}/event_1%40connpass.com`, {
+      params: { fields: EVENTS_FIELDS },
+      timeout: REQUEST_TIMEOUT_MS,
+    });
+  });
+
+  it('見つからないとき(404)は null を返し、ほかの失敗とは分ける', async () => {
+    vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 404 } });
+    expect(await fetchEvent('event_1@connpass.com')).toBeNull();
+    vi.mocked(axios.get).mockRejectedValueOnce({ response: { status: 503 } });
+    await expect(fetchEvent('event_1@connpass.com')).rejects.toEqual({ response: { status: 503 } });
+    vi.mocked(axios.get).mockResolvedValueOnce({ data: '<html></html>', headers: {} });
+    await expect(fetchEvent('event_1@connpass.com')).rejects.toThrow('Unexpected API response');
   });
 });

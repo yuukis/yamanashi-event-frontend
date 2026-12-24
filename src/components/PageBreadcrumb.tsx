@@ -29,7 +29,8 @@ export function PageBreadcrumb({ items, maxW = '980px' }: { items: PageBreadcrum
           {allItems.map((item, index) => {
             const isCurrentPage = index === allItems.length - 1;
             return (
-              <BreadcrumbItem key={item.href} isCurrentPage={isCurrentPage}>
+              // 長いタイトルが続いても「トップ」はつぶさない
+              <BreadcrumbItem key={item.href} isCurrentPage={isCurrentPage} flexShrink={index === 0 ? 0 : undefined}>
                 <BreadcrumbLink href={item.href}
                                 color={isCurrentPage ? 'fg.muted' : 'fg.subtle'}
                                 fontWeight={isCurrentPage ? 'medium' : 'normal'}
