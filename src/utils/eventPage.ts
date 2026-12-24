@@ -1,3 +1,4 @@
+import { getEventAnchorId } from './eventAnchors';
 import { SITE_URL } from './site';
 
 // イベントごとのページ(/event/…)の URL と uid の対応。Cloudflare Pages Functions からも使う。
@@ -36,4 +37,26 @@ export function isEventPagePath(pathname: string): boolean {
 export function getEventUidFromPath(pathname: string): string | null {
   const key = EVENT_PATH_PATTERN.exec(pathname)?.[1];
   return key ? getEventUidFromKey(key) : null;
+}
+
+// API の uid をそのまま付けた URL(/event/event_415940@connpass.com など)の転送先。
+// ほかのサービスが、短いURLの作り方を知らなくても、uid だけでリンクできるようにする。
+export function resolveEventUidRedirect(pathname: string): { path: string; status: 301 | 302 } | null {
+  const rawKey = EVENT_PATH_PATTERN.exec(pathname)?.[1];
+  if (!rawKey) {
+    return null;
+  }
+  let uid: string;
+  try {
+    uid = decodeURIComponent(rawKey);
+  } catch {
+    return null;
+  }
+  // @ のないものは短いURLのほう
+  if (!uid.includes('@')) {
+    return null;
+  }
+  const path = buildEventPagePath(uid);
+  // ページのないイベントは、トップページのカードを指す。あとでページを作れるよう、恒久的な転送にはしない
+  return path ? { path, status: 301 } : { path: `/#${getEventAnchorId(uid)}`, status: 302 };
 }

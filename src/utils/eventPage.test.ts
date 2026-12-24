@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildEventPagePath, getEventUidFromKey, getEventUidFromPath, isEventPagePath } from './eventPage';
+import { getEventAnchorId } from './eventAnchors';
+import { buildEventPagePath, getEventUidFromKey, getEventUidFromPath, isEventPagePath, resolveEventUidRedirect } from './eventPage';
 
 const CONNPASS_UID = 'event_415940@connpass.com';
 const ARCHIVE_UID = 'yama-web-2015-01-10-001@yamanashi-event-archive';
@@ -28,5 +29,24 @@ describe('イベントのページのURL', () => {
   it('ほかのページのURLには当てはまらない', () => {
     expect(isEventPagePath('/events/2026')).toBe(false);
     expect(isEventPagePath('/event/1/2')).toBe(false);
+  });
+});
+
+describe('uid を付けたURLの転送先', () => {
+  it.each([
+    [CONNPASS_UID, '/event/415940'],
+    [ARCHIVE_UID, '/event/yama-web-2015-01-10-001'],
+  ])('%s は、短いURLへ恒久的に転送する', (uid, path) => {
+    for (const key of [uid, encodeURIComponent(uid), `${uid}/`]) {
+      expect(resolveEventUidRedirect(`/event/${key}`)).toEqual({ path, status: 301 });
+    }
+  });
+
+  it.each(['abc@google.com', 'a/b@example.com', '//evil.example@x', '123@yamanashi-event-archive'])('ページのない %s は、トップページのカードへ一時的に転送する', (uid) => {
+    expect(resolveEventUidRedirect(`/event/${encodeURIComponent(uid)}`)).toEqual({ path: `/#${getEventAnchorId(uid)}`, status: 302 });
+  });
+
+  it.each(['/event/415940', '/event/yama-web-2015-01-10-001', '/event/%E3%81%82', '/event/%', '/events/2026', '/groups/a@b'])('%s は転送しない', (path) => {
+    expect(resolveEventUidRedirect(path)).toBeNull();
   });
 });
