@@ -9,6 +9,8 @@ import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGro
 import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
+import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent } from '../shared/eventMeta';
+import { buildEventPageUrl, getEventUidFromPath, isEventPagePath } from '../src/utils/eventPage';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
@@ -80,14 +82,19 @@ type ResolvedPage =
   | { kind: 'group'; key: string }
   | { kind: 'recap'; year: number };
 
-type BotPageData = {
+type PageMeta = {
   title: string;
+  // 共有したときのタイトル。省くと title と同じ
+  ogTitle?: string;
   description: string;
   ogUrl: string;
   ogImage?: string;
+  headExtraHtml?: string;
+};
+
+type BotPageData = PageMeta & {
   jsonLd: unknown;
   bodyHtml: string;
-  headExtraHtml?: string;
 };
 
 export const onRequest: PagesFunction = async (context) => {
@@ -108,8 +115,11 @@ const handleRequest: PagesFunction = async (context) => {
   if (isSlidesPath(url.pathname)) {
     return injectMetaOnly(await next(), buildSlidesPageData(url.search));
   }
-  const page = resolvePage(url.pathname);
   const ua = request.headers.get('user-agent') ?? '';
+  if (isEventPagePath(url.pathname)) {
+    return handleEventPage(url.pathname, ua, await next());
+  }
+  const page = resolvePage(url.pathname);
   if (!BOT_UA_PATTERN.test(ua)) {
     if (page?.kind === 'recap') {
       return injectMetaOnly(await next(), buildRecapPageData(page.year));
@@ -139,6 +149,40 @@ const handleRequest: PagesFunction = async (context) => {
 
   return injectBotContent(templateResponse, data);
 };
+
+// イベントのページは検索結果に出さないので、本文は作らず、共有したときのタイトル・説明・画像だけを入れる。
+async function handleEventPage(pathname: string, ua: string, response: Response): Promise<Response> {
+  const uid = getEventUidFromPath(pathname);
+  if (uid && (BOT_UA_PATTERN.test(ua) || isLinkPreviewUserAgent(ua))) {
+    try {
+      const event = await fetchEventByUid(uid);
+      if (event) {
+        return injectMetaOnly(response, buildEventMeta(event));
+      }
+    } catch (err) {
+      console.error('event page: failed to fetch data', err);
+    }
+  }
+  const rewriter = new HTMLRewriter().on('head', new AppendHtmlHandler(EVENT_META_HEAD_HTML));
+  // 取得できなかったときも、共有先のカードがトップページのものとして扱われないようにする
+  const pageUrl = uid && buildEventPageUrl(uid);
+  if (pageUrl) {
+    rewriter.on('meta[property="og:url"]', new AttrContentHandler('content', pageUrl));
+  }
+  return transformHtml(response, rewriter);
+}
+
+async function fetchEventByUid(uid: string): Promise<ApiEvent | null> {
+  const url = withFields(`${EVENTS_API_URL}/${encodeURIComponent(uid)}`, EVENTS_FIELDS);
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`fetch failed: ${url} (${res.status})`);
+  }
+  return sanitizeEventUrls(await res.json() as ApiEvent);
+}
 
 function resolvePage(pathname: string): ResolvedPage | null {
   if (pathname === '/') {
@@ -535,11 +579,11 @@ class SetInnerHtmlHandler implements HTMLRewriterElementContentHandlers {
   }
 }
 
-function buildMetaRewriter(data: BotPageData, headHtml: string): HTMLRewriter {
+function buildMetaRewriter(data: PageMeta, headHtml: string): HTMLRewriter {
   const rewriter = new HTMLRewriter()
     .on('title', new TextContentHandler(data.title))
     .on('meta[name="description"]', new AttrContentHandler('content', data.description))
-    .on('meta[property="og:title"]', new AttrContentHandler('content', data.title))
+    .on('meta[property="og:title"]', new AttrContentHandler('content', data.ogTitle ?? data.title))
     .on('meta[property="og:description"]', new AttrContentHandler('content', data.description))
     .on('meta[property="og:url"]', new AttrContentHandler('content', data.ogUrl))
     .on('head', new AppendHtmlHandler(headHtml));
@@ -550,12 +594,16 @@ function buildMetaRewriter(data: BotPageData, headHtml: string): HTMLRewriter {
   return rewriter;
 }
 
-function injectMetaOnly(response: Response, data: BotPageData): Response {
+function injectMetaOnly(response: Response, data: PageMeta): Response {
+  return transformHtml(response, buildMetaRewriter(data, data.headExtraHtml ?? ''));
+}
+
+function transformHtml(response: Response, rewriter: HTMLRewriter): Response {
   const contentType = response.headers.get('content-type') ?? '';
   if (!response.ok || !contentType.includes('text/html')) {
     return response;
   }
-  const transformed = buildMetaRewriter(data, data.headExtraHtml ?? '').transform(response);
+  const transformed = rewriter.transform(response);
   const headers = new Headers(transformed.headers);
   headers.delete('content-length');
   return new Response(transformed.body, {

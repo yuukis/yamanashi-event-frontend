@@ -1,5 +1,6 @@
 import type { useToast } from '@chakra-ui/react';
 import { getEventAnchorId } from './eventAnchors';
+import { buildEventPagePath } from './eventPage';
 import type { EventWithGroup } from '../types/events';
 
 export type ShareContext = {
@@ -8,7 +9,13 @@ export type ShareContext = {
   hashTag?: string | null;
 };
 
+// 共有するURL。イベントごとのページを指すので、一覧から消えたあとも開ける。
 export function buildEventShareUrl(uid: string): string {
+  const path = buildEventPagePath(uid);
+  if (path) {
+    return `${window.location.origin}${path}`;
+  }
+  // 短いURLにできない形の uid は、今いる一覧のカードを指す
   return `${window.location.origin}${window.location.pathname}#${encodeURIComponent(getEventAnchorId(uid))}`;
 }
 

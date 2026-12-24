@@ -1,0 +1,247 @@
+import { useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import {
+  Box,
+  Button,
+  Flex,
+  HStack,
+  Heading,
+  IconButton,
+  Image,
+  Link,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
+  Stack,
+  Text,
+  useToast,
+} from '@chakra-ui/react';
+import type { IconType } from 'react-icons';
+import { FaXTwitter } from 'react-icons/fa6';
+import { FiArchive, FiCalendar, FiExternalLink, FiGlobe, FiLink, FiMapPin, FiShare2, FiUser, FiUsers } from 'react-icons/fi';
+import { PRESS_TRANSITION, REDUCED_MOTION } from '../utils/animations';
+import { getEventSummary, subscribeEventSummaries, updateEventSummary } from '../utils/eventSummaryStore';
+import { copyEventLink } from '../utils/copyEventLink';
+import { formatEventPeriod, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
+import { buildGroupPagePath } from '../utils/groupPage';
+import { useLogoBackground } from '../utils/logoBackground';
+import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
+import { MarkButton } from './MarkButton';
+import { EventDescriptionExcerpt } from './EventDescriptionExcerpt';
+import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
+import { useEventSummarizerSupport } from './useEventSummarizerSupport';
+import type { EventCardData } from './useEventBodyData';
+
+// 一覧から開く詳細パネルと、共有リンクで開くイベントのページで、共通して使う部品。
+
+function InfoRow({ icon, children, action }: { icon: IconType; children: ReactNode; action?: ReactNode }) {
+  return (
+    <HStack align={'flex-start'} spacing={'3'}>
+      <Box as={icon} boxSize={'4'} mt={'1'} flexShrink={0} color={'fg.muted'} aria-hidden />
+      <Box flex={'1'} minW={0} overflowWrap={'anywhere'}>{children}</Box>
+      {action}
+    </HStack>
+  );
+}
+
+function ActionLink({ href, isExternal = false, children }: { href: string; isExternal?: boolean; children: ReactNode }) {
+  return (
+    <Link href={href}
+          isExternal={isExternal}
+          flexShrink={0}
+          fontSize={'sm'}
+          lineHeight={'6'}
+          fontWeight={'medium'}
+          color={'fg.primary'}
+          textDecoration={'none'}
+          _hover={{ textDecoration: 'underline' }}
+          // 見た目の行の高さは変えずに、指で押せる範囲だけを 44px に広げる
+          position={'relative'}
+          _before={{ content: '""', position: 'absolute', insetY: '-10px', insetX: '-8px' }}
+          >
+      {children}
+    </Link>
+  );
+}
+
+function SubLink({ href, icon, children }: { href: string; icon: IconType; children: ReactNode }) {
+  return (
+    <Link href={href}
+          isExternal
+          display={'flex'}
+          alignItems={'center'}
+          gap={'3'}
+          minH={'2.75rem'}
+          fontSize={'sm'}
+          color={'fg.secondary'}
+          textDecoration={'none'}
+          _hover={{ textDecoration: 'underline' }}
+          >
+      <Box as={icon} boxSize={'4'} color={'fg.muted'} aria-hidden />
+      <Box as={'span'} flex={'1'}>{children}</Box>
+      <Box as={FiExternalLink} color={'fg.muted'} aria-hidden />
+    </Link>
+  );
+}
+
+export function EventShareAction({ d }: { d: EventCardData }) {
+  const toast = useToast();
+  const buttonProps = { 'aria-label': 'シェア', icon: <FiShare2 />, variant: 'ghost', color: 'fg.muted', fontSize: 'lg' };
+
+  // スマホでは端末の共有画面を直接出す。そこから X もリンクのコピーも選べる。
+  if (!d.isDesktopScreenSize && isNativeShareSupported()) {
+    return <IconButton {...buttonProps} onClick={() => shareEventViaNativeShare(d.event, toast)} />;
+  }
+  return (
+    <Menu placement={'bottom-end'} isLazy>
+      <MenuButton as={IconButton} {...buttonProps} />
+      <MenuList fontSize={'sm'} zIndex={'popover'}>
+        <MenuItem icon={<FaXTwitter />} onClick={() => window.open(buildXShareUrl(toEventShareContext(d.event)))}>
+          X(Twitter)でシェア
+        </MenuItem>
+        <MenuItem icon={<FiLink />} onClick={() => copyEventLink(buildEventShareUrl(d.event.uid), toast)}>
+          リンクをコピー
+        </MenuItem>
+      </MenuList>
+    </Menu>
+  );
+}
+
+function CommunityRow({ d }: { d: EventCardData }) {
+  const logoBackground = useLogoBackground(d.group_image_url);
+  const action = d.has_group_page
+    ? <ActionLink href={buildGroupPagePath(d.group_key!)}>コミュニティを見る</ActionLink>
+    : undefined;
+
+  if (!d.group_image_url) {
+    return <InfoRow icon={FiUsers} action={action}>{d.group_name}</InfoRow>;
+  }
+  return (
+    // ロゴはアイコンより大きいぶん左右にはみ出させ、文字の左端をほかの行とそろえる
+    <HStack spacing={'2'}>
+      <Box boxSize={'6'}
+           ml={'-1'}
+           flexShrink={0}
+           p={'0.5'}
+           bg={logoBackground}
+           border={'1px solid'}
+           borderColor={'border.default'}
+           borderRadius={'md'}
+           overflow={'hidden'}
+           >
+        <Image src={d.group_image_url} alt={''} w={'100%'} h={'100%'} fit={'contain'} />
+      </Box>
+      <Box flex={'1'} minW={0}>{d.group_name}</Box>
+      {action}
+    </HStack>
+  );
+}
+
+// 日時・会場・コミュニティ・人数
+export function EventDetailInfo({ d }: { d: EventCardData }) {
+  const seats = formatEventSeats(d.event, d.is_closed);
+
+  return (
+    <Stack spacing={'3'} fontSize={'15px'} color={'fg.default'}>
+      <InfoRow icon={FiCalendar}>{formatEventPeriod(d.start_date, d.end_date)}</InfoRow>
+      {d.venueText && (
+        <InfoRow icon={d.isOnline ? FiGlobe : FiMapPin}
+                 action={!d.isOnline && <ActionLink href={d.event_map_url} isExternal>地図で見る</ActionLink>}
+                 >
+          {d.venueText}
+          {d.venueAddress && <Text fontSize={'sm'} color={'fg.muted'}>{d.venueAddress}</Text>}
+        </InfoRow>
+      )}
+      {d.group_name && <CommunityRow d={d} />}
+      {seats && <InfoRow icon={FiUser}>{seats}</InfoRow>}
+    </Stack>
+  );
+}
+
+export function EventDetailAbout({ d, headingAs }: { d: EventCardData; headingAs: 'h2' | 'h3' }) {
+  const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
+  const isSummaryOpen = useSyncExternalStore(subscribeEventSummaries, () => getEventSummary(d.event.uid).isOpen);
+  const setIsSummaryOpen = (isOpen: boolean) => updateEventSummary(d.event.uid, { isOpen });
+
+  return (
+    <>
+      <Flex align={'center'} justify={'space-between'} mb={'2'} minH={'8'}>
+        <Heading as={headingAs} fontSize={'md'} color={'fg.default'}>イベントについて</Heading>
+        {canSummarize && !isSummaryOpen && (
+          <Button size={'sm'} variant={'outline'} fontWeight={'normal'} leftIcon={<SummaryIcon />} onClick={() => setIsSummaryOpen(true)}>
+            AIで要約
+          </Button>
+        )}
+      </Flex>
+      {canSummarize && (
+        <Box mb={isSummaryOpen ? '4' : '0'}>
+          <EventDescriptionSummary eventUid={d.event.uid}
+                                   eventTitle={d.title}
+                                   eventUrl={d.event_url}
+                                   descriptionYear={d.summaryDescriptionYear}
+                                   isOpen={isSummaryOpen}
+                                   onClose={() => setIsSummaryOpen(false)}
+                                   />
+        </Box>
+      )}
+      <EventDescriptionExcerpt eventUid={d.event.uid}
+                               eventUrl={d.event_url}
+                               descriptionYear={d.summaryDescriptionYear}
+                               description={d.event.description}
+                               shownTexts={[d.title, d.sub_title ?? '']}
+                               />
+    </>
+  );
+}
+
+export function EventDetailLinks({ d }: { d: EventCardData }) {
+  return (
+    <>
+      <SubLink href={d.event_x_search_url} icon={FaXTwitter}>{d.x_search_label}</SubLink>
+      {d.is_archive_event && d.archive_url && <SubLink href={d.archive_url} icon={FiArchive}>アーカイブ元を開く</SubLink>}
+    </>
+  );
+}
+
+// 主催者のページへのボタンと、星
+export function EventDetailActions({ d }: { d: EventCardData }) {
+  const ctaLabel = d.event_url ? getEventCtaLabel(d.event_url, d.is_closed) : null;
+
+  return (
+    <>
+      <HStack spacing={'2.5'} justify={'flex-end'}>
+        {ctaLabel && (
+          <Button as={'a'}
+                  href={d.event_url}
+                  target={'_blank'}
+                  rel={'noopener'}
+                  flex={'1'}
+                  h={'12'}
+                  bg={'primary.900'}
+                  color={'white'}
+                  textDecoration={'none'}
+                  _hover={{ bg: 'primary.800' }}
+                  _active={{ bg: 'primary.900', transform: 'scale(0.97)' }}
+                  transition={`${PRESS_TRANSITION}, background-color 150ms ease-out`}
+                  sx={{ [REDUCED_MOTION]: { '&:active': { transform: 'none' } } }}
+                  rightIcon={<FiExternalLink />}
+                  >
+            {ctaLabel}
+          </Button>
+        )}
+        <MarkButton isMarked={d.isMarked}
+                    label={d.attendanceMarkLabel}
+                    boxSize={'12'}
+                    variant={'outline'}
+                    onToggle={d.toggleAttendanceMark}
+                    />
+      </HStack>
+      {ctaLabel && (
+        <Text mt={'2'} fontSize={'xs'} color={'fg.muted'} textAlign={'center'}>
+          {d.is_closed ? '主催者のページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
+        </Text>
+      )}
+    </>
+  );
+}

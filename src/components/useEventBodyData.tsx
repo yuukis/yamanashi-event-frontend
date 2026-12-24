@@ -11,7 +11,7 @@ import { subscribeNow, getNow } from '../utils/nowTicker';
 import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { isEventMarked, markEvent, unmarkEvent } from '../utils/markedEvents';
-import { isArchiveEvent } from '../utils/eventGroups';
+import { isArchiveEvent, isVisibleEvent } from '../utils/eventGroups';
 import { subscribeMarkedEvents, getMarkedEventsSnapshot, updateMarkedEventsData } from '../utils/markedEventsStore';
 import { buildEventXSearchUrl, getEventXSearchLabel } from '../utils/eventXSearch';
 import type { EventWithGroup } from '../types/events';
@@ -62,6 +62,9 @@ export function useEventBodyData(data: EventBodyProps) {
   const is_today = formatEventDateKey(start_date) === formatEventDateKey(now);
   const has_ended = now.getTime() > end_date.getTime();
   const is_ongoing = now.getTime() >= start_date.getTime() && !has_ended;
+  const is_cancelled = !isVisibleEvent(event);
+  // もう参加できない。申し込みや「行きたい」を勧めない
+  const is_closed = has_ended || is_cancelled;
   const is_new = isEventNew(trackingData, event, now);
   const days_until = Math.round(
     (new Date(start_year, start_date.getMonth(), start_day).getTime()
@@ -141,12 +144,12 @@ export function useEventBodyData(data: EventBodyProps) {
   const { isOpen: isMarkPopoverOpen, onOpen: onMarkPopoverOpen, onClose: onMarkPopoverClose } = useDisclosure();
   const toast = useToast();
 
-  const attendanceMarkLabel = has_ended
+  const attendanceMarkLabel = is_closed
     ? (isMarked ? '気になる解除' : '気になる')
     : (isMarked ? '行きたいから外す' : '行きたいに追加');
-  const attendanceMarkConfirmationText = has_ended ? '気になるに追加しました' : '行きたいに追加しました';
-  const attendanceInviteSubtext = has_ended ? '友達にシェアしてみませんか?' : '一緒に行く友達を誘ってみませんか?';
-  const nativeShareLabel = has_ended ? '友達にシェア' : NATIVE_SHARE_LABEL;
+  const attendanceMarkConfirmationText = is_closed ? '気になるに追加しました' : '行きたいに追加しました';
+  const attendanceInviteSubtext = is_closed ? '友達にシェアしてみませんか?' : '一緒に行く友達を誘ってみませんか?';
+  const nativeShareLabel = is_closed ? '友達にシェア' : NATIVE_SHARE_LABEL;
 
   const toggleAttendanceMark = (): boolean => {
     const nowMarked = !isMarked;
@@ -213,6 +216,8 @@ export function useEventBodyData(data: EventBodyProps) {
     is_today,
     has_ended,
     is_ongoing,
+    is_cancelled,
+    is_closed,
     is_new,
     days_until,
 
