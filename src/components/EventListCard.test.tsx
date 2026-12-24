@@ -267,7 +267,7 @@ describe.each([
     });
 
     it('共有リンクで開かれたときの合図でカードを強調し、少しあとに戻す', () => {
-      vi.useFakeTimers();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       mockMatchMedia(true);
       const { container } = renderWithChakra(<Component event={makeEvent({ uid: 'my-uid' })} />);
 
@@ -353,6 +353,68 @@ describe.each([
       mockMatchMedia(true);
       renderWithChakra(<Component event={pastEvent} />);
       expect(screen.queryByRole('link', { name: /を開く（新しいタブ）/ })).not.toBeInTheDocument();
+    });
+  });
+
+  describe('長押しのメニュー', () => {
+    const target = makeEvent({ ...pastEvent, uid: 'press-1', event_url: 'https://kofu.connpass.com/event/1/' });
+    const touch = { pointerType: 'touch', isPrimary: true, clientX: 10, clientY: 10 };
+    const getCardButton = () => screen.getByRole('button', { name: `${target.title} の詳細を見る` });
+    const hold = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+    beforeEach(() => {
+      mockMatchMedia(false);
+      updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      renderWithChakra(<Component event={target} />);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('長押しで開き、指を離したクリックでは詳細を開かない', () => {
+      fireEvent.pointerDown(getCardButton(), touch);
+      const button = getCardButton();
+      hold(500);
+      fireEvent.pointerUp(button, touch);
+      // クリックを起こさない(起こすと、指の下に出てきたメニューに届いてしまう)
+      expect(fireEvent.touchEnd(button)).toBe(false);
+      fireEvent.click(button, { detail: 1 });
+      const menu = screen.getByRole('dialog');
+      expect(menu).not.toHaveAccessibleName('イベントの詳細');
+      expect(within(menu).getByRole('button', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
+      expect(within(menu).getByRole('button', { name: 'リンクをコピー' })).toBeInTheDocument();
+      fireEvent.click(within(menu).getByRole('button', { name: '気になる' }));
+      expect(document.querySelector('[data-event-card] button[aria-pressed="true"]')).not.toBeNull();
+      expect(getOpenEventDetailUid()).toBeNull();
+    });
+
+    it('スクロール・短い押下・2本目の指・マウスでは開かない', () => {
+      const button = getCardButton();
+      fireEvent.pointerDown(button, touch);
+      fireEvent.pointerMove(button, { ...touch, clientY: 40 });
+      hold(600);
+      fireEvent.pointerDown(button, touch);
+      fireEvent.pointerCancel(button, touch);
+      hold(600);
+      fireEvent.pointerDown(button, touch);
+      hold(300);
+      fireEvent.pointerUp(button, touch);
+      expect(fireEvent.touchEnd(button)).toBe(true);
+      hold(600);
+      fireEvent.pointerDown(button, touch);
+      fireEvent.pointerDown(button, { ...touch, isPrimary: false });
+      hold(600);
+      fireEvent.pointerDown(button, { ...touch, pointerType: 'mouse' });
+      hold(600);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('Android の長押しの合図では、ブラウザのメニューを出さずに開く', () => {
+      const button = getCardButton();
+      fireEvent.pointerDown(button, touch);
+      expect(fireEvent.contextMenu(button)).toBe(false);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
   });
 

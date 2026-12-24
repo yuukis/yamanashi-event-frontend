@@ -27,7 +27,7 @@ import { FiArchive, FiCalendar, FiExternalLink, FiGlobe, FiLink, FiMapPin, FiSha
 import { PRESS_TRANSITION, REDUCED_MOTION, panelSlideIn, panelSwitch } from '../utils/animations';
 import { isEventDetailSwitched } from '../utils/eventDetailStore';
 import { copyEventLink } from '../utils/copyEventLink';
-import { formatEventPeriod, formatEventSeats, getEventSourceLabel } from '../utils/eventDetail';
+import { formatEventPeriod, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { useLogoBackground } from '../utils/logoBackground';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
@@ -176,10 +176,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
   const [isImageFailed, setIsImageFailed] = useState(false);
   const swipeStartYRef = useRef<number | null>(null);
   const { event } = d;
-  const sourceLabel = d.event_url ? getEventSourceLabel(d.event_url) : null;
-  // 「続きを…で読む」と同じ行き先だと分かるよう、サービス名があれば添える
-  const endedCtaLabel = sourceLabel === 'connpass' ? 'connpassで開催ページを見る' : '開催ページを見る';
-  const ctaLabel = d.has_ended ? endedCtaLabel : `${sourceLabel}で詳細・申し込み`;
+  const ctaLabel = d.event_url ? getEventCtaLabel(d.event_url, d.has_ended) : null;
   const seats = formatEventSeats(event, d.has_ended);
 
   return (
@@ -276,7 +273,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
            borderColor={'border.default'}
            >
         <HStack spacing={'2.5'} justify={'flex-end'}>
-          {sourceLabel && (
+          {ctaLabel && (
             <Button as={'a'}
                     href={d.event_url}
                     target={'_blank'}
@@ -302,7 +299,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
                       onToggle={d.toggleAttendanceMark}
                       />
         </HStack>
-        {sourceLabel && (
+        {ctaLabel && (
           <Text mt={'2'} fontSize={'xs'} color={'fg.muted'} textAlign={'center'}>
             {d.has_ended ? '主催者のページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
           </Text>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatEventPeriod, formatEventSeats, getEventSourceLabel } from './eventDetail';
+import { formatEventPeriod, formatEventSeats, getEventCtaLabel, getEventSourceLabel } from './eventDetail';
 
 describe('getEventSourceLabel', () => {
   it.each([
@@ -36,5 +36,16 @@ describe('formatEventSeats', () => {
     [{}, true, null],
   ])('%o(終了: %s)', (event, hasEnded, expected) => {
     expect(formatEventSeats(event, hasEnded)).toBe(expected);
+  });
+});
+
+describe('getEventCtaLabel', () => {
+  it.each([
+    ['https://kofu.connpass.com/event/1/', false, 'connpassで詳細・申し込み'],
+    ['https://kofu.connpass.com/event/1/', true, 'connpassで開催ページを見る'],
+    ['https://example.com/', false, '開催ページで詳細・申し込み'],
+    ['https://example.com/', true, '開催ページを見る'],
+  ])('%s (終了: %s) は「%s」', (url, hasEnded, expected) => {
+    expect(getEventCtaLabel(url, hasEnded)).toBe(expected);
   });
 });

@@ -15,6 +15,15 @@ export function getEventSourceLabel(eventUrl: string): string {
   }
 }
 
+// 元ページへ行くボタンの文言。「続きを…で読む」と同じ行き先だと分かるよう、サービス名があれば添える。
+export function getEventCtaLabel(eventUrl: string, hasEnded: boolean): string {
+  const label = getEventSourceLabel(eventUrl);
+  if (!hasEnded) {
+    return `${label}で詳細・申し込み`;
+  }
+  return label === OTHER_SOURCE_LABEL ? '開催ページを見る' : `${label}で開催ページを見る`;
+}
+
 function formatTime(date: Date): string {
   return `${date.getHours()}:${`${date.getMinutes()}`.padStart(2, '0')}`;
 }

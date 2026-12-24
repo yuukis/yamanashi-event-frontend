@@ -28,9 +28,11 @@ import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
 import { getEventSourceLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { useLogoBackground } from '../utils/logoBackground';
+import { useLongPress } from '../utils/useLongPress';
 import { MarkButton } from './MarkButton';
 import { EventImage } from './EventImage';
 import { EventDetailPanel } from './EventDetailPanel';
+import { EventQuickMenu } from './EventQuickMenu';
 import { ShareButton, XShareButton } from './ShareButtons';
 import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/animations';
 import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
@@ -185,7 +187,11 @@ function OpenDetailButton({ d, triggerRef, borderRadius }: {
   triggerRef: RefObject<HTMLButtonElement>;
   borderRadius?: string;
 }) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const pressHandlers = useLongPress(() => setIsMenuOpen(true), d.isDetailOpen ? d.closeDetail : d.openDetail);
+
   return (
+    <>
     <chakra.button ref={triggerRef}
                    type={'button'}
                    aria-label={`${d.title} の詳細を見る`}
@@ -195,10 +201,12 @@ function OpenDetailButton({ d, triggerRef, borderRadius }: {
                    inset={'0'}
                    borderRadius={borderRadius}
                    cursor={'pointer'}
-                   sx={{ WebkitTapHighlightColor: 'transparent' }}
+                   sx={{ WebkitTapHighlightColor: 'transparent', WebkitTouchCallout: 'none', userSelect: 'none' }}
                    _focusVisible={{ boxShadow: 'inset 0 0 0 3px var(--chakra-colors-primary-500)', outline: 'none' }}
-                   onClick={d.isDetailOpen ? d.closeDetail : d.openDetail}
+                   {...pressHandlers}
                    />
+    <EventQuickMenu d={d} isOpen={isMenuOpen} onClose={() => setIsMenuOpen(false)} triggerRef={triggerRef} />
+    </>
   );
 }
 
