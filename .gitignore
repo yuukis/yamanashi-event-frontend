@@ -20,6 +20,11 @@ bower_components
 # vite build の出力先
 /dist
 
+# OGP画像サーバー(ogp/)のビルド結果・フォント・作った画像
+/ogp/dist
+/ogp/fonts
+/ogp/cache
+
 # ビルド時に scripts/generate-sitemap.mjs が生成する(npm run dev/build の pre フックで自動生成)
 /public/sitemap.xml
 

@@ -4,13 +4,18 @@ import { buildEventPageUrl } from '../src/utils/eventPage';
 import { truncateText } from '../src/utils/htmlText';
 import { SITE_URL } from '../src/utils/site';
 import type { ApiEvent } from '../src/types/events';
+import { buildEventOgpPath, EVENT_OGP_HEIGHT, EVENT_OGP_WIDTH } from './eventOgp';
 
 // イベントのページ(/event/…)を共有したときに出す、タイトル・説明・画像。
 
 // 検索結果には出さない。主催者のページと競わず、検索した人が直接そちらへ行けるように。
 export const EVENT_META_HEAD_HTML = '<meta name="robots" content="noindex" />';
 
-const LARGE_CARD_HTML = '<meta name="twitter:card" content="summary_large_image" />';
+// 大きさも書いておくと、初めて共有されたときから大きなカードになる共有先がある
+const LARGE_CARD_HTML =
+  '<meta name="twitter:card" content="summary_large_image" />' +
+  `<meta property="og:image:width" content="${EVENT_OGP_WIDTH}" />` +
+  `<meta property="og:image:height" content="${EVENT_OGP_HEIGHT}" />`;
 
 const PREVIEW_UA_PATTERN = /preview|cardyb|hatena/i;
 
@@ -43,14 +48,14 @@ export function buildEventMeta(event: ApiEvent): EventMeta {
     event.group_name,
     event.catch,
   ].filter(Boolean).join(' ／ ');
-  const image = event.image_url?.startsWith('https://') ? event.image_url : undefined;
+  const imagePath = buildEventOgpPath(event);
 
   return {
     title: `${ogTitle} - Yamanashi Developer Hub`,
     ogTitle,
     description: truncateText(description, 160),
     ogUrl: buildEventPageUrl(event.uid) ?? SITE_URL,
-    ogImage: image,
-    headExtraHtml: EVENT_META_HEAD_HTML + (image ? LARGE_CARD_HTML : ''),
+    ogImage: imagePath ? `${SITE_URL}${imagePath}` : undefined,
+    headExtraHtml: EVENT_META_HEAD_HTML + (imagePath ? LARGE_CARD_HTML : ''),
   };
 }
