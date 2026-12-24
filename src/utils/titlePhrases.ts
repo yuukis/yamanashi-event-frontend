@@ -1,6 +1,13 @@
 // タイトルを、途中で改行したくないまとまりに分ける。つなげると元の文字列に戻る。
 // 文法は見ず、文字の種類の変わり目だけで判断する。
-const TOKEN_PATTERN = /[（「『【([]*(?:[一-龠々]+|[ァ-ヶー]+|[ぁ-ん]+|[A-Za-z0-9０-９.#+'-]+|[^（「『【([])?[＆&、。・，,：:！？!?）」』】)\]]*\s*/gu;
+const TOKEN_PATTERN = /[（「『【([]*(?:[一-龠々]+|[ァ-ヶー]+|[ぁ-ん]+|[\p{Script=Latin}\p{M}0-9０-９.#+'-]+|[^（「『【([])?[＆&、。・，,：:！？!?）」』】)\]]*\s*/gu;
+
+// 前の文字と合わせて1文字に見えるもの(濁点などの結合文字、絵文字をつなぐ文字、肌の色、旗の地域)
+const JOINED_START = /^[\p{M}\u200d\p{Emoji_Modifier}\u{E0020}-\u{E007F}]/u;
+const JOINER_END = /\u200d$/;
+// 国旗の絵文字は2文字で1つ。その1文字目だけで終わっているか
+const HALF_FLAG_END = /(?:^|\P{Regional_Indicator})(?:\p{Regional_Indicator}{2})*\p{Regional_Indicator}$/u;
+const FLAG_START = /^\p{Regional_Indicator}/u;
 
 const HIRAGANA_START = /^[ぁ-ん]/;
 const HIRAGANA_END = /[ぁ-ん]$/;
@@ -13,6 +20,10 @@ const GATHERING = /^会(?![一-龠])/;
 const PHRASE_END = /[\s＆&、。・，,：:！？!?）」』】)\]]$/;
 
 function isContinued(previous: string, token: string): boolean {
+  // 途中に改行の目印が入ると、1つの絵文字が分かれて表示される
+  if (JOINED_START.test(token) || JOINER_END.test(previous) || (FLAG_START.test(token) && HALF_FLAG_END.test(previous))) {
+    return true;
+  }
   if (PHRASE_END.test(previous)) {
     return false;
   }

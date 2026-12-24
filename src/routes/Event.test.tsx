@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { mockMatchMedia, renderWithChakra } from '../test/test-utils';
 import { makeEvent, makeGroup } from '../test/fixtures';
@@ -74,16 +74,30 @@ describe('Event', () => {
   });
 
   it('中止になったイベントは中止と伝え、申し込みを勧めない', async () => {
-    vi.mocked(fetchEvent).mockResolvedValue({ ...event, open_status: 'cancelled' });
+    vi.mocked(fetchEvent).mockResolvedValue({ ...event, open_status: 'cancelled', accepted: 12, limit: 20 });
     renderPage();
     expect(await screen.findByText('中止になったイベント')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
+    expect(screen.getByText('申し込み12人 / 定員20人')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '気になる' })).toBeInTheDocument();
   });
 
   it('コミュニティの情報が取得できなくても、イベントは見せる', async () => {
     vi.mocked(fetchGroups).mockRejectedValue(new Error('down'));
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
+  });
+
+  it('コミュニティの情報の応答が遅くても、イベントを先に見せる', async () => {
+    let resolveGroups: (groups: ReturnType<typeof makeGroup>[]) => void = () => {};
+    vi.mocked(fetchGroups).mockReturnValue(new Promise((resolve) => { resolveGroups = resolve; }));
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'コミュニティを見る' })).not.toBeInTheDocument();
+
+    await act(async () => resolveGroups([makeGroup({ key: 'techmujin', title: 'テック無尽' })]));
+    expect(screen.getByRole('link', { name: 'コミュニティを見る' })).toHaveAttribute('href', '/groups/techmujin');
+    expect(await screen.findByText('前回の勉強会')).toBeInTheDocument();
   });
 
   it('見つからないときと取得に失敗したときを分けて伝える', async () => {

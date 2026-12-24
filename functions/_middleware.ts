@@ -10,7 +10,7 @@ import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent } from '../shared/eventMeta';
-import { getEventUidFromPath, isEventPagePath } from '../src/utils/eventPage';
+import { buildEventPageUrl, getEventUidFromPath, isEventPagePath } from '../src/utils/eventPage';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
@@ -163,7 +163,13 @@ async function handleEventPage(pathname: string, ua: string, response: Response)
       console.error('event page: failed to fetch data', err);
     }
   }
-  return transformHtml(response, new HTMLRewriter().on('head', new AppendHtmlHandler(EVENT_META_HEAD_HTML)));
+  const rewriter = new HTMLRewriter().on('head', new AppendHtmlHandler(EVENT_META_HEAD_HTML));
+  // 取得できなかったときも、共有先のカードがトップページのものとして扱われないようにする
+  const pageUrl = uid && buildEventPageUrl(uid);
+  if (pageUrl) {
+    rewriter.on('meta[property="og:url"]', new AttrContentHandler('content', pageUrl));
+  }
+  return transformHtml(response, rewriter);
 }
 
 async function fetchEventByUid(uid: string): Promise<ApiEvent | null> {

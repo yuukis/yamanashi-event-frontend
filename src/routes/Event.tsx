@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { SiteHeader, SiteFooter } from '../components/Site';
@@ -128,13 +128,15 @@ function pickOtherEvents(events: EventWithGroup[], uid: string): EventWithGroup[
   return [...upcoming, ...past].slice(0, OTHER_EVENTS_COUNT);
 }
 
-function OtherEvents({ event, groups }: { event: EventWithGroup; groups: ApiGroup[] }) {
+// groups が null の間は、コミュニティの情報を取得中
+function OtherEvents({ event, groups }: { event: EventWithGroup; groups: ApiGroup[] | null }) {
   // null: 取得中
   const [others, setOthers] = useState<EventWithGroup[] | null>(null);
   const groupKey = event.is_registered_group ? event.group_key : null;
+  const isPending = groups === null && Boolean(event.group_key);
 
   useEffect(() => {
-    if (!groupKey) {
+    if (!groupKey || !groups) {
       return;
     }
     let isCancelled = false;
@@ -155,7 +157,7 @@ function OtherEvents({ event, groups }: { event: EventWithGroup; groups: ApiGrou
     };
   }, [groupKey, groups, event.uid]);
 
-  if (!groupKey || others?.length === 0) {
+  if (!isPending && (!groupKey || others?.length === 0)) {
     return null;
   }
   return (
@@ -201,12 +203,14 @@ type EventState =
   | { status: 'loading' }
   | { status: 'not-found' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; event: EventWithGroup; groups: ApiGroup[] };
+  | { status: 'ready'; event: ApiEvent };
 
 function Event() {
   const { eventKey = '' } = useParams();
   const uid = getEventUidFromKey(eventKey);
   const [state, setState] = useState<EventState>({ status: 'loading' });
+  // null: 取得中
+  const [groups, setGroups] = useState<ApiGroup[] | null>(null);
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
 
   useEffect(() => {
@@ -216,11 +220,10 @@ function Event() {
     }
     let isCancelled = false;
     setState({ status: 'loading' });
-    // コミュニティの情報(ロゴなど)は、取得できなくてもイベントは見せる
-    Promise.all([fetchEvent(uid), fetchGroups().catch(() => [])])
-      .then(([event, groups]) => {
+    fetchEvent(uid)
+      .then((event) => {
         if (!isCancelled) {
-          setState(event ? { status: 'ready', event: enrichEventsWithGroups([event], groups)[0], groups } : { status: 'not-found' });
+          setState(event ? { status: 'ready', event } : { status: 'not-found' });
         }
       })
       .catch((err: unknown) => {
@@ -232,6 +235,26 @@ function Event() {
       isCancelled = true;
     };
   }, [uid]);
+
+  // コミュニティの情報(ロゴなど)は、遅れたり取得できなかったりしてもイベントは見せる
+  useEffect(() => {
+    let isCancelled = false;
+    fetchGroups()
+      .catch(() => [])
+      .then((fetched) => {
+        if (!isCancelled) {
+          setGroups(fetched);
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  const event = useMemo(
+    () => (state.status === 'ready' ? enrichEventsWithGroups([state.event], groups ?? [])[0] : null),
+    [state, groups],
+  );
 
   const title = state.status === 'ready' ? state.event.title : null;
   useEffect(() => {
@@ -248,10 +271,10 @@ function Event() {
           {state.status === 'loading' && <EventSkeleton />}
           {state.status === 'not-found' && <NotFound />}
           {state.status === 'error' && <ErrorEventBody message={state.message} />}
-          {state.status === 'ready' && (
+          {event && (
             <>
-              <EventArticle key={state.event.uid} event={state.event} />
-              <OtherEvents event={state.event} groups={state.groups} />
+              <EventArticle key={event.uid} event={event} />
+              <OtherEvents event={event} groups={groups} />
             </>
           )}
           {state.status !== 'loading' && (

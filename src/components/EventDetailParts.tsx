@@ -140,7 +140,7 @@ function CommunityRow({ d }: { d: EventCardData }) {
 
 // 日時・会場・コミュニティ・人数
 export function EventDetailInfo({ d }: { d: EventCardData }) {
-  const seats = formatEventSeats(d.event, d.has_ended);
+  const seats = formatEventSeats(d.event, d.is_closed);
 
   return (
     <Stack spacing={'3'} fontSize={'15px'} color={'fg.default'}>
@@ -206,9 +206,7 @@ export function EventDetailLinks({ d }: { d: EventCardData }) {
 
 // 主催者のページへのボタンと、星
 export function EventDetailActions({ d }: { d: EventCardData }) {
-  // 中止になったイベントでは、申し込みを勧めない
-  const isClosed = d.has_ended || d.is_cancelled;
-  const ctaLabel = d.event_url ? getEventCtaLabel(d.event_url, isClosed) : null;
+  const ctaLabel = d.event_url ? getEventCtaLabel(d.event_url, d.is_closed) : null;
 
   return (
     <>
@@ -241,7 +239,7 @@ export function EventDetailActions({ d }: { d: EventCardData }) {
       </HStack>
       {ctaLabel && (
         <Text mt={'2'} fontSize={'xs'} color={'fg.muted'} textAlign={'center'}>
-          {isClosed ? '主催者のページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
+          {d.is_closed ? '主催者のページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
         </Text>
       )}
     </>
