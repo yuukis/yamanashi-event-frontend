@@ -45,7 +45,7 @@ export function formatEventPeriod(start: Date, end: Date): string {
 }
 
 // 詳細パネルとイベントのページで、日付と時刻を2行に分けて出す。右に「カレンダーに登録」を置いても詰まらないように。
-// 日をまたぐときは、始まりと終わりで分ける。
+// 1行目はいつも始まりの日付だけにし、日をまたぐときは2行目の時刻のあとに終わりの日付を添える。
 export function formatEventPeriodLines(start: Date, end: Date): [string, string] {
   const date = `${start.getFullYear()}年${formatMonthDay(start)}`;
   if (Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
@@ -55,7 +55,7 @@ export function formatEventPeriodLines(start: Date, end: Date): [string, string]
     return [date, `${formatTime(start)}〜${formatTime(end)}`];
   }
   const endYear = start.getFullYear() === end.getFullYear() ? '' : `${end.getFullYear()}年`;
-  return [`${date} ${formatTime(start)}〜`, `${endYear}${formatMonthDay(end)} ${formatTime(end)}`];
+  return [date, `${formatTime(start)}〜${endYear}${formatMonthDay(end)} ${formatTime(end)}`];
 }
 
 // accepted は申し込みの人数で、実際に来た人数ではないため、終わったイベントでは「申し込み」とする。
