@@ -43,23 +43,30 @@ type EventDescriptionExcerptProps = {
   eventUid: string;
   eventUrl: string;
   descriptionYear?: number;
+  // すでに受け取っている説明文。undefined のとき(一覧のイベントなど)だけ取得する。
+  description?: string | null;
   // パネルの上のほうに、すでに出している文言(タイトルなど)
   shownTexts?: string[];
 };
 
-export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, shownTexts = [] }: EventDescriptionExcerptProps) {
+export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, description, shownTexts = [] }: EventDescriptionExcerptProps) {
   // null: 取得中
-  const [html, setHtml] = useState<string | null>(null);
+  const [fetchedHtml, setFetchedHtml] = useState<string | null>(null);
+  const hasDescription = description !== undefined;
+  const html = hasDescription ? description ?? '' : fetchedHtml;
   const [isFailed, setIsFailed] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (hasDescription) {
+      return;
+    }
     let isCancelled = false;
     fetchEventDescription(eventUid, descriptionYear == null ? undefined : { year: descriptionYear })
-      .then((description) => {
+      .then((fetched) => {
         if (!isCancelled) {
-          setHtml(description);
+          setFetchedHtml(fetched);
         }
       })
       .catch(() => {
@@ -70,7 +77,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, s
     return () => {
       isCancelled = true;
     };
-  }, [eventUid, descriptionYear]);
+  }, [eventUid, descriptionYear, hasDescription]);
 
   useEffect(() => {
     const el = bodyRef.current;

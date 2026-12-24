@@ -188,6 +188,7 @@ export function EventDetailAbout({ d, headingAs }: { d: EventCardData; headingAs
       <EventDescriptionExcerpt eventUid={d.event.uid}
                                eventUrl={d.event_url}
                                descriptionYear={d.summaryDescriptionYear}
+                               description={d.event.description}
                                shownTexts={[d.title, d.sub_title ?? '']}
                                />
     </>

@@ -27,6 +27,7 @@ const event = makeEvent({
   ended_at: '2026-12-27T19:30:00+09:00',
   group_key: 'techmujin',
   group_name: 'テック無尽',
+  description: '<p>本文です。</p>',
 });
 
 function renderPage(key = '415940') {
@@ -40,7 +41,7 @@ function renderPage(key = '415940') {
 beforeEach(() => {
   mockMatchMedia(false);
   vi.mocked(fetchEvent).mockReset().mockResolvedValue(event);
-  vi.mocked(fetchEventDescription).mockReset().mockResolvedValue('<p>本文です。</p>');
+  vi.mocked(fetchEventDescription).mockReset();
   vi.mocked(fetchGroups).mockReset().mockResolvedValue([makeGroup({ key: 'techmujin', title: 'テック無尽' })]);
   vi.mocked(fetchGroupEvents).mockReset().mockResolvedValue({
     events: [
@@ -59,8 +60,8 @@ describe('Event', () => {
     expect(fetchEvent).toHaveBeenCalledWith('event_415940@connpass.com');
     expect(screen.getByRole('link', { name: 'connpassで詳細・申し込み' })).toHaveAttribute('href', event.event_url);
     expect(await screen.findByText('本文です。')).toBeInTheDocument();
-    // 年を指定しないと、古いイベントの説明文が取得できない
-    expect(fetchEventDescription).toHaveBeenCalledWith(event.uid, { year: 2026 });
+    // 説明文はイベントと一緒に受け取るので、取得し直さない
+    expect(fetchEventDescription).not.toHaveBeenCalled();
     expect(document.title).toBe('忘年会2026 - Yamanashi Developer Hub');
   });
 
