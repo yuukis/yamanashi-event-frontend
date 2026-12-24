@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, within, waitFor, act } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { renderWithChakra, mockMatchMedia } from '../test/test-utils';
 import Groups from './Groups';
 import { makeGroup, makeEvent } from '../test/fixtures';
-import { fetchGroups, fetchEventsByYear, fetchUpcomingEvents } from '../utils/api';
+import { fetchGroups, fetchEventsByYear, fetchUpcomingEvents, fetchEventDescription } from '../utils/api';
 
 vi.mock('../utils/api', () => ({
   fetchGroups: vi.fn(),
   fetchEventsByYear: vi.fn(),
   fetchUpcomingEvents: vi.fn(),
+  fetchEventDescription: vi.fn(),
   GROUPS_SUMMARY_FIELDS: 'key,title,sub_title,image_url,member_users_count,archive_source,archive_url',
 }));
 
@@ -75,9 +76,9 @@ describe('Groups', () => {
     expect(within(shelf).getByText('山梨の生成AIコミュニティ')).toBeInTheDocument();
     expect(within(shelf).getByText('この1年で1回開催 · メンバー44人')).toBeInTheDocument();
     expect(within(shelf).getByText('次回 12/20(日)')).toBeInTheDocument();
-    expect(within(shelf).getByRole('link', { name: 'AI BASE #13' })).toBeInTheDocument();
+    expect(within(shelf).getByRole('button', { name: 'AI BASE #13 の詳細を見る' })).toBeInTheDocument();
     expect(within(shelf).getByText('次回')).toBeInTheDocument();
-    expect(within(shelf).getByRole('link', { name: 'AI BASE #12' })).toBeInTheDocument();
+    expect(within(shelf).getByRole('button', { name: 'AI BASE #12 の詳細を見る' })).toBeInTheDocument();
 
     const others = screen.getByRole('region', { name: /このほかのコミュニティ/ });
     expect(within(others).getByRole('link', { name: /Kofu\.rb/ })).toHaveAttribute('href', '/groups/kofurb');
@@ -85,6 +86,39 @@ describe('Groups', () => {
     expect(screen.queryByText(/最終開催/)).not.toBeInTheDocument();
 
     expect(document.title).toBe('コミュニティ一覧 - Yamanashi Developer Hub');
+  });
+
+  it.each([
+    ['次回の予定', 'AI BASE #13', 'https://aibase.connpass.com/event/13/'],
+    ['開催済みのイベント', 'AI BASE #11', 'https://aibase.connpass.com/event/11/'],
+  ])('%sを押すと、元ページへ移らずに詳細パネルが開く', async (_name, title, eventUrl) => {
+    vi.mocked(fetchEventDescription).mockReset().mockResolvedValue('<p>説明の本文です。</p>');
+    mockData({
+      thisYear: [
+        makeEvent({ uid: 'a0', group_key: 'aibase', title: 'AI BASE #11', started_at: '2026-11-20T10:00:00+09:00', ended_at: '2026-11-20T12:00:00+09:00', event_url: 'https://aibase.connpass.com/event/11/' }),
+      ],
+      upcoming: [
+        makeEvent({ uid: 'a2', group_key: 'aibase', title: 'AI BASE #13', started_at: '2026-12-20T10:00:00+09:00', ended_at: '2026-12-20T12:00:00+09:00', event_url: 'https://aibase.connpass.com/event/13/' }),
+      ],
+    });
+
+    renderGroupsPage();
+
+    const shelf = await screen.findByRole('article', { name: 'AI BASE' });
+    // 読み込みのあとの描画で、カードがパネルを開けるよう登録されるのを待つ
+    await act(async () => {});
+    expect(within(shelf).queryByRole('link', { name: title })).not.toBeInTheDocument();
+    const cardButton = within(shelf).getByRole('button', { name: `${title} の詳細を見る` });
+    fireEvent.click(cardButton);
+
+    const panel = await screen.findByRole('dialog', { name: 'イベントの詳細' });
+    expect(within(panel).getByRole('heading', { name: title })).toBeInTheDocument();
+    // 棚には去年のイベントも並ぶため、説明文は開催した年から引く
+    await waitFor(() => expect(fetchEventDescription).toHaveBeenCalledWith(expect.any(String), { year: 2026 }));
+    await act(async () => {});
+    expect(await within(panel).findByText('説明の本文です。')).toBeInTheDocument();
+    // 元ページへは、パネルから行ける
+    expect(within(panel).getAllByRole('link').some((link) => link.getAttribute('href') === eventUrl)).toBe(true);
   });
 
   it('narrows the active communities by theme and hides the inactive list while a theme is selected', async () => {
