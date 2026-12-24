@@ -1,6 +1,9 @@
+import { forgetEventDetailWithoutCard } from './eventDetailStore';
+
 // トップで移動先がまだ描画されていない(「最近開催されたイベント」が
 // 畳まれている等)ときに投げるイベント。トップが受け取って一覧を開き、
-// 描画後に改めて移動する。detail はアンカーID。
+// 描画後に改めて移動する。コミュニティのページも、共有リンクのイベントを
+// まだ読み込んでいないときに受け取る。detail はアンカーID。
 export const ANCHOR_NOT_RENDERED_EVENT = 'anchor-not-rendered';
 
 export function jumpToAnchor(anchorId: string): void {
@@ -46,6 +49,12 @@ function readSharedAnchorId(): string | null {
 let sharedAnchorId = readSharedAnchorId();
 let hasRequestedSharedAnchor = false;
 
+// 一覧を描画し終えたあとに呼ぶ。URL のアンカーへ移動し、開いていた詳細パネルの後始末をする。
+export function settleAfterListRendered(): void {
+  forgetEventDetailWithoutCard();
+  scrollToCurrentHash();
+}
+
 export function scrollToCurrentHash() {
   const hash = window.location.hash;
 
@@ -80,8 +89,8 @@ export function scrollToCurrentHash() {
       }
     }
   } else if (id === sharedAnchorId && !hasRequestedSharedAnchor) {
-    // 畳まれている一覧にあるときは、トップに開いてもらう。開いても見つからないときに
-    // 繰り返さないよう、頼むのは一度だけにする。
+    // トップには畳まれた一覧を開いてもらい、コミュニティのページにはまだ読み込んでいない
+    // 過去のイベントを読み込んでもらう。それでも見つからないときに繰り返さないよう、頼むのは一度だけにする。
     hasRequestedSharedAnchor = true;
     window.dispatchEvent(new CustomEvent<string>(ANCHOR_NOT_RENDERED_EVENT, { detail: id }));
   }

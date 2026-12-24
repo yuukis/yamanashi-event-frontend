@@ -4,6 +4,8 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { renderWithChakra, mockMatchMedia } from '../test/test-utils';
 import Group from './Group';
 import { makeEvent, makeGroupDetail } from '../test/fixtures';
+import { ANCHOR_NOT_RENDERED_EVENT } from '../utils/hashScroll';
+import { getEventAnchorId } from '../utils/eventAnchors';
 import { fetchGroup, fetchGroupEvents, fetchGroupStartYear } from '../utils/api';
 
 const FIXED_NOW = new Date('2026-01-10T12:00:00+09:00');
@@ -417,6 +419,32 @@ describe('Group', () => {
       expect(screen.queryByRole('button', { name: '過去のイベントをもっと見る' })).not.toBeInTheDocument();
       expect(fetchGroupEvents).toHaveBeenLastCalledWith('aibase', { page: 2, perPage: 20, order: 'desc' });
       expect(screen.getByTestId('group-stat-since')).toHaveTextContent('活動開始2020年');
+    });
+
+    it('共有されたイベントがまだ読み込んでいない過去にあるとき、見つかるまで読み込んで移動する', async () => {
+      mockTwoPageGroup();
+      const scrollSpy = vi.fn();
+      const originalScrollIntoView = HTMLElement.prototype.scrollIntoView;
+      HTMLElement.prototype.scrollIntoView = scrollSpy;
+      renderGroupPage();
+      await screen.findByText('AI BASE #0');
+      const anchorId = getEventAnchorId('past-31');
+      window.dispatchEvent(new CustomEvent(ANCHOR_NOT_RENDERED_EVENT, { detail: anchorId }));
+
+      expect(await screen.findByText('AI BASE #31')).toBeInTheDocument();
+      await waitFor(() => expect(scrollSpy.mock.contexts).toContain(document.getElementById(anchorId)));
+      HTMLElement.prototype.scrollIntoView = originalScrollIntoView;
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('共有されたイベントが見つからないときは、最後まで読み込んだところで止まる', async () => {
+      mockTwoPageGroup();
+      renderGroupPage();
+      await screen.findByText('AI BASE #0');
+      window.dispatchEvent(new CustomEvent(ANCHOR_NOT_RENDERED_EVENT, { detail: 'event-missing' }));
+
+      expect(await screen.findByText('AI BASE #31')).toBeInTheDocument();
+      expect(fetchGroupEvents).toHaveBeenCalledTimes(2);
     });
 
     it('shows "N件以上" and a load-more button from page fullness alone, when pagination headers are unavailable (CORS)', async () => {

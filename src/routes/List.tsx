@@ -25,7 +25,7 @@ import { sortByStartedAtAsc } from '../utils/eventSort';
 import { enrichEventsWithGroups, isVisibleEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
-import { jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
+import { jumpToAnchorInPage, settleAfterListRendered } from '../utils/hashScroll';
 import { getEventDateAnchorId } from '../utils/eventAnchors';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { fetchEventsByYear, fetchGroups } from '../utils/api';
@@ -203,7 +203,7 @@ function List({ startYear} : {startYear: number}) {
       return;
     }
 
-    window.requestAnimationFrame(scrollToCurrentHash);
+    window.requestAnimationFrame(settleAfterListRendered);
   }, [data.errorMessage, data.isLoading, data.events]);
 
   const structuredData = !data.isLoading && !data.errorMessage

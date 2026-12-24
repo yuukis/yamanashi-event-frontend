@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from '
 import { HStack, Text, Button, useMediaQuery, useDisclosure, useToast } from '@chakra-ui/react';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
-import { closeEventDetail, getOpenEventDetailUid, openEventDetail, subscribeEventDetail } from '../utils/eventDetailStore';
+import { closeEventDetail, isEventDetailOpenOn, openEventDetail, registerEventCard, subscribeEventDetail, syncEventDetailHistory } from '../utils/eventDetailStore';
 import { EVENT_CARD_HIGHLIGHT_EVENT, EVENT_CARD_OPEN_EVENT } from '../utils/hashScroll';
 import { NATIVE_SHARE_LABEL } from './ShareButtons';
 import { isNativeShareSupported, shareEventViaNativeShare } from '../utils/share';
@@ -81,10 +81,12 @@ export function useEventBodyData(data: EventBodyProps) {
 
   const event_map_url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.address || event.place || '');
 
-  const [isDesktopScreenSize] = useMediaQuery("(min-width: 768px)");
+  const [isDesktopScreenSize] = useMediaQuery("(min-width: 768px)", { ssr: false });
+  // どちらも最初の描画から正しい幅で判定する(ssr: false)。既定では最初だけ必ず狭い扱いになり、
+  // 共有リンクで開いた直後にシートが一瞬出てしまう。
   // 詳細を右のパネルで開くか。これより狭いと、パネルがカードの星やリンクまで覆って
   // 一覧と見比べられないため、下から出るシートにする。
-  const [isSidePanel] = useMediaQuery("(min-width: 1280px)");
+  const [isSidePanel] = useMediaQuery("(min-width: 1280px)", { ssr: false });
 
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHighlighted, setIsHighlighted] = useState(false);
@@ -110,32 +112,25 @@ export function useEventBodyData(data: EventBodyProps) {
     };
   }, []);
 
-  const openUid = useSyncExternalStore(subscribeEventDetail, getOpenEventDetailUid);
-  const isDetailOpen = openUid === event.uid;
   const uid = event.uid;
-  const openDetail = useCallback(() => openEventDetail(uid, { withHistory: !isSidePanel }), [uid, isSidePanel]);
+  const [cardToken] = useState(() => Symbol('event-card'));
+  const isDetailOpen = useSyncExternalStore(subscribeEventDetail, () => isEventDetailOpenOn(uid, cardToken));
+  const openDetail = useCallback(() => openEventDetail(uid), [uid]);
   const closeDetail = useCallback(() => closeEventDetail(uid), [uid]);
+
+  useEffect(() => registerEventCard(uid, cardToken), [uid, cardToken]);
+
+  useEffect(() => {
+    if (isDetailOpen) {
+      syncEventDetailHistory(uid, !isSidePanel);
+    }
+  }, [isDetailOpen, uid, isSidePanel]);
 
   useEffect(() => {
     const card = cardRef.current;
     card?.addEventListener(EVENT_CARD_OPEN_EVENT, openDetail);
     return () => card?.removeEventListener(EVENT_CARD_OPEN_EVENT, openDetail);
   }, [openDetail]);
-
-  // 絞り込みなどでカードが消えたら、開いていたパネルも閉じたことにする。残すと、
-  // 絞り込みを解いたときに勝手に開く。StrictMode の付け直しでは閉じないよう、少し待って確かめる。
-  const isMountedRef = useRef(false);
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      setTimeout(() => {
-        if (!isMountedRef.current) {
-          closeEventDetail(uid);
-        }
-      });
-    };
-  }, [uid]);
 
   const { isOpen: isMarkPopoverOpen, onOpen: onMarkPopoverOpen, onClose: onMarkPopoverClose } = useDisclosure();
   const toast = useToast();

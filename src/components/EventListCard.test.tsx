@@ -547,6 +547,44 @@ describe.each([
       }
     });
 
+    it('画面の回転でパネルがシートに変わったあとも、「戻る」でシートだけを閉じる', async () => {
+      const original = window.matchMedia;
+      let isWide = true;
+      const changes = new Set<() => void>();
+      window.matchMedia = ((media: string) => ({
+        media,
+        get matches() { return isWide || !media.includes('1280px'); },
+        addListener: (fn: (e: unknown) => void) => changes.add(() => fn({ matches: isWide || !media.includes('1280px'), media })),
+        removeListener: () => {},
+        addEventListener: (_type: string, fn: (e: unknown) => void) => changes.add(() => fn({ matches: isWide || !media.includes('1280px'), media })),
+        removeEventListener: () => {},
+      })) as unknown as typeof window.matchMedia;
+      try {
+        renderWithChakra(<Component event={upcoming} />);
+        await openDetail(upcoming.title);
+        expect(window.history.state?.eventDetailUid).toBeUndefined();
+        act(() => {
+          isWide = false;
+          [...changes].forEach((notify) => notify());
+        });
+        expect(await screen.findByRole('dialog', { name: 'イベントの詳細' })).toHaveAttribute('aria-modal', 'true');
+        expect(window.history.state.eventDetailUid).toBe(upcoming.uid);
+        window.history.back();
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
+      } finally {
+        window.matchMedia = original;
+      }
+    });
+
+    it('PC では最初の描画からシートにせず、履歴も積まない', async () => {
+      mockMatchMedia(true);
+      const pushSpy = vi.spyOn(window.history, 'pushState');
+      renderWithChakra(<Component event={upcoming} />);
+      expect(await openDetail(upcoming.title)).not.toHaveAttribute('aria-modal');
+      expect(pushSpy).not.toHaveBeenCalled();
+      pushSpy.mockRestore();
+    });
+
     it('スマホでは端末の「戻る」でパネルだけを閉じる', async () => {
       mockMatchMedia(false);
       renderWithChakra(<Component event={upcoming} />);

@@ -5,7 +5,7 @@ import { renderWithChakra } from '../test/test-utils';
 import { makeEvent } from '../test/fixtures';
 import { fetchEvents, fetchGroups, fetchUpcomingEvents } from '../utils/api';
 import { AUTO_REFRESH_INTERVAL_MS } from '../utils/autoRefresh';
-import { scrollToCurrentHash } from '../utils/hashScroll';
+import { settleAfterListRendered } from '../utils/hashScroll';
 import Root from './Root';
 
 vi.mock('../utils/api', () => ({
@@ -16,7 +16,7 @@ vi.mock('../utils/api', () => ({
 
 vi.mock('../utils/hashScroll', async (importOriginal) => ({
   ...await importOriginal<typeof import('../utils/hashScroll')>(),
-  scrollToCurrentHash: vi.fn(),
+  settleAfterListRendered: vi.fn(),
 }));
 
 const FIRST = makeEvent({ uid: 'first', title: '最初のイベント', started_at: '2026-01-20T10:00:00+09:00', ended_at: '2026-01-20T12:00:00+09:00' });
@@ -44,7 +44,7 @@ describe('Root auto refresh', () => {
     vi.mocked(fetchEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
     vi.mocked(fetchUpcomingEvents).mockReset().mockResolvedValue({ events: [FIRST], lastModified: null });
     vi.mocked(fetchGroups).mockReset().mockResolvedValue([]);
-    vi.mocked(scrollToCurrentHash).mockClear();
+    vi.mocked(settleAfterListRendered).mockClear();
   });
 
   afterEach(() => {
@@ -55,7 +55,7 @@ describe('Root auto refresh', () => {
     await renderRoot();
     expect(screen.getAllByText('最初のイベント').length).toBeGreaterThan(0);
     expect(screen.queryByText('追加されたイベント')).not.toBeInTheDocument();
-    expect(scrollToCurrentHash).toHaveBeenCalledTimes(1);
+    expect(settleAfterListRendered).toHaveBeenCalledTimes(1);
 
     vi.mocked(fetchUpcomingEvents).mockClear();
     vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED], lastModified: null });
@@ -63,7 +63,7 @@ describe('Root auto refresh', () => {
 
     expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
     expect(fetchUpcomingEvents).toHaveBeenCalled();
-    expect(scrollToCurrentHash).toHaveBeenCalledTimes(1);
+    expect(settleAfterListRendered).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the current list when a refresh fails', async () => {
