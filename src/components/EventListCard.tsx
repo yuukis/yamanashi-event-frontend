@@ -210,11 +210,12 @@ function OpenDetailButton({ d, triggerRef, borderRadius }: {
   );
 }
 
-// パネルを開かずに元ページへ直接行くリンク。申し込みや当日の案内のために急いでいる人向けなので、
-// 終わったイベントには出さない(元ページへはパネルから行ける)。
+// パネルを開かずに元ページへ直接行くリンク。出すのは標準表示(カード)だけで、
+// 1行に詰めるコンパクト表示(行)には出さない(元ページへはパネルから行ける)。
+// イベントが終わったかどうかでは切り替えない。
 // タイトルより目立たないよう色をおさえ、星と押し間違えないよう間を空ける。
 function SourceLink({ d }: { d: EventCardData }) {
-  if (!d.event_url || d.has_ended) {
+  if (!d.event_url) {
     return null;
   }
   const label = getEventSourceLabel(d.event_url);
@@ -242,11 +243,11 @@ function SourceLink({ d }: { d: EventCardData }) {
   );
 }
 
-function CardActions({ d, ...rest }: { d: EventCardData } & StackProps) {
+function CardActions({ d, showSourceLink, ...rest }: { d: EventCardData; showSourceLink: boolean } & StackProps) {
   return (
     // スマホでは押せる範囲を 44px に広げ、見た目の位置と行の高さは余白を打ち消して保つ
     <HStack spacing={'3'} position={'relative'} zIndex={1} flexShrink={0} mr={{ base: '-1.5', md: '0' }} my={{ base: '-1.5', md: '0' }} {...rest}>
-      <SourceLink d={d} />
+      {showSourceLink && <SourceLink d={d} />}
       <Popover isOpen={d.isMarkPopoverOpen} onClose={d.onMarkPopoverClose} placement={'top-end'} isLazy>
         <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
           <PopoverAnchor>
@@ -521,6 +522,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
             </HStack>
           )}
           <CardActions d={d}
+                       showSourceLink
                        ml={'auto'}
                        />
         </HStack>
@@ -653,6 +655,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
         </Box>
 
         <CardActions d={d}
+                     showSourceLink={false}
                      gridArea={'actions'}
                      />
       </Box>
