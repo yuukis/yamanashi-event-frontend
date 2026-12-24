@@ -12,6 +12,7 @@ import { updateTrackingData } from '../utils/newEventTrackingStore';
 import type { NewEventTrackingData } from '../utils/newEventTracking';
 import { buildEventShareUrl, buildXShareUrl } from '../utils/share';
 import { getEventAnchorId } from '../utils/eventAnchors';
+import { clearEventSummaries } from '../utils/eventSummaryStore';
 import { EVENT_CARD_HIGHLIGHT_EVENT, EVENT_CARD_OPEN_EVENT } from '../utils/hashScroll';
 
 const FIXED_NOW = new Date('2026-01-10T12:00:00+09:00');
@@ -31,6 +32,7 @@ vi.mock('../utils/api', () => ({
 }));
 
 beforeEach(() => {
+  clearEventSummaries();
   vi.mocked(fetchEventDescription).mockReset().mockResolvedValue('<p>説明の本文です。</p>');
 });
 
@@ -410,6 +412,26 @@ describe.each([
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('スクロールの直後に触れた指では開かない', () => {
+      const scrolledAt = performance.now() - 1000;
+      const now = vi.spyOn(performance, 'now').mockReturnValue(scrolledAt);
+      const button = getCardButton();
+      fireEvent.scroll(window);
+      now.mockReturnValue(scrolledAt + 100);
+      fireEvent.pointerDown(button, touch);
+      expect(fireEvent.contextMenu(button)).toBe(false);
+      hold(600);
+      expect(fireEvent.touchEnd(button)).toBe(false);
+      fireEvent.click(button, { detail: 1 });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      now.mockReturnValue(scrolledAt + 400);
+      fireEvent.pointerDown(button, touch);
+      hold(600);
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      now.mockRestore();
+    });
+
     it('Android の長押しの合図では、ブラウザのメニューを出さずに開く', () => {
       const button = getCardButton();
       fireEvent.pointerDown(button, touch);
@@ -568,7 +590,7 @@ describe.each([
     describe('PC でパネルの外を押したとき', () => {
       const press = (target: Element, releasedOn = target) => {
         fireEvent.pointerDown(target);
-        fireEvent.click(releasedOn);
+        fireEvent.click(releasedOn, { detail: 1 });
       };
       const isOpen = () => screen.queryByRole('dialog', { name: 'イベントの詳細' }) !== null;
 
@@ -586,6 +608,15 @@ describe.each([
       it('ボタンやカードの星なら閉じない', () => {
         press(screen.getByRole('button', { name: '絞り込み' }));
         press(document.querySelector('[data-event-card] button[aria-pressed]')!);
+        expect(isOpen()).toBe(true);
+      });
+
+      it('余白の右クリックのあとや、click のない押し方のあとに、キーボードでボタンを押しても閉じない', () => {
+        const button = screen.getByRole('button', { name: '絞り込み' });
+        fireEvent.pointerDown(screen.getByText('余白'), { button: 2 });
+        fireEvent.click(button, { detail: 0 });
+        fireEvent.pointerDown(screen.getByText('余白'));
+        fireEvent.click(button, { detail: 0 });
         expect(isOpen()).toBe(true);
       });
 

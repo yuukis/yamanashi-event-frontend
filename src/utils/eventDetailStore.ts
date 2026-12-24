@@ -91,8 +91,14 @@ export function registerEventCard(uid: string, token: EventCardToken): () => voi
   };
 }
 
-export function openEventDetail(uid: string): void {
+// カードが画面になければ開かず false を返す。開いたことにすると、絞り込みを解くなどして
+// カードが現れたときに突然開く。
+export function openEventDetail(uid: string): boolean {
+  if (!cards.has(uid)) {
+    return false;
+  }
   setOpenUid(uid);
+  return true;
 }
 
 export function closeEventDetail(uid: string): void {

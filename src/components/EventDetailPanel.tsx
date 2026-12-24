@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import {
   Box,
@@ -26,6 +26,7 @@ import { FaXTwitter } from 'react-icons/fa6';
 import { FiArchive, FiCalendar, FiExternalLink, FiGlobe, FiLink, FiMapPin, FiShare2, FiUser, FiUsers, FiX } from 'react-icons/fi';
 import { PRESS_TRANSITION, REDUCED_MOTION, panelSlideIn, panelSwitch } from '../utils/animations';
 import { isEventDetailSwitched } from '../utils/eventDetailStore';
+import { getEventSummary, subscribeEventSummaries, updateEventSummary } from '../utils/eventSummaryStore';
 import { copyEventLink } from '../utils/copyEventLink';
 import { formatEventPeriod, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
@@ -172,10 +173,11 @@ function CommunityRow({ d }: { d: EventCardData }) {
 
 function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void }) {
   const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
   const [isImageFailed, setIsImageFailed] = useState(false);
   const swipeStartYRef = useRef<number | null>(null);
   const { event } = d;
+  const isSummaryOpen = useSyncExternalStore(subscribeEventSummaries, () => getEventSummary(event.uid).isOpen);
+  const setIsSummaryOpen = (isOpen: boolean) => updateEventSummary(event.uid, { isOpen });
   const ctaLabel = d.event_url ? getEventCtaLabel(d.event_url, d.has_ended) : null;
   const seats = formatEventSeats(event, d.has_ended);
 
@@ -341,10 +343,12 @@ function SidePanel({ d, triggerRef }: EventDetailPanelProps) {
     // 押し始めた場所で判断し、文字を選択したときも閉じない。
     let hasPressedBlank = false;
     const handlePointerDown = (e: PointerEvent) => {
-      hasPressedBlank = isBlankArea(e.target);
+      hasPressedBlank = e.button === 0 && isBlankArea(e.target);
     };
-    const handleClick = () => {
-      if (hasPressedBlank && (window.getSelection()?.isCollapsed ?? true)) {
+    const handleClick = (e: MouseEvent) => {
+      // スクロールバーを動かしたあとなどは click が来ず、印が残る。キーボードで押したとき
+      // (detail 0)やボタンを押したときに、それを余白のクリックと取り違えない。
+      if (hasPressedBlank && e.detail !== 0 && isBlankArea(e.target) && (window.getSelection()?.isCollapsed ?? true)) {
         handleClose();
       }
       hasPressedBlank = false;

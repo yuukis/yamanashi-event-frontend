@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithChakra, mockMatchMedia } from '../test/test-utils';
 import { fetchEventDescription } from '../utils/api';
+import { clearEventSummaries } from '../utils/eventSummaryStore';
 import { EventDescriptionSummary } from './EventDescriptionSummary';
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 
@@ -54,6 +55,7 @@ async function openSummary() {
 
 describe('EventDescriptionSummary', () => {
   beforeEach(() => {
+    clearEventSummaries();
     vi.mocked(fetchEventDescription).mockReset();
   });
 
@@ -277,6 +279,28 @@ describe('EventDescriptionSummary', () => {
     await openSummary();
     expect(screen.getByText('要約です。')).toBeInTheDocument();
     expect(fetchEventDescription).toHaveBeenCalledTimes(1);
+  });
+
+  it('生成中に画面から消えても作り続け、戻ると作り直さずに続きを見せる', async () => {
+    mockMatchMedia(true);
+    let finish = () => {};
+    const wait = new Promise<void>((resolve) => { finish = resolve; });
+    const { summarizeStreaming } = mockSummarizer('available', async function* () {
+      yield '前半';
+      await wait;
+      yield '後半';
+    });
+    vi.mocked(fetchEventDescription).mockResolvedValue('説明文');
+    const { unmount } = renderWithChakra(<SummaryHarness />);
+    await openSummary();
+    expect(await screen.findByText('前半')).toBeInTheDocument();
+    unmount();
+    finish();
+
+    renderWithChakra(<SummaryHarness />);
+    await openSummary();
+    expect(await screen.findByText('前半後半')).toBeInTheDocument();
+    expect(summarizeStreaming).toHaveBeenCalledTimes(1);
   });
 
   it('shows an error when there is no description to summarize', async () => {

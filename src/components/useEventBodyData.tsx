@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from '
 import { HStack, Text, Button, useMediaQuery, useDisclosure, useToast } from '@chakra-ui/react';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
+import { copyEventLink } from '../utils/copyEventLink';
 import { closeEventDetail, isEventDetailOpenOn, openEventDetail, registerEventCard, subscribeEventDetail, syncEventDetailHistory } from '../utils/eventDetailStore';
 import { EVENT_CARD_HIGHLIGHT_EVENT, EVENT_CARD_OPEN_EVENT } from '../utils/hashScroll';
 import { NATIVE_SHARE_LABEL } from './ShareButtons';
-import { isNativeShareSupported, shareEventViaNativeShare } from '../utils/share';
+import { buildEventShareUrl, isNativeShareSupported, shareEventViaNativeShare } from '../utils/share';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
@@ -118,7 +119,9 @@ export function useEventBodyData(data: EventBodyProps) {
   const uid = event.uid;
   const [cardToken] = useState(() => Symbol('event-card'));
   const isDetailOpen = useSyncExternalStore(subscribeEventDetail, () => isEventDetailOpenOn(uid, cardToken));
-  const openDetail = useCallback(() => openEventDetail(uid), [uid]);
+  const openDetail = useCallback(() => {
+    openEventDetail(uid);
+  }, [uid]);
   const closeDetail = useCallback(() => closeEventDetail(uid), [uid]);
 
   useEffect(() => registerEventCard(uid, cardToken), [uid, cardToken]);
@@ -176,7 +179,10 @@ export function useEventBodyData(data: EventBodyProps) {
               if (isNativeShareSupported()) {
                 shareEventViaNativeShare(event, toast, onToastClose);
               } else {
-                openDetail();
+                // 通知が出ている間に絞り込みでカードが消えていたら、パネルの代わりにリンクをコピーする
+                if (!openEventDetail(uid)) {
+                  copyEventLink(buildEventShareUrl(uid), toast);
+                }
                 onToastClose();
               }
             }}>

@@ -33,6 +33,14 @@ describe('eventDetailStore', () => {
     expect(backSpy).not.toHaveBeenCalled();
   });
 
+  it('カードが画面になければ開かず、あとでカードが現れても開かない', async () => {
+    const store = await loadStore();
+    expect(store.openEventDetail('a')).toBe(false);
+    const token = Symbol('a');
+    store.registerEventCard('a', token);
+    expect(store.isEventDetailOpenOn('a', token)).toBe(false);
+  });
+
   it('カードがすべてなくなったら閉じる', async () => {
     const store = await loadStore();
     const unregister = store.registerEventCard('a', Symbol('a'));
@@ -67,6 +75,7 @@ describe('eventDetailStore', () => {
 
     store.syncEventDetailHistory('a', false);
     expect(window.history.state.eventDetailUid).toBeUndefined();
+    store.registerEventCard('a', Symbol('a'));
     store.openEventDetail('a');
     store.closeEventDetail('a');
     expect(backSpy).not.toHaveBeenCalled();
