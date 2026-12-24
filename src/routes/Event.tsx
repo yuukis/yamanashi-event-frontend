@@ -33,6 +33,13 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   const d = useEventBodyData({ event, enableSummarizer: true, summaryDescriptionYear: getDescriptionYear(event) });
   const [isImageFailed, setIsImageFailed] = useState(false);
   const hasImage = Boolean(event.image_url) && !isImageFailed;
+  // 2列のとき、画像があると左の列だけが長くなるため、リンクは右の列に置いて高さをそろえる
+  const isLinksInMain = d.isDesktopScreenSize && hasImage;
+  const links = (
+    <Box mt={isLinksInMain ? '5' : '3'} pt={'1'} borderTop={'1px solid'} borderColor={'border.default'}>
+      <EventDetailLinks d={d} />
+    </Box>
+  );
 
   return (
     // overflow: hidden にすると、下に固定したボタンが効かなくなる。画像の角は画像の側で丸める
@@ -79,6 +86,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
               <EventDetailActions d={d} />
             </Box>
           )}
+          {isLinksInMain && links}
         </Box>
         <Box gridArea={'about'}
              mx={{ base: '5', md: '0' }}
@@ -88,9 +96,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
              borderColor={{ base: 'border.default' }}
              >
           <EventDetailAbout d={d} headingAs={'h2'} />
-          <Box mt={'3'} pt={'1'} borderTop={'1px solid'} borderColor={'border.default'}>
-            <EventDetailLinks d={d} />
-          </Box>
+          {!isLinksInMain && links}
         </Box>
       </Grid>
       {!d.isDesktopScreenSize && (
