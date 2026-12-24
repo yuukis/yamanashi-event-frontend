@@ -1,0 +1,12 @@
+# OGP画像サーバー(ogp/)のイメージに要るものだけを渡す
+*
+!ogp
+!shared
+!src/types
+!src/utils
+**/node_modules
+**/*.test.ts
+**/*.test.tsx
+ogp/cache
+ogp/dist
+ogp/fonts

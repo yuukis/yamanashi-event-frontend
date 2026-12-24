@@ -1,0 +1,33 @@
+services:
+  ogp:
+    image: yamanashi-event-ogp
+    pull_policy: never
+    build:
+      context: ..
+      dockerfile: ogp/Dockerfile
+    ports:
+      # Docker が公開するポートは ufw をすり抜けるため、このサーバーの中だけで待ち受ける
+      - "127.0.0.1:${PORT:-8002}:8002"
+    volumes:
+      # 作った画像。失っても作り直せる
+      - cache:/app/cache
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # 同じサーバーで動く API に影響しないようにする
+    mem_limit: 512m
+    cpus: 1
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: unless-stopped
+
+volumes:
+  cache:

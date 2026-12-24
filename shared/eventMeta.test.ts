@@ -21,16 +21,16 @@ describe('buildEventMeta', () => {
       ogTitle: '忘年会2026',
       description: '2026年12月27日(日) 8:30〜19:30 ／ オビナ・エールハウス ／ テック無尽 ／ ビール片手に',
       ogUrl: 'https://hub.yamanashi.dev/event/415940',
-      ogImage: 'https://media.connpass.com/a.png',
+      ogImage: expect.stringMatching(/^https:\/\/hub\.yamanashi\.dev\/ogp\/event\/415940\.jpg\?v=[0-9a-z]+$/),
     });
   });
 
-  it('検索結果に出さず、画像があるときだけ大きなカードにする', () => {
-    expect(buildEventMeta(event).headExtraHtml).toContain('noindex');
-    expect(buildEventMeta(event).headExtraHtml).toContain('summary_large_image');
-    const withoutImage = buildEventMeta({ ...event, image_url: null });
-    expect(withoutImage.ogImage).toBeUndefined();
-    expect(withoutImage.headExtraHtml).not.toContain('summary_large_image');
+  it('検索結果に出さず、イベントに画像がなくても大きなカードにする', () => {
+    const { headExtraHtml, ogImage } = buildEventMeta({ ...event, image_url: null });
+    expect(headExtraHtml).toContain('noindex');
+    expect(headExtraHtml).toContain('summary_large_image');
+    expect(headExtraHtml).toContain('<meta property="og:image:width" content="1200" />');
+    expect(ogImage).toContain('/ogp/event/415940.jpg');
   });
 
   it('中止になったイベントは、タイトルで分かるようにする', () => {
