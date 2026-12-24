@@ -19,11 +19,15 @@ import {
 } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
 import { FaXTwitter } from 'react-icons/fa6';
+import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
+import { SiApple, SiGoogle } from 'react-icons/si';
 import { FiArchive, FiCalendar, FiExternalLink, FiGlobe, FiLink, FiMapPin, FiShare2, FiUser, FiUsers } from 'react-icons/fi';
 import { PRESS_TRANSITION, REDUCED_MOTION } from '../utils/animations';
 import { getEventSummary, subscribeEventSummaries, updateEventSummary } from '../utils/eventSummaryStore';
 import { copyEventLink } from '../utils/copyEventLink';
-import { formatEventPeriod, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
+import { buildGoogleCalendarUrl, buildOutlookCalendarUrl } from '../utils/eventCalendar';
+import { buildEventCalendarPath } from '../utils/eventPage';
+import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { useLogoBackground } from '../utils/logoBackground';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
@@ -108,6 +112,46 @@ export function EventShareAction({ d }: { d: EventCardData }) {
   );
 }
 
+// 日時の行の右に置く。開催済み・中止のものには出さない。
+// .ics はイベントのページと同じURLの形で作るので、ページのないイベントでは Google と Outlook だけになる
+function CalendarAddAction({ d }: { d: EventCardData }) {
+  const googleUrl = buildGoogleCalendarUrl(d.event);
+  const outlookUrl = buildOutlookCalendarUrl(d.event);
+  const icsPath = buildEventCalendarPath(d.event.uid);
+  if (d.is_closed || !googleUrl || !outlookUrl) {
+    return null;
+  }
+  return (
+    <Menu placement={'bottom-end'} isLazy>
+      <MenuButton flexShrink={0}
+                  fontSize={'sm'}
+                  lineHeight={'6'}
+                  fontWeight={'medium'}
+                  color={'fg.primary'}
+                  _hover={{ textDecoration: 'underline' }}
+                  // 見た目の行の高さは変えずに、指で押せる範囲だけを 44px に広げる
+                  position={'relative'}
+                  _before={{ content: '""', position: 'absolute', insetY: '-10px', insetX: '-8px' }}
+                  >
+        カレンダーに登録
+      </MenuButton>
+      <MenuList fontSize={'sm'} zIndex={'popover'}>
+        <MenuItem as={'a'} href={googleUrl} target={'_blank'} rel={'noopener'} icon={<SiGoogle color={'#4285F4'} />}>
+          Google カレンダー
+        </MenuItem>
+        <MenuItem as={'a'} href={outlookUrl} target={'_blank'} rel={'noopener'} icon={<PiMicrosoftOutlookLogoFill color={'#0078D4'} />}>
+          Outlook
+        </MenuItem>
+        {icsPath && (
+          <MenuItem as={'a'} href={icsPath} icon={<SiApple />}>
+            Apple カレンダー・その他(.ics)
+          </MenuItem>
+        )}
+      </MenuList>
+    </Menu>
+  );
+}
+
 function CommunityRow({ d }: { d: EventCardData }) {
   const logoBackground = useLogoBackground(d.group_image_url);
   const action = d.has_group_page
@@ -141,10 +185,15 @@ function CommunityRow({ d }: { d: EventCardData }) {
 // 日時・会場・コミュニティ・人数
 export function EventDetailInfo({ d }: { d: EventCardData }) {
   const seats = formatEventSeats(d.event, d.is_closed);
+  const [periodFirstLine, periodSecondLine] = formatEventPeriodLines(d.start_date, d.end_date);
 
   return (
     <Stack spacing={'3'} fontSize={'15px'} color={'fg.default'}>
-      <InfoRow icon={FiCalendar}>{formatEventPeriod(d.start_date, d.end_date)}</InfoRow>
+      <InfoRow icon={FiCalendar} action={<CalendarAddAction d={d} />}>
+        {/* 会場の名前と住所と同じ組み方にして、大きさ・色・行間をそろえる */}
+        {periodFirstLine}
+        <Text fontSize={'sm'} color={'fg.muted'}>{periodSecondLine}</Text>
+      </InfoRow>
       {d.venueText && (
         <InfoRow icon={d.isOnline ? FiGlobe : FiMapPin}
                  action={!d.isOnline && <ActionLink href={d.event_map_url} isExternal>地図で見る</ActionLink>}

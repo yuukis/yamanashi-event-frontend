@@ -44,6 +44,20 @@ export function formatEventPeriod(start: Date, end: Date): string {
   return `${from}〜${endYear}${formatMonthDay(end)} ${formatTime(end)}`;
 }
 
+// 詳細パネルとイベントのページで、日付と時刻を2行に分けて出す。右に「カレンダーに登録」を置いても詰まらないように。
+// 1行目はいつも始まりの日付だけにし、日をまたぐときは2行目の時刻のあとに終わりの日付を添える。
+export function formatEventPeriodLines(start: Date, end: Date): [string, string] {
+  const date = `${start.getFullYear()}年${formatMonthDay(start)}`;
+  if (Number.isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
+    return [date, `${formatTime(start)}〜`];
+  }
+  if (start.toDateString() === end.toDateString()) {
+    return [date, `${formatTime(start)}〜${formatTime(end)}`];
+  }
+  const endYear = start.getFullYear() === end.getFullYear() ? '' : `${end.getFullYear()}年`;
+  return [date, `${formatTime(start)}〜${endYear}${formatMonthDay(end)} ${formatTime(end)}`];
+}
+
 // accepted は申し込みの人数で、実際に来た人数ではないため、終わったイベントでは「申し込み」とする。
 // 0人は、connpass 以外で受け付けているイベントのこともあるので出さない。
 export function formatEventSeats(event: Pick<ApiEvent, 'accepted' | 'limit'>, hasEnded: boolean): string | null {

@@ -118,6 +118,53 @@ describe('イベントのページの meta', () => {
   });
 });
 
+describe('カレンダーに登録する .ics', () => {
+  const next = vi.fn(async () => new Response(''));
+  const request = (path: string, method = 'GET') => onRequest({
+    request: new Request(`https://hub.yamanashi.dev${path}`, { method }), next, waitUntil,
+  } as unknown as Context);
+
+  beforeEach(() => {
+    next.mockClear();
+    cache.match.mockReset().mockResolvedValue(undefined);
+    cache.put.mockReset().mockResolvedValue(undefined);
+    waitUntil.mockReset();
+    fetchMock.mockReset().mockImplementation(async () => Response.json(event));
+    vi.stubGlobal('caches', { default: cache });
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('イベントの予定を、カレンダーのファイルとして返す', async () => {
+    const response = await request('/event/415940.ics');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('text/calendar; charset=utf-8');
+    expect(response.headers.get('content-disposition')).toBe('inline; filename="415940.ics"');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=60');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    const body = await response.text();
+    expect(body).toContain('UID:event_415940@connpass.com\r\n');
+    expect(body).toContain('SUMMARY:忘年会2026\r\n');
+    expect(fetchMock.mock.calls[0][0]).toContain('/events/event_415940%40connpass.com?');
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('HEAD には本文を付けない', async () => {
+    const response = await request('/event/415940.ics', 'HEAD');
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('');
+  });
+
+  it('見つからないときは 404、取得できないときは 502 を返す', async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 404 }));
+    expect((await request('/event/415940.ics')).status).toBe(404);
+    expect((await request('/event/%E3%81%82.ics')).status).toBe(404);
+    fetchMock.mockImplementation(async () => new Response(null, { status: 500 }));
+    expect((await request('/event/415940.ics')).status).toBe(502);
+  });
+});
+
 describe('uid を付けたURL', () => {
   const next = vi.fn(async () => new Response(''));
   const request = (path: string, method = 'GET') => onRequest({

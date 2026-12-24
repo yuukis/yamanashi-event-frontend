@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatEventPeriod, formatEventSeats, getEventCtaLabel, getEventSourceLabel } from './eventDetail';
+import { formatEventPeriod, formatEventPeriodLines, formatEventSeats, getEventCtaLabel, getEventSourceLabel } from './eventDetail';
 
 describe('getEventSourceLabel', () => {
   it.each([
@@ -23,6 +23,19 @@ describe('formatEventPeriod', () => {
     ['終了時刻がない', at(2026, 12, 27, 17, 30), at(2026, 12, 27, 17, 30), '2026年12月27日(日) 17:30〜'],
   ])('%s', (_label, start, end, expected) => {
     expect(formatEventPeriod(start, end)).toBe(expected);
+  });
+});
+
+describe('formatEventPeriodLines', () => {
+  const at = (...args: [number, number, number, number, number]) => new Date(args[0], args[1] - 1, args[2], args[3], args[4]);
+
+  it.each([
+    ['同じ日', at(2026, 12, 27, 17, 30), at(2026, 12, 27, 19, 5), ['2026年12月27日(日)', '17:30〜19:05']],
+    ['日をまたぐ', at(2026, 12, 27, 10, 0), at(2026, 12, 28, 18, 0), ['2026年12月27日(日)', '10:00〜12月28日(月) 18:00']],
+    ['年をまたぐ', at(2026, 12, 31, 22, 0), at(2027, 1, 1, 1, 0), ['2026年12月31日(木)', '22:00〜2027年1月1日(金) 1:00']],
+    ['終了時刻がない', at(2026, 12, 27, 17, 30), at(2026, 12, 27, 17, 30), ['2026年12月27日(日)', '17:30〜']],
+  ])('%s', (_label, start, end, expected) => {
+    expect(formatEventPeriodLines(start, end)).toEqual(expected);
   });
 });
 

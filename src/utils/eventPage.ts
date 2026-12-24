@@ -5,6 +5,7 @@ import { SITE_URL } from './site';
 const CONNPASS_UID_PATTERN = /^event_(\d+)@connpass\.com$/;
 const ARCHIVE_UID_PATTERN = /^([\w-]+)@yamanashi-event-archive$/;
 const EVENT_PATH_PATTERN = /^\/event\/([^/]+)\/?$/;
+const EVENT_CALENDAR_PATH_PATTERN = /^\/event\/([^/]+)\.ics$/;
 const CONNPASS_KEY_PATTERN = /^\d+$/;
 const ARCHIVE_KEY_PATTERN = /^[\w-]+$/;
 
@@ -36,6 +37,21 @@ export function isEventPagePath(pathname: string): boolean {
 
 export function getEventUidFromPath(pathname: string): string | null {
   const key = EVENT_PATH_PATTERN.exec(pathname)?.[1];
+  return key ? getEventUidFromKey(key) : null;
+}
+
+// 1件だけをカレンダーに登録する .ics(/event/415940.ics など)。ページのないイベントにはない
+export function buildEventCalendarPath(uid: string): string | null {
+  const path = buildEventPagePath(uid);
+  return path && `${path}.ics`;
+}
+
+export function isEventCalendarPath(pathname: string): boolean {
+  return EVENT_CALENDAR_PATH_PATTERN.test(pathname);
+}
+
+export function getEventUidFromCalendarPath(pathname: string): string | null {
+  const key = EVENT_CALENDAR_PATH_PATTERN.exec(pathname)?.[1];
   return key ? getEventUidFromKey(key) : null;
 }
 
