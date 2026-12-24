@@ -88,6 +88,9 @@ function ActionLink({ href, isExternal = false, children }: { href: string; isEx
           color={'fg.primary'}
           textDecoration={'none'}
           _hover={{ textDecoration: 'underline' }}
+          // 見た目の行の高さは変えずに、指で押せる範囲だけを 44px に広げる
+          position={'relative'}
+          _before={{ content: '""', position: 'absolute', insetY: '-10px', insetX: '-8px' }}
           >
       {children}
     </Link>
@@ -253,7 +256,11 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
                                      />
           </Box>
         )}
-        <EventDescriptionExcerpt eventUid={event.uid} eventUrl={d.event_url} descriptionYear={d.summaryDescriptionYear} />
+        <EventDescriptionExcerpt eventUid={event.uid}
+                                 eventUrl={d.event_url}
+                                 descriptionYear={d.summaryDescriptionYear}
+                                 shownTexts={[d.title, d.sub_title ?? '']}
+                                 />
 
         <Box mt={'3'} pt={'1'} borderTop={'1px solid'} borderColor={'border.default'}>
           <SubLink href={d.event_x_search_url} icon={FaXTwitter}>{d.x_search_label}</SubLink>
@@ -297,7 +304,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
         </HStack>
         {sourceLabel && (
           <Text mt={'2'} fontSize={'xs'} color={'fg.muted'} textAlign={'center'}>
-            {d.has_ended ? '主催コミュニティなどのページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
+            {d.has_ended ? '主催者のページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
           </Text>
         )}
       </Box>

@@ -10,10 +10,23 @@ const EXCERPT_MAX_H = 160;
 // 隠れている部分まで読み上げられないよう、描画する量もおさえる
 const EXCERPT_MAX_CHARS = 600;
 
-function takeExcerpt(html: string): { blocks: TextBlock[]; isCut: boolean } {
+// 全角・半角や空白の違いは、同じ文言とみなす
+function normalize(text: string): string {
+  return text.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+}
+
+// 説明文の冒頭がタイトルやキャッチコピーの繰り返しなら省く。すぐ上に出ているので、
+// 限られた行数を本文に使う。それしか書かれていないときは、そのまま出す。
+function dropRepeatedLead(blocks: TextBlock[], shownTexts: string[]): TextBlock[] {
+  const shown = new Set(shownTexts.map(normalize));
+  const start = blocks.findIndex(({ text }) => !shown.has(normalize(text)));
+  return start > 0 ? blocks.slice(start) : blocks;
+}
+
+function takeExcerpt(html: string, shownTexts: string[]): { blocks: TextBlock[]; isCut: boolean } {
   const blocks: TextBlock[] = [];
   let rest = EXCERPT_MAX_CHARS;
-  for (const block of htmlToTextBlocks(html)) {
+  for (const block of dropRepeatedLead(htmlToTextBlocks(html), shownTexts)) {
     if (rest <= 0) {
       return { blocks, isCut: true };
     }
@@ -30,9 +43,11 @@ type EventDescriptionExcerptProps = {
   eventUid: string;
   eventUrl: string;
   descriptionYear?: number;
+  // パネルの上のほうに、すでに出している文言(タイトルなど)
+  shownTexts?: string[];
 };
 
-export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear }: EventDescriptionExcerptProps) {
+export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, shownTexts = [] }: EventDescriptionExcerptProps) {
   // null: 取得中
   const [html, setHtml] = useState<string | null>(null);
   const [isFailed, setIsFailed] = useState(false);
@@ -75,7 +90,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear }:
     return <SkeletonText noOfLines={5} spacing={'3'} skeletonHeight={'3'} aria-label={'説明文を読み込んでいます'} />;
   }
 
-  const { blocks, isCut } = takeExcerpt(html);
+  const { blocks, isCut } = takeExcerpt(html, shownTexts);
   if (blocks.length === 0) {
     return <Text fontSize={'sm'} color={'fg.muted'}>説明文はありません。</Text>;
   }

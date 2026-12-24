@@ -27,6 +27,18 @@ describe('EventDescriptionExcerpt', () => {
     expect(fetchEventDescription).toHaveBeenCalledWith('a', { year: 2025 });
   });
 
+  it('冒頭がタイトルやキャッチコピーの繰り返しなら省き、本文の途中にあるものは残す', async () => {
+    vi.mocked(fetchEventDescription).mockResolvedValue('<h1>もくもく会 ＃2</h1><h2>楽しもう！</h2><p>本文です。</p><p>楽しもう！</p>');
+    renderWithChakra(<EventDescriptionExcerpt eventUid={'a'} eventUrl={URL} shownTexts={['もくもく会 #2', '楽しもう！']} />);
+    expect((await screen.findByTestId('event-description-excerpt')).textContent).toBe('本文です。楽しもう！');
+  });
+
+  it('タイトルしか書かれていないときは、そのまま出す', async () => {
+    vi.mocked(fetchEventDescription).mockResolvedValue('<p>もくもく会</p>');
+    renderWithChakra(<EventDescriptionExcerpt eventUid={'a'} eventUrl={URL} shownTexts={['もくもく会', '']} />);
+    expect(await screen.findByText('もくもく会')).toBeInTheDocument();
+  });
+
   it('枠に収まらないときは、続きを元ページで読むリンクを出す', async () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400);
     vi.mocked(fetchEventDescription).mockResolvedValue('<p>勉強会です。</p>');
