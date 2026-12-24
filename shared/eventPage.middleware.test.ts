@@ -9,6 +9,7 @@ const event = makeEvent({ uid: 'event_415940@connpass.com', title: '忘年会202
 
 const cache = { match: vi.fn(), put: vi.fn() };
 const fetchMock = vi.fn();
+const waitUntil = vi.fn();
 
 // 使っている書き換え(属性・中身・末尾への追加)だけをまねる
 class FakeHTMLRewriter {
@@ -37,7 +38,7 @@ async function open(path: string, ua = BROWSER_UA): Promise<Document> {
   const response = await onRequest({
     request: new Request(`https://hub.yamanashi.dev${path}`, { headers: { 'user-agent': ua } }),
     next: async () => new Response('', { headers: { 'content-type': 'text/html' } }),
-    waitUntil: vi.fn(),
+    waitUntil,
   } as unknown as Context);
   return new DOMParser().parseFromString(await response.text(), 'text/html');
 }
@@ -48,6 +49,7 @@ describe('イベントのページの meta', () => {
   beforeEach(() => {
     cache.match.mockReset().mockResolvedValue(undefined);
     cache.put.mockReset().mockResolvedValue(undefined);
+    waitUntil.mockReset();
     fetchMock.mockReset().mockImplementation(async () => Response.json(event));
     vi.stubGlobal('caches', { default: cache });
     vi.stubGlobal('fetch', fetchMock);
@@ -55,6 +57,7 @@ describe('イベントのページの meta', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
@@ -75,16 +78,36 @@ describe('イベントのページの meta', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it('ブラウザでは、カードを作るものより早く取得をあきらめる', async () => {
-    const timeout = vi.spyOn(AbortSignal, 'timeout');
-    await open('/event/415940');
-    await open('/event/415940', 'Twitterbot/1.0');
-    expect(timeout.mock.calls).toEqual([[1000], [5000]]);
+  it('API が遅いとき、ブラウザは1秒で表示し、取得は続けて次のために保存する', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(Response.json(event)), 1500)));
+    const opening = open('/event/415940');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(og(await opening, 'title')).toBe('Top');
+    expect(cache.put).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(500);
+    await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
+    expect(cache.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('API が遅くても、カードを作るものは待つ', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(Response.json(event)), 1500)));
+    const opening = open('/event/415940', 'Twitterbot/1.0');
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(og(await opening, 'title')).toBe('忘年会2026');
+  });
+
+  it('日時がおかしくても、サイト共通の内容でページを返す', async () => {
+    fetchMock.mockImplementation(async () => Response.json({ ...event, started_at: '+275760-09-13T00:00:00Z' }));
+    expect(og(await open('/event/415940'), 'title')).toBe('Top');
   });
 
   it.each([
     ['取得に失敗した', async () => { throw new Error('timeout'); }],
     ['イベントがない', async () => new Response('', { status: 404 })],
+    ['null が返った', async () => Response.json(null)],
+    ['イベントではないものが返った', async () => Response.json({ detail: 'error' })],
   ])('%s ときも、サイト共通の内容でページを返す', async (_name, respond) => {
     fetchMock.mockImplementation(respond);
     const page = await open('/event/415940');
