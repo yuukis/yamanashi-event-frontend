@@ -98,6 +98,15 @@ export function layoutTitle(measureAt: (size: number) => Measure, title: string,
   }
 }
 
+// 幅に収まる倍率を、大きいほうから探す
+export function fitScale(measureAt: (scale: number) => number, maxWidth: number): number {
+  let percent = 100;
+  while (percent > 50 && measureAt(percent / 100) > maxWidth) {
+    percent -= 2;
+  }
+  return percent / 100;
+}
+
 // サーバーの時間帯によらず日本時間で書くため、9時間ずらして UTC の値を読む
 function toJst(iso: string): Date {
   return new Date(new Date(iso).getTime() + 9 * 60 * 60 * 1000);

@@ -2,7 +2,8 @@ import { normalizeEventOgpVersion, parseEventOgpFile } from '../../../shared/eve
 import { IMAGE_PROXY_ALLOWED_HOSTS } from '../../../shared/imageProxy';
 
 const API_ORIGIN = 'https://api.event.yamanashi.dev';
-// 共有先は数秒しか待たないため、代わりの画像を返す時間を残す
+// 共有先は数秒しか待たないため、代わりの画像を返す時間を残す。
+// 画像を作るサーバーの期限(ogp/src/service.ts の TOTAL_TIMEOUT_MS)より長くすること。
 const OGP_TIMEOUT_MS = 4000;
 const FALLBACK_TIMEOUT_MS = 2000;
 const FALLBACK_CACHE_CONTROL = 'public, max-age=60';
@@ -13,9 +14,10 @@ function isImage(response: Response): boolean {
   return response.ok && (response.headers.get('content-type') ?? '').startsWith('image/');
 }
 
-async function fetchOgpImage(file: string): Promise<Response | null> {
+// 版も付けて取りに行く。付けないと、途中で保存された古い画像が新しい版として返ることがある。
+async function fetchOgpImage(file: string, query: string): Promise<Response | null> {
   try {
-    const upstream = await fetch(`${API_ORIGIN}/ogp/event/${file}`, { signal: AbortSignal.timeout(OGP_TIMEOUT_MS) });
+    const upstream = await fetch(`${API_ORIGIN}/ogp/event/${file}${query}`, { signal: AbortSignal.timeout(OGP_TIMEOUT_MS) });
     if (isImage(upstream)) {
       return new Response(upstream.body, {
         headers: {
@@ -67,7 +69,7 @@ async function fetchSiteImage(env: Env, requestUrl: URL): Promise<Response> {
   });
 }
 
-export const onRequestGet: PagesFunction<Env, 'file'> = async ({ request, params, env, waitUntil }) => {
+const handleRequest: PagesFunction<Env, 'file'> = async ({ request, params, env, waitUntil }) => {
   const file = String(params.file);
   const target = parseEventOgpFile(file);
   if (!target) {
@@ -76,16 +78,27 @@ export const onRequestGet: PagesFunction<Env, 'file'> = async ({ request, params
 
   const url = new URL(request.url);
   const version = normalizeEventOgpVersion(url.searchParams.get('v'));
-  const cacheKey = `${url.origin}/ogp/event/${file}${version && `?v=${version}`}`;
+  const query = version && `?v=${version}`;
+  const cacheKey = `${url.origin}/ogp/event/${file}${query}`;
   const cached = await caches.default.match(cacheKey);
   if (cached) {
     return cached;
   }
 
-  const image = await fetchOgpImage(file);
+  const image = await fetchOgpImage(file, query);
   if (image) {
     waitUntil(caches.default.put(cacheKey, image.clone()));
     return image;
   }
   return await fetchEventImage(target.uid) ?? await fetchSiteImage(env, url);
+};
+
+export const onRequestGet = handleRequest;
+
+// 先に種類だけを調べる共有先がある。用意しないと、サイトの HTML が返ってしまう。
+export const onRequestHead: PagesFunction<Env, 'file'> = async (context) => {
+  const { status, headers, body } = await handleRequest(context);
+  // 保存用に複製した側が読み終わるまで終わらないため、待たない
+  body?.cancel().catch(() => undefined);
+  return new Response(null, { status, headers });
 };

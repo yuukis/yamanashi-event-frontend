@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { onRequestGet } from '../functions/ogp/event/[file]';
+import { onRequestGet, onRequestHead } from '../functions/ogp/event/[file]';
 
 type Context = Parameters<typeof onRequestGet>[0];
 
@@ -23,14 +23,16 @@ function stubFetch(responses: Record<string, Response>) {
   return fetchMock;
 }
 
-function get(path: string): Promise<Response> {
-  return Promise.resolve(onRequestGet({
+function request(handler: typeof onRequestGet, path: string): Promise<Response> {
+  return Promise.resolve(handler({
     request: new Request(`https://hub.yamanashi.dev/ogp/event/${path}`),
     params: { file: path.split('?')[0] },
     env: { ASSETS: { fetch: async () => image('image/png') } },
     waitUntil: vi.fn(),
   } as unknown as Context));
 }
+
+const get = (path: string) => request(onRequestGet, path);
 
 describe('functions/ogp/event', () => {
   beforeEach(() => {
@@ -44,11 +46,20 @@ describe('functions/ogp/event', () => {
   });
 
   it('作られた画像を返し、版ごとに保存する', async () => {
-    stubFetch({ [OGP_URL]: image('image/jpeg') });
+    // 版を付けずに取りに行くと、途中で保存された古い画像が返ることがある
+    stubFetch({ [`${OGP_URL}?v=abc`]: image('image/jpeg') });
     const response = await get('415940.jpg?v=abc&x=1');
     expect(response.headers.get('content-type')).toBe('image/jpeg');
     expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
     expect(cache.put).toHaveBeenCalledWith('https://hub.yamanashi.dev/ogp/event/415940.jpg?v=abc', expect.any(Response));
+  });
+
+  it('HEAD には、GET と同じヘッダーを本文なしで返す', async () => {
+    stubFetch({ [OGP_URL]: image('image/jpeg') });
+    const response = await request(onRequestHead, '415940.jpg');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(await response.text()).toBe('');
   });
 
   it('保存済みなら、サーバーへ取りに行かない', async () => {

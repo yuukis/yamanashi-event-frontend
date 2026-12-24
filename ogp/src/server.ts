@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { normalizeEventOgpVersion } from '../../shared/eventOgp';
 import { createRenderer } from './render';
 import { createOgpService } from './service';
 
@@ -11,9 +12,9 @@ const {
 } = process.env;
 
 const PATH_PATTERN = /^\/ogp\/event\/([^/]+)$/;
-// 画像やロゴが取れなかったときは、少しあとに作り直せるようにする
-const COMPLETE_CACHE_CONTROL = 'public, max-age=86400';
-const INCOMPLETE_CACHE_CONTROL = 'public, max-age=300';
+const FINAL_CACHE_CONTROL = 'public, max-age=86400';
+// 画像やロゴが取れなかったときや、頼まれた版と違うものを返すときは、すぐに取り直せるようにする
+const TEMPORARY_CACHE_CONTROL = 'public, max-age=300';
 
 const getOgpImage = createOgpService({
   apiOrigin: API_ORIGIN,
@@ -22,7 +23,7 @@ const getOgpImage = createOgpService({
 });
 
 const server = createServer(async (req, res) => {
-  const path = (req.url ?? '').split('?')[0];
+  const [path, query] = (req.url ?? '').split('?');
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405).end();
     return;
@@ -37,7 +38,7 @@ const server = createServer(async (req, res) => {
     return;
   }
   try {
-    const result = await getOgpImage(file);
+    const result = await getOgpImage(file, normalizeEventOgpVersion(new URLSearchParams(query).get('v')));
     if (result.status !== 200) {
       res.writeHead(result.status, { 'Cache-Control': 'no-store' }).end();
       return;
@@ -45,7 +46,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': 'image/jpeg',
       'Content-Length': result.body.length,
-      'Cache-Control': result.isComplete ? COMPLETE_CACHE_CONTROL : INCOMPLETE_CACHE_CONTROL,
+      'Cache-Control': result.isFinal ? FINAL_CACHE_CONTROL : TEMPORARY_CACHE_CONTROL,
       'X-Content-Type-Options': 'nosniff',
     }).end(req.method === 'HEAD' ? undefined : result.body);
   } catch (err) {

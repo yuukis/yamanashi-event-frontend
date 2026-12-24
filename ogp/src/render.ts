@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { EVENT_OGP_HEIGHT as HEIGHT, EVENT_OGP_WIDTH as WIDTH, type OgpEvent } from '../../shared/eventOgp';
-import { cleanText, formatPeriod, layoutTitle, TITLE_BOX_FULL, TITLE_BOX_WITH_IMAGE, truncateToWidth } from './text';
+import { readImageSize } from './imageSize';
+import { cleanText, fitScale, formatPeriod, layoutTitle, TITLE_BOX_FULL, TITLE_BOX_WITH_IMAGE, truncateToWidth } from './text';
 
 const COLORS = {
   background: '#ffffff',
@@ -24,7 +25,10 @@ const FOOTER_TOP = HEIGHT - FOOTER_HEIGHT;
 const CONTENT_CENTER_Y = 312;
 const IMAGE = { x: 628, y: CONTENT_CENTER_Y - 156, width: 512, height: 312, radius: 18 };
 const LOGO = { y: 34, height: 80, maxWidth: 160, radius: 16 };
+const PERIOD_GAP = 14;
 const JPEG_QUALITY = 88;
+// 縦横がこれより大きい画像は、展開するとメモリを使い切るおそれがあるため使わない
+const MAX_IMAGE_PIXELS = 4096 * 4096;
 
 type Weight = 'Regular' | 'Medium' | 'Bold';
 
@@ -48,6 +52,24 @@ function registerFonts(dir: string): void {
 function setFont(ctx: SKRSContext2D, weight: Weight, size: number): void {
   const japanese = weight === 'Bold' ? 'OgpNotoBold' : 'OgpNotoMedium';
   ctx.font = `${size}px OgpRoboto${weight}, ${japanese}, OgpEmoji`;
+}
+
+// 使えない画像は、それだけを省く
+async function decodeImage(data: Buffer | null): Promise<Image | null> {
+  if (!data) {
+    return null;
+  }
+  const size = readImageSize(data);
+  if (!size || size.width * size.height > MAX_IMAGE_PIXELS) {
+    console.error('unsupported image', size);
+    return null;
+  }
+  try {
+    return await loadImage(data);
+  } catch (err) {
+    console.error('failed to decode image', err);
+    return null;
+  }
 }
 
 function clipRoundRect(ctx: SKRSContext2D, x: number, y: number, width: number, height: number, radius: number): void {
@@ -137,13 +159,24 @@ function drawDetails(ctx: SKRSContext2D, event: OgpEvent, hasImage: boolean): vo
     x += 104;
   }
   const { date, time } = formatPeriod(event.started_at, event.ended_at);
-  setFont(ctx, 'Bold', isCancelled ? 36 : 44);
-  ctx.fillStyle = COLORS.date;
-  ctx.fillText(date, x, y + 44);
-  x += measure(date) + 14;
-  setFont(ctx, 'Medium', isCancelled ? 26 : 30);
-  ctx.fillStyle = COLORS.subText;
-  ctx.fillText(time, x, y + 44);
+  const drawPeriodPart = (text: string, weight: Weight, partSize: number, color: string) => {
+    setFont(ctx, weight, partSize);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y + 44);
+    x += measure(text) + PERIOD_GAP;
+  };
+  const dateSize = isCancelled ? 36 : 44;
+  const timeSize = isCancelled ? 26 : 30;
+  // 年をまたぐときなど、長くて画像に隠れるときは縮める
+  const periodEnd = hasImage ? IMAGE.x - 20 : RIGHT;
+  const scale = fitScale((ratio) => {
+    setFont(ctx, 'Bold', dateSize * ratio);
+    const dateWidth = measure(date);
+    setFont(ctx, 'Medium', timeSize * ratio);
+    return dateWidth + PERIOD_GAP + measure(time);
+  }, periodEnd - x);
+  drawPeriodPart(date, 'Bold', dateSize * scale, COLORS.date);
+  drawPeriodPart(time, 'Medium', timeSize * scale, COLORS.subText);
   y += 74;
 
   setFont(ctx, 'Bold', size);
@@ -164,8 +197,8 @@ export function createRenderer(fontsDir: string): Renderer {
   registerFonts(fontsDir);
 
   return async (event, imageData, logoData) => {
-    const image = imageData && await loadImage(imageData);
-    const logo = logoData && await loadImage(logoData);
+    const image = await decodeImage(imageData);
+    const logo = await decodeImage(logoData);
     const canvas = createCanvas(WIDTH, HEIGHT);
     const ctx = canvas.getContext('2d');
 

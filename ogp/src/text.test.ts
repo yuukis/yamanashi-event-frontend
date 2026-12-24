@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanText, formatPeriod, layoutTitle, splitCharacters, TITLE_BOX_WITH_IMAGE, truncateToWidth, wrapTitle } from './text';
+import { cleanText, fitScale, formatPeriod, layoutTitle, splitCharacters, TITLE_BOX_WITH_IMAGE, truncateToWidth, wrapTitle } from './text';
 
 // 1文字の幅を10とする
 const measure = (text: string) => splitCharacters(text).length * 10;
@@ -66,5 +66,13 @@ describe('cleanText', () => {
   it('見えない制御文字を除き、ふつうの空白は残す', () => {
     expect(cleanText('IoT縛りの勉強会\u0010! IoTLT\b')).toBe('IoT縛りの勉強会! IoTLT');
     expect(cleanText(null)).toBe('');
+  });
+});
+
+describe('fitScale', () => {
+  it('収まるときは縮めず、収まらないときだけ縮める', () => {
+    expect(fitScale((scale) => 100 * scale, 100)).toBe(1);
+    const scale = fitScale((ratio) => 125 * ratio, 100);
+    expect(scale).toBe(0.8);
   });
 });
