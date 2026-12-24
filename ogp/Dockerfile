@@ -1,5 +1,6 @@
 # リポジトリの最上位をコンテキストにして作る(docker-compose.yml を参照)
-FROM node:24-slim AS build
+# 版を細かく書くのは、Dependabot に更新の PR を出してもらうため
+FROM node:24.24.0-slim AS build
 
 WORKDIR /repo/ogp
 COPY ogp/package.json ogp/package-lock.json ./
@@ -13,7 +14,7 @@ COPY shared /repo/shared
 COPY ogp/src ./src
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-slim
+FROM node:24.24.0-slim
 
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8002 FONTS_DIR=/app/fonts CACHE_DIR=/app/cache

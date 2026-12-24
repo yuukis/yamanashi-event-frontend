@@ -35,3 +35,32 @@ updates:
       # 正式対応するまで、7 以上は除外する。6.0 系への更新は届く。(#138)
       - dependency-name: typescript
         versions: [">=7.0.0"]
+
+  # OGP画像サーバー。マージしただけでは反映されず、サーバーでの更新が要る
+  # (ogp/README.md の「更新する」)。
+  - package-ecosystem: npm
+    directory: /ogp
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    groups:
+      ogp-minor-and-patch:
+        update-types:
+          - minor
+          - patch
+
+  # OGP画像サーバーの土台(Node.js のイメージ)
+  - package-ecosystem: docker
+    directory: /ogp
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    # メジャー更新は、esbuild の --target と合わせて手で上げる
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
