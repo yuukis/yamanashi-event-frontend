@@ -10,7 +10,7 @@ import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, type EventMeta } from '../shared/eventMeta';
-import { buildEventPageUrl, getEventUidFromPath, isEventPagePath } from '../src/utils/eventPage';
+import { buildEventPageUrl, getEventUidFromPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
@@ -65,6 +65,8 @@ const FETCH_TIMEOUT_MS = 5000;
 // ブラウザでイベントのページを開いたときは、これより長くは表示を待たせない
 const EVENT_PAGE_BROWSER_WAIT_MS = 1000;
 const EVENT_CACHE_CONTROL = 'public, max-age=60';
+// 恒久的な転送はブラウザに長く残るため、直せるように期限を付ける
+const EVENT_REDIRECT_CACHE_CONTROL = 'public, max-age=86400';
 const MAX_LIST_ITEMS = 300;
 // list_group_events の per_page 上限(APIドキュメント準拠)。bot向け
 // レンダリングはクリック操作ができないため、1回のフェッチで取得できる
@@ -109,12 +111,19 @@ export const onRequest: PagesFunction = async (context) => {
 
 const handleRequest: PagesFunction = async (context) => {
   const { request, next } = context;
+  const url = new URL(request.url);
+
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const redirect = resolveEventUidRedirect(url.pathname);
+    if (redirect) {
+      return redirectTo(redirect, url);
+    }
+  }
 
   if (request.method !== 'GET') {
     return next();
   }
 
-  const url = new URL(request.url);
   // スライドモードは投影用なので、本文は作らず、共有したときのタイトル・説明・画像だけを入れる。
   // bot かどうかによらず入れる(recap と同じ。UA で見分けられない共有先もあるため)。
   if (isSlidesPath(url.pathname)) {
@@ -154,6 +163,16 @@ const handleRequest: PagesFunction = async (context) => {
 
   return injectBotContent(templateResponse, data);
 };
+
+function redirectTo({ path, status }: { path: string; status: 301 | 302 }, from: URL): Response {
+  const to = new URL(path, from);
+  to.search = from.search;
+  const headers = new Headers({ location: to.toString() });
+  if (status === 301) {
+    headers.set('cache-control', EVENT_REDIRECT_CACHE_CONTROL);
+  }
+  return new Response(null, { status, headers });
+}
 
 // イベントのページは検索結果に出さないので、本文は作らず、共有したときのタイトル・説明・画像だけを入れる。
 // UA で見分けられない共有先もあるため、ブラウザにも同じものを返す。

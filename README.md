@@ -25,6 +25,17 @@ https://hub.yamanashi.dev
 
 Event data is sourced from [connpass](https://connpass.com) and community-provided event calendars/archives.
 
+## Linking to an event
+
+To link to an event from another app, append the `uid` returned by the [Yamanashi Tech Events API](https://api.event.yamanashi.dev/) to `/event/`, URL-encoded. The site redirects to the event's own page, so the app doesn't need to know how the short URLs are made.
+
+```
+https://hub.yamanashi.dev/event/event_415940%40connpass.com
+→ https://hub.yamanashi.dev/event/415940
+```
+
+A `uid` that contains `@` but has no page of its own redirects to the event's card on the top page.
+
 ## Getting Started
 
 ### Prerequisites

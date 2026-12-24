@@ -117,3 +117,39 @@ describe('イベントのページの meta', () => {
     expect(cache.put).not.toHaveBeenCalled();
   });
 });
+
+describe('uid を付けたURL', () => {
+  const next = vi.fn(async () => new Response(''));
+  const request = (path: string, method = 'GET') => onRequest({
+    request: new Request(`https://hub.yamanashi.dev${path}`, { method }), next, waitUntil,
+  } as unknown as Context);
+
+  beforeEach(() => {
+    next.mockClear();
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each(['GET', 'HEAD'])('%s を、API へ問い合わせずに短いURLへ転送する', async (method) => {
+    const response = await request('/event/event_415940@connpass.com?utm_source=push', method);
+    expect(response.status).toBe(301);
+    expect(response.headers.get('location')).toBe('https://hub.yamanashi.dev/event/415940?utm_source=push');
+    expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(next).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('ページのないイベントは、期限を付けずに一時的に転送する', async () => {
+    const response = await request('/event/abc%40google.com');
+    expect(response.status).toBe(302);
+    expect(response.headers.get('location')).toMatch(/^https:\/\/hub\.yamanashi\.dev\/#event-\w+$/);
+    expect(response.headers.get('cache-control')).toBeNull();
+  });
+
+  it('GET と HEAD 以外は転送しない', async () => {
+    await request('/event/event_415940@connpass.com', 'POST');
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+});
