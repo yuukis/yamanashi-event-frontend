@@ -207,10 +207,18 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
 
 // 活動中のコミュニティ1つ分の「棚」。左にプロフィールと活動のリズム、
 // 右に直近のイベントを並べる。
-export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now: Date }) {
+// eventsLabel は並べたイベントの一覧の読み上げ名(既定は「〇〇の直近のイベント」)。
+export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunityShelfData; now: Date; eventsLabel?: string }) {
   const { group } = shelf;
   const groupPath = buildGroupPagePath(group.key);
   const titleId = `community-${group.key}-title`;
+  const hasActivity = shelf.activityMonths.some((month) => month.count > 0 || month.upcomingCount > 0);
+  // 「この1年で0回開催」とは書かない
+  const stats = [
+    shelf.recentEventCount > 0 ? `この1年で${shelf.recentEventCount}回開催` : null,
+    shelf.isMonthly ? 'ほぼ毎月' : null,
+    (group.member_users_count ?? 0) > 0 ? `メンバー${group.member_users_count}人` : null,
+  ].filter((part): part is string => Boolean(part));
 
   return (
     <SurfaceCard as={'article'} aria-labelledby={titleId}>
@@ -229,21 +237,20 @@ export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now:
               )}
             </Box>
           </HStack>
-          <Stack spacing={'1.5'}>
-            <ActivityStrip months={shelf.activityMonths} />
-            <Text fontSize={'xs'} color={'fg.muted'}>
-              {[
-                `この1年で${shelf.recentEventCount}回開催`,
-                shelf.isMonthly ? 'ほぼ毎月' : null,
-                (group.member_users_count ?? 0) > 0 ? `メンバー${group.member_users_count}人` : null,
-              ].filter(Boolean).join(' · ')}
-            </Text>
-            {shelf.nextEvent && (
-              <Text fontSize={'xs'} color={'fg.impactStrong'} fontWeight={'bold'}>
-                次回 {formatShortDate(shelf.nextEvent.started_at, now)}
-              </Text>
-            )}
-          </Stack>
+          {(hasActivity || stats.length > 0 || shelf.nextEvent) && (
+            <Stack spacing={'1.5'}>
+              {/* 草に出す開催も予定もなければ、マス目ごと詰める */}
+              {hasActivity && <ActivityStrip months={shelf.activityMonths} />}
+              {stats.length > 0 && (
+                <Text fontSize={'xs'} color={'fg.muted'}>{stats.join(' · ')}</Text>
+              )}
+              {shelf.nextEvent && (
+                <Text fontSize={'xs'} color={'fg.impactStrong'} fontWeight={'bold'}>
+                  次回 {formatShortDate(shelf.nextEvent.started_at, now)}
+                </Text>
+              )}
+            </Stack>
+          )}
           <Link href={groupPath}
                 fontSize={'sm'}
                 fontWeight={'bold'}
@@ -264,7 +271,7 @@ export function CommunityShelf({ shelf, now }: { shelf: CommunityShelfData; now:
              display={'grid'}
              gridTemplateColumns={{ base: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }}
              gap={{ base: '2', md: '3' }}
-             aria-label={`${group.title}の直近のイベント`}
+             aria-label={eventsLabel ?? `${group.title}の直近のイベント`}
              >
           {shelf.shelfEvents.map((event) => (
             <Box as={'li'} key={event.uid} minW={0}>

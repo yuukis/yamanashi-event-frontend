@@ -6,24 +6,24 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { SurfaceCard } from '../components/PageLayout';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventImage } from '../components/EventImage';
-import { SkeletonEventListRows } from '../components/EventListCard';
-import { EventListView } from '../components/EventListView';
+import { CommunityShelf, CommunityShelfSkeleton } from '../components/CommunityShelf';
 import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from '../components/EventDetailParts';
 import { useEventBodyData } from '../components/useEventBodyData';
 import '../style.css';
-import { fetchEvent, fetchGroupEvents, fetchGroups } from '../utils/api';
+import { fetchEvent, fetchGroupEvents, fetchGroups, GROUPS_SUMMARY_FIELDS } from '../utils/api';
 import { getEventStatusText } from '../utils/eventDetail';
-import { enrichEventsWithGroups, isFutureEvent, isVisibleEvent } from '../utils/eventGroups';
+import { enrichEventsWithGroups, isVisibleEvent } from '../utils/eventGroups';
+import { activityWindowStart, buildEventPageShelf, type CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
+import { getNow } from '../utils/nowTicker';
 import { getEventUidFromKey } from '../utils/eventPage';
 import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
-import { sortByStartedAtAsc, sortByStartedAtDesc } from '../utils/eventSort';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
 
-const OTHER_EVENTS_COUNT = 3;
-const OTHER_EVENTS_FETCH_COUNT = 20;
+const SHELF_FETCH_PER_PAGE = 50;
+const SHELF_FETCH_MAX_PAGES = 3;
 
 // 説明文は、年を指定しないと最近のイベントのものしか取得できない
 function EventArticle({ event }: { event: EventWithGroup }) {
@@ -116,63 +116,71 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   );
 }
 
-// これから開催されるものを近い順に、足りなければ最近終わったものを出す
-function pickOtherEvents(events: EventWithGroup[], uid: string): EventWithGroup[] {
-  const now = new Date();
-  const others = events.filter((event) => event.uid !== uid && isVisibleEvent(event));
-  const upcoming = others.filter((event) => isFutureEvent(event, now)).sort(sortByStartedAtAsc);
-  const past = others.filter((event) => !isFutureEvent(event, now)).sort(sortByStartedAtDesc);
-  return [...upcoming, ...past].slice(0, OTHER_EVENTS_COUNT);
+// 草には直近12か月分が要るので、そこまで遡るか最後のページに着くまで取る。
+// 開催の多いコミュニティでも取りすぎないよう、ページ数には上限を置く。
+async function fetchShelfEvents(groupKey: string, now: Date): Promise<ApiEvent[]> {
+  const windowStart = activityWindowStart(now).getTime();
+  const events: ApiEvent[] = [];
+  for (let page = 1; page <= SHELF_FETCH_MAX_PAGES; page++) {
+    const result = await fetchGroupEvents(groupKey, { perPage: SHELF_FETCH_PER_PAGE, order: 'desc', page });
+    events.push(...result.events);
+    const oldest = result.events[result.events.length - 1];
+    const isLastPage = result.events.length < SHELF_FETCH_PER_PAGE || (result.totalPages !== null && page >= result.totalPages);
+    if (isLastPage || !oldest || new Date(oldest.started_at).getTime() < windowStart) {
+      break;
+    }
+  }
+  return events;
 }
 
+type ShelfState = { status: 'loading' } | { status: 'ready'; shelf: CommunityShelfData | null };
+
+// 主催コミュニティの棚。コミュニティ一覧と同じ見せ方で、表示中のイベントは外して並べる。
 // groups が null の間は、コミュニティの情報を取得中
-function OtherEvents({ event, groups }: { event: EventWithGroup; groups: ApiGroup[] | null }) {
-  // null: 取得中
-  const [others, setOthers] = useState<EventWithGroup[] | null>(null);
+function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGroup[] | null }) {
+  const [state, setState] = useState<ShelfState>({ status: 'loading' });
   const groupKey = event.is_registered_group ? event.group_key : null;
+  const group = groupKey ? groups?.find((candidate) => candidate.key === groupKey) ?? null : null;
   const isPending = groups === null && Boolean(event.group_key);
+  const [now] = useState(getNow);
 
   useEffect(() => {
-    if (!groupKey || !groups) {
+    if (!group) {
       return;
     }
     let isCancelled = false;
-    fetchGroupEvents(groupKey, { perPage: OTHER_EVENTS_FETCH_COUNT, order: 'desc' })
-      .then(({ events }) => {
+    setState({ status: 'loading' });
+    fetchShelfEvents(group.key, now)
+      .then((events) => {
         if (!isCancelled) {
-          setOthers(pickOtherEvents(enrichEventsWithGroups(events, groups), event.uid));
+          const shelf = buildEventPageShelf(group, events.filter(isVisibleEvent), now, event.uid);
+          setState({ status: 'ready', shelf: shelf.shelfEvents.length > 0 ? shelf : null });
         }
       })
       // おまけの一覧なので、取得できなければ出さないだけにする
       .catch(() => {
         if (!isCancelled) {
-          setOthers([]);
+          setState({ status: 'ready', shelf: null });
         }
       });
     return () => {
       isCancelled = true;
     };
-  }, [groupKey, groups, event.uid]);
+  }, [group, now, event.uid]);
 
-  if (!isPending && (!groupKey || others?.length === 0)) {
+  if (!isPending && (!group || (state.status === 'ready' && !state.shelf))) {
     return null;
   }
   return (
-    <Box as={'section'} aria-labelledby={'other-events'} mx={{ base: '-4', md: '0' }}>
-      <Heading as={'h2'} id={'other-events'} size={'md'} color={'fg.default'} mb={'3'} px={{ base: '4', md: '0' }}>
-        {event.group_name}のほかのイベント
+    <Box as={'section'} aria-labelledby={'host-community'}>
+      <Heading as={'h2'} id={'host-community'} size={'md'} color={'fg.default'} mb={'3'}>
+        主催コミュニティ
       </Heading>
-      {others ? (
-        <EventListView layout={'row'}
-                       items={others.map((other) => ({ event: other, summaryDescriptionYear: getEventDescriptionYear(other) }))}
-                       enableSummarizer
-                       showGroupName={false}
-                       />
+      {state.status === 'ready' && state.shelf ? (
+        <CommunityShelf shelf={state.shelf} now={now} eventsLabel={`${state.shelf.group.title}のほかのイベント`} />
       ) : (
-        // 一覧があとから入って、下のボタンの位置が動かないよう、場所を空けておく
-        <Box mx={{ base: '4', md: '0' }}>
-          <SkeletonEventListRows count={OTHER_EVENTS_COUNT} />
-        </Box>
+        // 棚があとから入って、下のボタンの位置が動かないよう、場所を空けておく
+        <CommunityShelfSkeleton />
       )}
     </Box>
   );
@@ -236,7 +244,7 @@ function Event() {
   // コミュニティの情報(ロゴなど)は、遅れたり取得できなかったりしてもイベントは見せる
   useEffect(() => {
     let isCancelled = false;
-    fetchGroups()
+    fetchGroups(GROUPS_SUMMARY_FIELDS)
       .catch(() => [])
       .then((fetched) => {
         if (!isCancelled) {
@@ -271,7 +279,7 @@ function Event() {
           {event && (
             <>
               <EventArticle key={event.uid} event={event} />
-              <OtherEvents event={event} groups={groups} />
+              <HostCommunity event={event} groups={groups} />
             </>
           )}
           {state.status !== 'loading' && (
