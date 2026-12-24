@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode, SyntheticEvent } from 'react';
+import type { ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -311,12 +311,6 @@ export function EventDescriptionSummary({
     onClose();
   };
 
-  // カード全体がリンクになっているため、パネル内の操作でカードの遷移が
-  // 起きないよう止める。
-  const stopCardNavigation = (e: SyntheticEvent) => {
-    e.stopPropagation();
-  };
-
   if (!isOpen) {
     return null;
   }
@@ -349,8 +343,6 @@ export function EventDescriptionSummary({
   return (
     <Box as={'section'}
          aria-label={'AIによる要約'}
-         data-event-summary
-         mt={'3'}
          p={'3'}
          bg={'bg.subtle'}
          border={'1px solid'}
@@ -358,10 +350,6 @@ export function EventDescriptionSummary({
          borderRadius={'lg'}
          color={'fg.secondary'}
          lineHeight={'1.7'}
-         onClick={stopCardNavigation}
-         onTouchStart={stopCardNavigation}
-         onTouchMove={stopCardNavigation}
-         onTouchEnd={stopCardNavigation}
          >
       <HStack justifyContent={'space-between'} mb={'2'}>
         <HStack spacing={'1.5'} color={'fg.muted'}>

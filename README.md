@@ -13,6 +13,7 @@ https://hub.yamanashi.dev
 ## Features
 
 - **Event listing** - Browse upcoming and past tech events in Yamanashi, grouped by year, with today's/ongoing events highlighted.
+- **Event details panel** - Pressing an event card opens a panel within the site (a side panel on screens 1280px or wider, a bottom sheet otherwise) with the date, venue, number of participants and the beginning of the description, and leads to the organizer's page to read on and apply. Cards of events that have not ended also link straight to that page.
 - **Filter by keyword or community** - Narrow down events by keyword tag or by the community (group) hosting them.
 - **Event calendar** - View a monthly mini calendar of events from the header, with a shareable iCalendar URL to subscribe from external calendar apps.
 - **New event indicators** - Newly added events are marked with a "NEW"/"新着あり" badge and an unread dot on the notification bell.

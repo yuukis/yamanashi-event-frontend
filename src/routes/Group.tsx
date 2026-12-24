@@ -408,6 +408,14 @@ function Group() {
     },
   ] : [];
 
+  // 共有リンク(#event-…)で開かれたとき、一覧が描画されてからそのイベントへ移動する。
+  const isReady = !data.isLoading && !data.errorMessage && !data.isNotFound;
+  useEffect(() => {
+    if (isReady) {
+      window.requestAnimationFrame(scrollToCurrentHash);
+    }
+  }, [isReady]);
+
   // 素のアンカーリンク(#blog-parts への遷移)に任せると、大きくスクロール
   // した際に固定ヘッダーの自動非表示ロジックが働いてヘッダーが消え、
   // scrollMarginTop の前提が崩れて着地位置がずれる。ホームページの

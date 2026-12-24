@@ -17,6 +17,8 @@ export const EVENTS_FIELDS = [
   'ended_at',
   'updated_at',
   'open_status',
+  'limit',
+  'accepted',
   'owner_name',
   'place',
   'address',

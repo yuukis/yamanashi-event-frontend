@@ -13,7 +13,7 @@ vi.mock('../utils/api', () => ({
 const OPEN_BUTTON = 'AIで要約';
 const CONTEXT = '要約対象は技術イベントの説明文です。イベント名は「React入門」ですが、要約文には原則として含めないでください。';
 
-// カードと同じく、要約が使える環境のときだけ開くボタン(=メニュー項目)を出す。
+// 詳細パネルと同じく、要約が使える環境のときだけ開くボタンを出す。
 function SummaryHarness({ enabled = true, descriptionYear }: { enabled?: boolean; descriptionYear?: number }) {
   const canSummarize = useEventSummarizerSupport(enabled);
   const [isOpen, setIsOpen] = useState(false);

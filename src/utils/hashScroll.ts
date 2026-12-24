@@ -26,8 +26,25 @@ export function jumpToAnchorInPage(anchorId: string): void {
 
 export const EVENT_CARD_HIGHLIGHT_EVENT = 'event-card-highlight';
 
+// 共有リンクで開かれたイベントのカードに、詳細パネルを開くよう伝えるイベント。
+export const EVENT_CARD_OPEN_EVENT = 'event-card-open';
+
 const EVENT_ANCHOR_PREFIX = 'event-';
 const DATE_ANCHOR_PREFIX = 'date-';
+
+// 外から共有リンクで来たときのアンカーID。カレンダーや通知からの移動(jumpToAnchor)も
+// 別のページからだと同じ URL を開くため、サイト内から来たときは除く。再読み込みや
+// 「戻る」で、閉じたパネルが開き直さないよう、新しく開いたときだけにする。
+function readSharedAnchorId(): string | null {
+  const id = window.location.hash.slice(1);
+  const [navigation] = performance.getEntriesByType?.('navigation') ?? [];
+  const isNewVisit = !navigation || (navigation as PerformanceNavigationTiming).type === 'navigate';
+  const isFromInside = document.referrer.startsWith(`${window.location.origin}/`);
+  return id.startsWith(EVENT_ANCHOR_PREFIX) && isNewVisit && !isFromInside ? id : null;
+}
+
+let sharedAnchorId = readSharedAnchorId();
+let hasRequestedSharedAnchor = false;
 
 export function scrollToCurrentHash() {
   const hash = window.location.hash;
@@ -52,12 +69,21 @@ export function scrollToCurrentHash() {
     if (id.startsWith(EVENT_ANCHOR_PREFIX)) {
       const card = target.closest<HTMLElement>('[data-event-card]') ?? target;
       highlightCard(card);
+      if (id === sharedAnchorId) {
+        sharedAnchorId = null;
+        card.dispatchEvent(new CustomEvent(EVENT_CARD_OPEN_EVENT));
+      }
     } else if (id.startsWith(DATE_ANCHOR_PREFIX)) {
       const dateKey = id.slice(DATE_ANCHOR_PREFIX.length);
       if (/^\d{8}$/.test(dateKey)) {
         document.querySelectorAll<HTMLElement>(`[data-event-date="${dateKey}"]`).forEach(highlightCard);
       }
     }
+  } else if (id === sharedAnchorId && !hasRequestedSharedAnchor) {
+    // 畳まれている一覧にあるときは、トップに開いてもらう。開いても見つからないときに
+    // 繰り返さないよう、頼むのは一度だけにする。
+    hasRequestedSharedAnchor = true;
+    window.dispatchEvent(new CustomEvent<string>(ANCHOR_NOT_RENDERED_EVENT, { detail: id }));
   }
 }
 

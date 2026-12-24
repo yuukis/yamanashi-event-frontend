@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import type { RefObject } from 'react';
 import {
   AspectRatio,
   Badge,
@@ -6,15 +7,8 @@ import {
   Grid,
   HStack,
   Heading,
-  IconButton,
   Image,
-  LinkBox,
-  LinkOverlay,
-  Menu,
-  MenuButton,
-  MenuDivider,
-  MenuItem,
-  MenuList,
+  Link,
   Portal,
   Popover,
   PopoverAnchor,
@@ -27,44 +21,29 @@ import {
   Tag,
   Text,
   Tooltip,
-  useToast,
+  chakra,
 } from '@chakra-ui/react';
-import { FaXTwitter } from 'react-icons/fa6';
-import { FiArchive, FiExternalLink, FiGlobe, FiLink, FiMap, FiMapPin, FiMoreHorizontal, FiUsers } from 'react-icons/fi';
-import { People, Star, StarFill } from '@chakra-icons/bootstrap';
+import { FiExternalLink, FiGlobe, FiMapPin, FiUsers } from 'react-icons/fi';
 import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
-import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
+import { getEventSourceLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
-import { buildEventShareUrl, buildXShareUrl, toEventShareContext } from '../utils/share';
-import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
 import { useLogoBackground } from '../utils/logoBackground';
-import { useEventSummarizerSupport } from './useEventSummarizerSupport';
-import { EventActionsDrawer } from './EventActionsDrawer';
+import { MarkButton } from './MarkButton';
+import { EventImage } from './EventImage';
+import { EventDetailPanel } from './EventDetailPanel';
 import { ShareButton, XShareButton } from './ShareButtons';
-import { ongoingDotPulse } from '../utils/animations';
-import { copyEventLink } from '../utils/copyEventLink';
-import { useEventBodyData, type EventBodyProps } from './useEventBodyData';
+import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/animations';
+import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
 
 const VISIBLE_KEYWORD_COUNT = 3;
 const SOON_DAYS = 14;
 // 開催中のカードは枠を2px に見せる。border を太くすると中身がずれるため、影で1px 足す。
 // 外側に足すと、同じ幅の固定見出し(SectionToolbar)の両脇からはみ出して見えるため、内側に描く。
 const ONGOING_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-impact-500)';
+const SELECTED_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-fg-primary)';
 
-// タブレット(PC の表示でタッチ操作)の長押しで、リンクのプレビュー・文字の選択・
-// ドラッグが始まらないようにする。マウスで使う PC には影響させない。
-const TOUCH_LONG_PRESS_STYLES = {
-  '@media (hover: none) and (pointer: coarse)': {
-    userSelect: 'none',
-    WebkitTouchCallout: 'none',
-    '& a': { WebkitUserDrag: 'none' },
-    // ロゴは別のリンクで、カードの長押しの対象外なので、ブラウザの動きを残す
-    '& a[data-group-logo]': { WebkitTouchCallout: 'default', WebkitUserDrag: 'auto' },
-    // AI要約もカードの長押しの対象外。文章を選択してコピーできるようにする
-    '& [data-event-summary]': { userSelect: 'text', WebkitTouchCallout: 'default' },
-    '& [data-event-summary] a': { WebkitUserDrag: 'auto' },
-  },
-};
+// カードを押している間の見た目。星や直行リンクを押したときは反応させない。
+const PRESSED = '&:has(> button:active)';
 
 type DayLabel = { text: string; emphasis: boolean };
 
@@ -130,14 +109,10 @@ function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string 
         <Box as={'a'}
              href={buildGroupPagePath(d.group_key!)}
              aria-label={label}
-             data-group-logo
              display={'block'}
              position={'relative'}
              zIndex={1}
              _hover={{ opacity: 0.8 }}
-             onTouchStart={d.handleGroupLogoTouch}
-             onTouchMove={d.handleGroupLogoTouch}
-             onTouchEnd={d.handleGroupLogoTouch}
              >
           {logo}
         </Box>
@@ -145,20 +120,6 @@ function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string 
     );
   }
   return logo;
-}
-
-type EventCardData = ReturnType<typeof useEventBodyData>;
-
-function getPlace(d: EventCardData) {
-  const isOnline = getEventArea(d.event) === 'online';
-  // 県外で会場名がないときは住所をそのまま出す。住所に都道府県名が入っている
-  // ので、前に添えると「東京都 · 東京都…」と重なってしまう。
-  const isAddressOnlyOutside = !d.event.place && getOutsidePrefecture(d.event) !== null;
-  const locality = isAddressOnlyOutside ? null : getEventLocality(d.event);
-  const placeText = isOnline
-    ? (d.event.place || 'オンライン')
-    : [locality, d.event.place || d.event.address].filter(Boolean).join(' · ');
-  return { isOnline, placeText };
 }
 
 type EventListItemProps = EventBodyProps & {
@@ -184,7 +145,7 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...r
   groupNameDisplay?: StackProps['display'];
   isStacked?: boolean;
 } & StackProps) {
-  const { isOnline, placeText } = getPlace(d);
+  const { isOnline, placeText } = d;
   const groupName = showGroupName ? d.group_name : null;
   if (!placeText && !groupName) {
     return null;
@@ -217,25 +178,76 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...r
   );
 }
 
-// onSummarize は要約が使える環境のときだけ渡され、メニューに項目が出る。
-function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; isOnline: boolean; onSummarize?: () => void } & StackProps) {
-  const toast = useToast();
+// カード全体を覆う、詳細パネルを開くボタン。星やロゴ、元ページへのリンクは
+// zIndex 1 でこの上に重ね、別々に押せるようにする。
+function OpenDetailButton({ d, triggerRef, borderRadius }: {
+  d: EventCardData;
+  triggerRef: RefObject<HTMLButtonElement>;
+  borderRadius?: string;
+}) {
   return (
-    <HStack spacing={'0'} position={'relative'} zIndex={1} flexShrink={0} {...rest}>
+    <chakra.button ref={triggerRef}
+                   type={'button'}
+                   aria-label={`${d.title} の詳細を見る`}
+                   aria-haspopup={'dialog'}
+                   aria-expanded={d.isDetailOpen}
+                   position={'absolute'}
+                   inset={'0'}
+                   borderRadius={borderRadius}
+                   cursor={'pointer'}
+                   sx={{ WebkitTapHighlightColor: 'transparent' }}
+                   _focusVisible={{ boxShadow: 'inset 0 0 0 3px var(--chakra-colors-primary-500)', outline: 'none' }}
+                   onClick={d.isDetailOpen ? d.closeDetail : d.openDetail}
+                   />
+  );
+}
+
+// パネルを開かずに元ページへ直接行くリンク。申し込みや当日の案内のために急いでいる人向けなので、
+// 終わったイベントには出さない(元ページへはパネルから行ける)。
+// タイトルより目立たないよう色をおさえ、星と押し間違えないよう間を空ける。
+function SourceLink({ d }: { d: EventCardData }) {
+  if (!d.event_url || d.has_ended) {
+    return null;
+  }
+  const label = getEventSourceLabel(d.event_url);
+  return (
+    <Link href={d.event_url}
+          isExternal
+          aria-label={`${label}で ${d.title} を開く（新しいタブ）`}
+          display={'inline-flex'}
+          alignItems={'center'}
+          justifyContent={'center'}
+          gap={'1'}
+          h={{ base: '2.75rem', md: '8' }}
+          px={'2'}
+          borderRadius={'md'}
+          fontSize={'sm'}
+          fontWeight={'medium'}
+          whiteSpace={'nowrap'}
+          color={'fg.muted'}
+          textDecoration={'none'}
+          _hover={{ bg: 'bg.muted', color: 'fg.primary' }}
+          >
+      {label}
+      <Box as={FiExternalLink} aria-hidden />
+    </Link>
+  );
+}
+
+function CardActions({ d, ...rest }: { d: EventCardData } & StackProps) {
+  return (
+    // スマホでは押せる範囲を 44px に広げ、見た目の位置と行の高さは余白を打ち消して保つ
+    <HStack spacing={'3'} position={'relative'} zIndex={1} flexShrink={0} mr={{ base: '-1.5', md: '0' }} my={{ base: '-1.5', md: '0' }} {...rest}>
+      <SourceLink d={d} />
       <Popover isOpen={d.isMarkPopoverOpen} onClose={d.onMarkPopoverClose} placement={'top-end'} isLazy>
         <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
           <PopoverAnchor>
-            <IconButton aria-label={d.attendanceMarkLabel}
-                        aria-pressed={d.isMarked}
-                        icon={d.isMarked ? <StarFill /> : <Star />}
+            <MarkButton isMarked={d.isMarked}
+                        label={d.attendanceMarkLabel}
                         size={'sm'}
-                        variant={d.isMarked ? 'solid' : 'ghost'}
-                        colorScheme={d.isMarked ? 'yellow' : 'gray'}
-                        color={d.isMarked ? undefined : 'fg.muted'}
-                        onClick={d.handleCardMarkClick}
-                        onTouchStart={d.handleMarkButtonTouch}
-                        onTouchMove={d.handleMarkButtonTouch}
-                        onTouchEnd={d.handleMarkButtonTouch}
+                        boxSize={{ base: '2.75rem', md: '8' }}
+                        variant={'ghost'}
+                        onToggle={d.handleCardMarkClick}
                         />
           </PopoverAnchor>
         </Tooltip>
@@ -257,89 +269,7 @@ function CardActions({ d, isOnline, onSummarize, ...rest }: { d: EventCardData; 
           </PopoverContent>
         </Portal>
       </Popover>
-      {d.isDesktopScreenSize ? (
-        <Menu placement={'bottom-end'} isLazy isOpen={d.isMenuOpen} onOpen={d.onMenuOpen} onClose={d.onMenuClose}>
-          <MenuButton as={IconButton}
-                      aria-label={'イベントのメニュー'}
-                      icon={<FiMoreHorizontal />}
-                      size={'sm'}
-                      variant={'ghost'}
-                      color={'fg.muted'}
-                      />
-          {/* 後ろに並ぶカードのボタン類(zIndex 1)に隠れないよう、body 直下に出す。 */}
-          <Portal>
-          <MenuList fontSize={'sm'} zIndex={'popover'}>
-            {d.event_url && (
-              <MenuItem icon={<FiExternalLink />} onClick={() => window.open(d.event_url)}>
-                情報提供元のページを開く
-              </MenuItem>
-            )}
-            {onSummarize && (
-              <MenuItem icon={<SummaryIcon />} onClick={onSummarize}>
-                どんなイベント？（AIで要約）
-              </MenuItem>
-            )}
-            {d.has_group_page && (
-              <MenuItem icon={<People />} onClick={() => window.open(buildGroupPagePath(d.group_key!), '_self')}>
-                コミュニティページを見る
-              </MenuItem>
-            )}
-            {d.address_array.length > 0 && !isOnline && (
-              <MenuItem icon={<FiMap />} onClick={() => window.open(d.event_map_url)}>
-                地図で見る
-              </MenuItem>
-            )}
-            <MenuItem icon={<FaXTwitter />} onClick={() => window.open(d.event_x_search_url)}>
-              {d.x_search_label}
-            </MenuItem>
-            {d.is_archive_event && d.archive_url && (
-              <MenuItem icon={<FiArchive />} onClick={() => window.open(d.archive_url!)}>
-                アーカイブ元を開く
-              </MenuItem>
-            )}
-            <MenuDivider />
-            <MenuItem icon={<FaXTwitter />} onClick={() => window.open(buildXShareUrl(toEventShareContext(d.event)))}>
-              X(Twitter)でシェア
-            </MenuItem>
-            <MenuItem icon={<FiLink />} onClick={() => copyEventLink(buildEventShareUrl(d.event.uid), toast)}>
-              リンクをコピー
-            </MenuItem>
-          </MenuList>
-          </Portal>
-        </Menu>
-      ) : (
-        <IconButton aria-label={'イベントのメニュー'}
-                    icon={<FiMoreHorizontal />}
-                    size={'sm'}
-                    variant={'ghost'}
-                    color={'fg.muted'}
-                    onClick={d.handleMenuButtonClick}
-                    onTouchStart={d.handleMenuButtonTouch}
-                    onTouchMove={d.handleMenuButtonTouch}
-                    onTouchEnd={d.handleMenuButtonTouch}
-                    />
-      )}
     </HStack>
-  );
-}
-
-function CardDrawer({ d }: { d: EventCardData }) {
-  return (
-    <EventActionsDrawer event={d.event}
-                        isOpen={d.isOpen}
-                        onClose={d.onClose}
-                        resetState={d.resetState}
-                        isMarked={d.isMarked}
-                        attendanceMarkLabel={d.attendanceMarkLabel}
-                        onMarkClick={d.handleDrawerMarkClick}
-                        nativeShareLabel={d.nativeShareLabel}
-                        hasGroupPage={d.has_group_page}
-                        hasAddress={d.address_array.length > 0}
-                        eventMapUrl={d.event_map_url}
-                        eventXSearchUrl={d.event_x_search_url}
-                        xSearchLabel={d.x_search_label}
-                        isArchiveEvent={d.is_archive_event}
-                        />
   );
 }
 
@@ -347,20 +277,22 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
   const d = useEventBodyData(data);
   const [isImageFailed, setIsImageFailed] = useState(false);
   const [isKeywordsExpanded, setIsKeywordsExpanded] = useState(false);
-  const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   const imageUrl = !isImageFailed ? d.event.image_url : null;
   const hasImage = Boolean(imageUrl);
   const layout = getLayout(hasImage);
+  // PC では一覧が見えたままなので、どのカードの詳細を開いているかを枠で示す
+  const isSelected = d.isDetailOpen && d.isSidePanel;
+  const ringShadow = isSelected ? SELECTED_RING_SHADOW : d.is_ongoing ? ONGOING_RING_SHADOW : null;
   const dayLabel = getDayLabel(d);
-  const { isOnline } = getPlace(d);
   const visibleKeywords = isKeywordsExpanded ? d.keywords : d.keywords.slice(0, VISIBLE_KEYWORD_COUNT);
   const hiddenKeywordCount = d.keywords.length - visibleKeywords.length;
 
   return (
     <>
-      <LinkBox as={'article'}
+      <Box as={'article'}
+               position={'relative'}
                ref={d.cardRef}
                id={d.anchorId}
                role={'group'}
@@ -372,7 +304,12 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                gridTemplateAreas={layout.areas}
                gridTemplateColumns={layout.columns}
                sx={{
-                 ...(d.isDesktopScreenSize && TOUCH_LONG_PRESS_STYLES),
+                 [PRESSED]: {
+                   transform: 'scale(0.985)',
+                   transitionDuration: '80ms',
+                   bg: d.is_ongoing ? 'bg.impactSubtleHover' : 'bg.subtle',
+                 },
+                 [REDUCED_MOTION]: { [PRESSED]: { transform: 'none' } },
                  [NARROW_SCREEN_MEDIA]: {
                    gridTemplateAreas: hasImage
                      ? `"date thumb" "title title" "meta meta" "foot foot"`
@@ -382,28 +319,18 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                columnGap={{ base: '3', md: '4' }}
                bg={d.is_ongoing ? 'bg.impactSubtle' : 'bg.surface'}
                border={'1px solid'}
-               borderColor={d.is_ongoing ? 'impact.500' : 'border.default'}
+               borderColor={isSelected ? 'fg.primary' : d.is_ongoing ? 'impact.500' : 'border.default'}
                borderRadius={'xl'}
-               boxShadow={d.is_ongoing ? ONGOING_RING_SHADOW : 'xs'}
+               boxShadow={ringShadow ?? 'xs'}
                p={{ base: '4', md: '5' }}
-               transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
+               transition={`${PRESS_TRANSITION}, background-color 150ms ease-out, box-shadow 150ms ease-out, border-color 150ms ease-out`}
                _hover={{
-                 md: d.is_ongoing
-                   ? { boxShadow: `${ONGOING_RING_SHADOW}, var(--chakra-shadows-md)` }
+                 md: ringShadow
+                   ? { boxShadow: `${ringShadow}, var(--chakra-shadows-md)` }
                    : { boxShadow: 'md', borderColor: 'border.strong' },
                }}
-               onTouchStart={d.handleTouchStart}
-               onTouchMove={d.handleTouchMove}
-               onTouchEnd={d.handleTouchEnd}
-               {...(d.isDesktopScreenSize && {
-                 onTouchCancel: d.resetState,
-                 onContextMenu: d.handleContextMenu,
-               })}
-               {...(!d.isDesktopScreenSize && {
-                 userSelect: 'none',
-                 _active: { bg: d.is_ongoing ? 'bg.impactSubtleHover' : 'bg.subtle' },
-               })}
                >
+        <OpenDetailButton d={d} triggerRef={triggerRef} borderRadius={'xl'} />
         <Box id={getEventAnchorId(d.event.uid)}
              position={'absolute'}
              top={'0'} left={'0'}
@@ -476,11 +403,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                      color={'fg.default'}
                      _groupHover={{ color: 'fg.primary' }}
                      >
-              {d.isDesktopScreenSize && d.event_url ? (
-                <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
-                  {d.title}
-                </LinkOverlay>
-              ) : d.title}
+              {d.title}
             </Heading>
             {d.is_new && !d.has_ended && (
               <Badge flexShrink={0} mt={'1'} bg={'bg.purpleMuted'} color={'fg.purple'} fontSize={'xs'}>NEW</Badge>
@@ -503,29 +426,12 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                alignSelf={'start'}
                pointerEvents={'none'}
                >
-            {/* 写真はクリックを奥のカード全体のリンク(LinkOverlay)へ通し、押すと
-                イベントページを開く。position: relative の箱はリンクの層より手前に
-                重なるため、そのままだとクリックを受け止めてしまう。 */}
+            {/* 写真はクリックを奥のカード全体のボタン(OpenDetailButton)へ通す。
+                position: relative の箱はボタンより手前に重なるため、そのままだと
+                クリックを受け止めてしまう。 */}
             <AspectRatio ratio={16 / 9} borderRadius={'md'} overflow={'hidden'} bg={'bg.muted'}>
               <Box>
-                <Box position={'absolute'}
-                     inset={'-4'}
-                     bgImage={`url(${JSON.stringify(imageUrl)})`}
-                     bgSize={'cover'}
-                     bgPosition={'center'}
-                     filter={'blur(16px)'}
-                     opacity={0.5}
-                     aria-hidden
-                     />
-                <Image src={imageUrl!}
-                       alt={''}
-                       loading={'lazy'}
-                       position={'relative'}
-                       w={'100%'}
-                       h={'100%'}
-                       fit={'contain'}
-                       onError={() => setIsImageFailed(true)}
-                       />
+                <EventImage src={imageUrl!} isLazy onError={() => setIsImageFailed(true)} />
               </Box>
             </AspectRatio>
             {/* ロゴはコミュニティのページへの別のリンクなので、押せるように戻す */}
@@ -540,12 +446,13 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
         )}
 
         {/* 下の段は写真(ロゴ)の列の右端まで広げる。キーワードを広く並べられ、
-            星・メニューのボタンは1行表示(EventListRow)と同じく右端にそろう。 */}
+            元ページへのリンクと星は1行表示(EventListRow)と同じく右端にそろう。 */}
         <HStack gridArea={'foot'} mt={'3'} spacing={'2'} align={'center'} minW={0}>
           {d.keywords.length > 0 && (
+            // 押せないタグとすき間は、奥のボタンへクリックを通す(pointerEvents)。
             // スマホではタグを1行に収め、はみ出しをフェードで隠す。「+N」は
             // その外側に置き、フェードに巻き込まれず常に押せるようにする。
-            <HStack spacing={'1.5'} minW={0} position={'relative'} zIndex={1}>
+            <HStack spacing={'1.5'} minW={0} position={'relative'} zIndex={1} pointerEvents={'none'}>
               <HStack spacing={'1.5'}
                       flexWrap={isKeywordsExpanded ? 'wrap' : { base: 'nowrap', md: 'wrap' }}
                       overflow={isKeywordsExpanded ? undefined : { base: 'hidden', md: 'visible' }}
@@ -575,6 +482,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                          {...(isClickable && {
                            as: 'button' as const,
                            cursor: 'pointer',
+                           pointerEvents: 'auto',
                            _hover: { borderColor: 'border.emphasized' },
                            onClick: () => d.onKeywordClick?.(keyword),
                          })}
@@ -596,10 +504,8 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                      color={'fg.muted'}
                      cursor={'pointer'}
                      aria-label={`キーワードをあと${hiddenKeywordCount}件表示`}
-                     onClick={(e: React.MouseEvent) => { e.stopPropagation(); setIsKeywordsExpanded(true); }}
-                     onTouchStart={d.handleMarkButtonTouch}
-                     onTouchMove={d.handleMarkButtonTouch}
-                     onTouchEnd={d.handleMarkButtonTouch}
+                     pointerEvents={'auto'}
+                     onClick={() => setIsKeywordsExpanded(true)}
                      >
                   +{hiddenKeywordCount}
                 </Tag>
@@ -607,28 +513,12 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
             </HStack>
           )}
           <CardActions d={d}
-                       isOnline={isOnline}
-                       onSummarize={canSummarize ? () => setIsSummaryOpen(true) : undefined}
                        ml={'auto'}
                        />
         </HStack>
+      </Box>
 
-        {/* 要約はカードの一番下に新しい行として開く。本文の列だけだと写真の列の分
-            狭くなるため、タイトルの左端から写真の列の右端まで広げる。 */}
-        {canSummarize && (
-          <Box gridColumn={{ base: '1 / -1', md: '2 / -1' }} position={'relative'} zIndex={1} minW={0}>
-            <EventDescriptionSummary eventUid={d.event.uid}
-                                     eventTitle={d.title}
-                                     eventUrl={d.event_url}
-                                     descriptionYear={d.summaryDescriptionYear}
-                                     isOpen={isSummaryOpen}
-                                     onClose={() => setIsSummaryOpen(false)}
-                                     />
-          </Box>
-        )}
-      </LinkBox>
-
-      <CardDrawer d={d} />
+      <EventDetailPanel d={d} triggerRef={triggerRef} />
     </>
   );
 }
@@ -660,14 +550,13 @@ export function SkeletonEventListCard() {
 
 export function EventListRow({ showGroupName = true, ...data }: EventListItemProps) {
   const d = useEventBodyData(data);
-  const canSummarize = useEventSummarizerSupport(d.enableSummarizer);
-  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const dayLabel = getDayLabel(d);
-  const { isOnline } = getPlace(d);
 
   return (
     <>
-      <LinkBox as={'article'}
+      <Box as={'article'}
+               position={'relative'}
                ref={d.cardRef}
                id={d.anchorId}
                role={'group'}
@@ -680,24 +569,16 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                gridTemplateAreas={{ base: `"date body actions"`, md: `"date body logo actions"` }}
                columnGap={{ base: '3', md: '4' }}
                alignItems={'center'}
-               // 標準表示のカード(p 4 / 5)と左右の余白をそろえ、日付と星・メニューの列を縦に合わせる
+               // 標準表示のカード(p 4 / 5)と左右の余白をそろえ、日付と星の列を縦に合わせる
                px={{ base: '4', md: '5' }}
                py={'3'}
-               sx={d.isDesktopScreenSize ? TOUCH_LONG_PRESS_STYLES : undefined}
+               bg={d.isDetailOpen && d.isSidePanel ? 'bg.primarySubtle' : undefined}
                transition={'background-color 150ms ease-out'}
-               _hover={{ md: { bg: 'bg.subtle' } }}
-               onTouchStart={d.handleTouchStart}
-               onTouchMove={d.handleTouchMove}
-               onTouchEnd={d.handleTouchEnd}
-               {...(d.isDesktopScreenSize && {
-                 onTouchCancel: d.resetState,
-                 onContextMenu: d.handleContextMenu,
-               })}
-               {...(!d.isDesktopScreenSize && {
-                 userSelect: 'none',
-                 _active: { bg: 'bg.subtle' },
-               })}
+               _hover={d.isDetailOpen && d.isSidePanel ? undefined : { md: { bg: 'bg.subtle' } }}
+               // 白い枠の中に並ぶため、縮めると枠とのすき間が見える。色だけで応える
+               sx={{ [PRESSED]: { bg: 'bg.muted' } }}
                >
+        <OpenDetailButton d={d} triggerRef={triggerRef} />
         <Box id={getEventAnchorId(d.event.uid)}
              position={'absolute'}
              top={'0'} left={'0'}
@@ -730,11 +611,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                      noOfLines={2}
                      _groupHover={{ color: 'fg.primary' }}
                      >
-              {d.isDesktopScreenSize && d.event_url ? (
-                <LinkOverlay href={d.event_url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
-                  {d.title}
-                </LinkOverlay>
-              ) : d.title}
+              {d.title}
             </Heading>
             {dayLabel && (
               <Badge flexShrink={0}
@@ -768,27 +645,11 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
         </Box>
 
         <CardActions d={d}
-                     isOnline={isOnline}
-                     onSummarize={canSummarize ? () => setIsSummaryOpen(true) : undefined}
                      gridArea={'actions'}
                      />
+      </Box>
 
-        {/* 要約は開いたときだけ行の下に出る(閉じているときは何も描画しない)。
-            PC ではタイトルの列からそろえ、スマホでは行の幅いっぱいに広げる。 */}
-        {canSummarize && (
-          <Box gridColumn={{ base: '1 / -1', md: '2 / -1' }} position={'relative'} zIndex={1} minW={0}>
-            <EventDescriptionSummary eventUid={d.event.uid}
-                                     eventTitle={d.title}
-                                     eventUrl={d.event_url}
-                                     descriptionYear={d.summaryDescriptionYear}
-                                     isOpen={isSummaryOpen}
-                                     onClose={() => setIsSummaryOpen(false)}
-                                     />
-          </Box>
-        )}
-      </LinkBox>
-
-      <CardDrawer d={d} />
+      <EventDetailPanel d={d} triggerRef={triggerRef} />
     </>
   );
 }

@@ -270,3 +270,68 @@ describe('jumpToAnchorInPage', () => {
     document.body.removeChild(target);
   });
 });
+
+describe('共有リンクで開いたとき', () => {
+  const ID = 'event-shared';
+  let card: HTMLElement;
+  let opened: number;
+
+  // 開いたときの URL は読み込み時に一度だけ見るため、モジュールを読み込み直す
+  async function visit({ referrer = '', type = 'navigate' } = {}) {
+    window.history.pushState({}, '', `/#${ID}`);
+    vi.spyOn(document, 'referrer', 'get').mockReturnValue(referrer);
+    const original = performance.getEntriesByType;
+    performance.getEntriesByType = (() => [{ type }]) as unknown as typeof performance.getEntriesByType;
+    vi.resetModules();
+    const loaded = await import('./hashScroll');
+    performance.getEntriesByType = original;
+    return loaded.scrollToCurrentHash;
+  }
+
+  beforeEach(() => {
+    opened = 0;
+    card = document.createElement('div');
+    card.setAttribute('data-event-card', '');
+    card.innerHTML = `<div id="${ID}"></div>`;
+    card.firstElementChild!.scrollIntoView = vi.fn();
+    card.addEventListener('event-card-open', () => { opened += 1; });
+  });
+
+  afterEach(() => {
+    card.remove();
+    vi.restoreAllMocks();
+    window.history.pushState({}, '', '/');
+  });
+
+  it('カードに詳細を開くよう一度だけ伝える', async () => {
+    document.body.appendChild(card);
+    const scroll = await visit({ referrer: 'https://t.co/' });
+    scroll();
+    scroll();
+    expect(opened).toBe(1);
+  });
+
+  it.each([
+    ['サイト内のカレンダーや通知から来たとき', { referrer: `${window.location.origin}/groups` }],
+    ['再読み込みしたとき', { type: 'reload' }],
+    ['「戻る」で戻ったとき', { type: 'back_forward' }],
+  ])('%s は開かない', async (_label, visitOptions) => {
+    document.body.appendChild(card);
+    (await visit(visitOptions))();
+    expect(opened).toBe(0);
+  });
+
+  it('畳まれていて見つからないときは、一覧を開くよう一度だけ頼み、描画されたら開く', async () => {
+    const requested: string[] = [];
+    const listener = (e: Event) => requested.push((e as CustomEvent<string>).detail);
+    window.addEventListener('anchor-not-rendered', listener);
+    const scroll = await visit();
+    scroll();
+    scroll();
+    expect(requested).toEqual([ID]);
+    document.body.appendChild(card);
+    scroll();
+    expect(opened).toBe(1);
+    window.removeEventListener('anchor-not-rendered', listener);
+  });
+});
