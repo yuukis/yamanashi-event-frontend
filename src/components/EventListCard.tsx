@@ -42,10 +42,10 @@ const SOON_DAYS = 14;
 // 開催中のカードは枠を2px に見せる。border を太くすると中身がずれるため、影で1px 足す。
 // 外側に足すと、同じ幅の固定見出し(SectionToolbar)の両脇からはみ出して見えるため、内側に描く。
 const ONGOING_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-impact-500)';
-const SELECTED_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-fg-primary)';
+export const SELECTED_RING_SHADOW = 'inset 0 0 0 1px var(--chakra-colors-fg-primary)';
 
 // カードを押している間の見た目。星や直行リンクを押したときは反応させない。
-const PRESSED = '&:has(> button:active)';
+export const PRESSED = '&:has(> button:active)';
 
 type DayLabel = { text: string; emphasis: boolean };
 
@@ -182,7 +182,7 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...r
 
 // カード全体を覆う、詳細パネルを開くボタン。星やロゴ、元ページへのリンクは
 // zIndex 1 でこの上に重ね、別々に押せるようにする。
-function OpenDetailButton({ d, triggerRef, borderRadius }: {
+export function OpenDetailButton({ d, triggerRef, borderRadius }: {
   d: EventCardData;
   triggerRef: RefObject<HTMLButtonElement>;
   borderRadius?: string;

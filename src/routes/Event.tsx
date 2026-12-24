@@ -15,6 +15,7 @@ import { fetchEvent, fetchGroupEvents, fetchGroups } from '../utils/api';
 import { getEventStatusText } from '../utils/eventDetail';
 import { enrichEventsWithGroups, isFutureEvent, isVisibleEvent } from '../utils/eventGroups';
 import { getEventUidFromKey } from '../utils/eventPage';
+import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { sortByStartedAtAsc, sortByStartedAtDesc } from '../utils/eventSort';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { CONTENT_MAX_W } from '../utils/layout';
@@ -25,12 +26,8 @@ const OTHER_EVENTS_COUNT = 3;
 const OTHER_EVENTS_FETCH_COUNT = 20;
 
 // 説明文は、年を指定しないと最近のイベントのものしか取得できない
-function getDescriptionYear(event: ApiEvent): number {
-  return Number(event.started_at.slice(0, 4));
-}
-
 function EventArticle({ event }: { event: EventWithGroup }) {
-  const d = useEventBodyData({ event, enableSummarizer: true, summaryDescriptionYear: getDescriptionYear(event) });
+  const d = useEventBodyData({ event, enableSummarizer: true, summaryDescriptionYear: getEventDescriptionYear(event) });
   const [isImageFailed, setIsImageFailed] = useState(false);
   const hasImage = Boolean(event.image_url) && !isImageFailed;
   // 2列のとき、画像があると左の列だけが長くなるため、リンクは右の列に置いて高さをそろえる
@@ -167,7 +164,7 @@ function OtherEvents({ event, groups }: { event: EventWithGroup; groups: ApiGrou
       </Heading>
       {others ? (
         <EventListView layout={'row'}
-                       items={others.map((other) => ({ event: other, summaryDescriptionYear: getDescriptionYear(other) }))}
+                       items={others.map((other) => ({ event: other, summaryDescriptionYear: getEventDescriptionYear(other) }))}
                        enableSummarizer
                        showGroupName={false}
                        />

@@ -24,6 +24,13 @@ import { getEventArea, getEventLocality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
 import type { ApiEvent, ApiGroup } from '../types/events';
 import { useLogoBackground } from '../utils/logoBackground';
+import { useMemo, useRef } from 'react';
+import { enrichEventsWithGroups } from '../utils/eventGroups';
+import { PRESS_TRANSITION, REDUCED_MOTION } from '../utils/animations';
+import { useEventBodyData } from './useEventBodyData';
+import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
+import { EventDetailPanel } from './EventDetailPanel';
+import { OpenDetailButton, PRESSED, SELECTED_RING_SHADOW } from './EventListCard';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -128,25 +135,47 @@ function EventThumbnail({ event, group }: { event: ApiEvent; group: ApiGroup }) 
   );
 }
 
+// 押すと、ほかの一覧のカードと同じく詳細パネルが開く。元ページへはパネルから行ける。
 function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext: boolean; group: ApiGroup; now: Date }) {
   const isOnline = getEventArea(event) === 'online';
   const place = isOnline ? 'オンライン' : (getEventLocality(event) ?? event.place);
+  const eventWithGroup = useMemo(() => enrichEventsWithGroups([event], [group])[0], [event, group]);
+  const d = useEventBodyData({
+    event: eventWithGroup,
+    enableSummarizer: true,
+    // 棚には去年のイベントも並ぶため、説明文は開催した年から引く
+    summaryDescriptionYear: getEventDescriptionYear(event),
+  });
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  // PC では棚が見えたままなので、どのカードの詳細を開いているかを枠で示す
+  const isSelected = d.isDetailOpen && d.isSidePanel;
+  const borderColor = isSelected ? 'fg.primary' : isNext ? 'impact.300' : 'border.default';
   return (
-    <LinkBox as={'article'}
-             role={'group'}
-             h={'100%'}
-             display={'grid'}
-             gridTemplateColumns={{ base: '6.5rem minmax(0, 1fr)', md: 'minmax(0, 1fr)' }}
-             alignItems={'start'}
-             bg={'bg.surface'}
-             border={'1px solid'}
-             borderColor={isNext ? 'impact.300' : 'border.default'}
-             borderRadius={'lg'}
-             overflow={'hidden'}
-             transition={'box-shadow 150ms ease-out, border-color 150ms ease-out'}
-             _hover={{ md: { boxShadow: 'md', borderColor: isNext ? 'impact.400' : 'border.strong' } }}
-             >
-      <Box alignSelf={{ base: 'stretch', md: 'auto' }} display={{ base: 'flex', md: 'block' }} alignItems={'center'} bg={'bg.muted'}>
+    <>
+    <Box as={'article'}
+         ref={d.cardRef}
+         position={'relative'}
+         role={'group'}
+         h={'100%'}
+         display={'grid'}
+         gridTemplateColumns={{ base: '6.5rem minmax(0, 1fr)', md: 'minmax(0, 1fr)' }}
+         alignItems={'start'}
+         bg={'bg.surface'}
+         border={'1px solid'}
+         borderColor={borderColor}
+         borderRadius={'lg'}
+         boxShadow={isSelected ? SELECTED_RING_SHADOW : undefined}
+         overflow={'hidden'}
+         transition={`${PRESS_TRANSITION}, box-shadow 150ms ease-out, border-color 150ms ease-out`}
+         _hover={isSelected ? undefined : { md: { boxShadow: 'md', borderColor: isNext ? 'impact.400' : 'border.strong' } }}
+         sx={{
+           [PRESSED]: { transform: 'scale(0.985)', transitionDuration: '80ms' },
+           [REDUCED_MOTION]: { [PRESSED]: { transform: 'none' } },
+         }}
+         >
+      <OpenDetailButton d={d} triggerRef={triggerRef} borderRadius={'lg'} />
+      {/* 画像は重なり順で奥のボタンより手前に来るため、押したときはボタンへ通す */}
+      <Box alignSelf={{ base: 'stretch', md: 'auto' }} display={{ base: 'flex', md: 'block' }} alignItems={'center'} bg={'bg.muted'} pointerEvents={'none'}>
         <Box w={'100%'}>
           <EventThumbnail event={event} group={group} />
         </Box>
@@ -166,20 +195,13 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
             </HStack>
           )}
         </HStack>
-        <Heading as={'h4'} fontSize={'sm'} lineHeight={'short'} color={'fg.default'} noOfLines={2}>
-          {event.event_url ? (
-            <LinkOverlay href={event.event_url}
-                         isExternal
-                         textDecoration={'none'}
-                         _hover={{ textDecoration: 'none' }}
-                         _groupHover={{ color: 'fg.primary' }}
-                         >
-              {event.title}
-            </LinkOverlay>
-          ) : event.title}
+        <Heading as={'h4'} fontSize={'sm'} lineHeight={'short'} color={isSelected ? 'fg.primary' : 'fg.default'} noOfLines={2} _groupHover={{ color: 'fg.primary' }}>
+          {event.title}
         </Heading>
       </Stack>
-    </LinkBox>
+    </Box>
+    <EventDetailPanel d={d} triggerRef={triggerRef} />
+    </>
   );
 }
 
