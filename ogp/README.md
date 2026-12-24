@@ -64,8 +64,10 @@ curl -fsS -o /tmp/ogp.jpg -w '%{http_code} %{content_type}\n' https://api.event.
 ### 更新する
 
 ```bash
-cd /opt/yamanashi-event-frontend && sudo git pull && cd ogp && sudo docker compose up -d --build
+cd /opt/yamanashi-event-frontend && sudo git pull && cd ogp && sudo docker compose build --pull && sudo docker compose up -d
 ```
+
+`ogp/` を変える PR（Dependabot の更新も含む）は、マージしただけでは反映されません。上のコマンドで更新してください。イメージに入っている OS の部品は、同じ版のまま中身だけ更新されることもあるため、変更がなくても定期的に実行してください。
 
 ### 止める
 
