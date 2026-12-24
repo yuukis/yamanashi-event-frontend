@@ -62,6 +62,9 @@ const BOT_UA_PATTERN =
   /bot|spider|crawl|slurp|facebookexternalhit|whatsapp|pinterest|embedly|quora link preview|outbrain|w3c_validator|google-inspectiontool|telegram/i;
 
 const FETCH_TIMEOUT_MS = 5000;
+// ブラウザでイベントのページを開いたときは、これより長くは表示を待たせない
+const EVENT_PAGE_BROWSER_TIMEOUT_MS = 1000;
+const EVENT_CACHE_CONTROL = 'public, max-age=60';
 const MAX_LIST_ITEMS = 300;
 // list_group_events の per_page 上限(APIドキュメント準拠)。bot向け
 // レンダリングはクリック操作ができないため、1回のフェッチで取得できる
@@ -97,6 +100,8 @@ type BotPageData = PageMeta & {
   bodyHtml: string;
 };
 
+type MiddlewareContext = Parameters<PagesFunction>[0];
+
 export const onRequest: PagesFunction = async (context) => {
   const response = await handleRequest(context);
   return withSecurityHeaders(response, new URL(context.request.url).pathname);
@@ -117,7 +122,7 @@ const handleRequest: PagesFunction = async (context) => {
   }
   const ua = request.headers.get('user-agent') ?? '';
   if (isEventPagePath(url.pathname)) {
-    return handleEventPage(url.pathname, ua, await next());
+    return handleEventPage(url.pathname, ua, context);
   }
   const page = resolvePage(url.pathname);
   if (!BOT_UA_PATTERN.test(ua)) {
@@ -151,17 +156,22 @@ const handleRequest: PagesFunction = async (context) => {
 };
 
 // イベントのページは検索結果に出さないので、本文は作らず、共有したときのタイトル・説明・画像だけを入れる。
-async function handleEventPage(pathname: string, ua: string, response: Response): Promise<Response> {
+// UA で見分けられない共有先もあるため、ブラウザにも同じものを返す。
+async function handleEventPage(pathname: string, ua: string, { next, waitUntil }: MiddlewareContext): Promise<Response> {
   const uid = getEventUidFromPath(pathname);
-  if (uid && (BOT_UA_PATTERN.test(ua) || isLinkPreviewUserAgent(ua))) {
-    try {
-      const event = await fetchEventByUid(uid);
-      if (event) {
-        return injectMetaOnly(response, buildEventMeta(event));
-      }
-    } catch (err) {
-      console.error('event page: failed to fetch data', err);
-    }
+  const isPreview = BOT_UA_PATTERN.test(ua) || isLinkPreviewUserAgent(ua);
+  const timeoutMs = isPreview ? FETCH_TIMEOUT_MS : EVENT_PAGE_BROWSER_TIMEOUT_MS;
+  const [response, event] = await Promise.all([
+    next(),
+    uid
+      ? fetchEventByUid(uid, timeoutMs, waitUntil).catch((err) => {
+        console.error('event page: failed to fetch data', err);
+        return null;
+      })
+      : null,
+  ]);
+  if (event) {
+    return injectMetaOnly(response, buildEventMeta(event));
   }
   const rewriter = new HTMLRewriter().on('head', new AppendHtmlHandler(EVENT_META_HEAD_HTML));
   // 取得できなかったときも、共有先のカードがトップページのものとして扱われないようにする
@@ -172,16 +182,27 @@ async function handleEventPage(pathname: string, ua: string, response: Response)
   return transformHtml(response, rewriter);
 }
 
-async function fetchEventByUid(uid: string): Promise<ApiEvent | null> {
+// 同じイベントが続けて開かれても API へ何度も問い合わせないよう、短い間だけ保存する
+async function fetchEventByUid(
+  uid: string,
+  timeoutMs: number,
+  waitUntil: MiddlewareContext['waitUntil'],
+): Promise<ApiEvent | null> {
   const url = withFields(`${EVENTS_API_URL}/${encodeURIComponent(uid)}`, EVENTS_FIELDS);
-  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  const cached = await caches.default.match(url);
+  if (cached) {
+    return sanitizeEventUrls(await cached.json() as ApiEvent);
+  }
+  const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   if (res.status === 404) {
     return null;
   }
   if (!res.ok) {
     throw new Error(`fetch failed: ${url} (${res.status})`);
   }
-  return sanitizeEventUrls(await res.json() as ApiEvent);
+  const event = await res.json() as ApiEvent;
+  waitUntil(caches.default.put(url, Response.json(event, { headers: { 'cache-control': EVENT_CACHE_CONTROL } })));
+  return sanitizeEventUrls(event);
 }
 
 function resolvePage(pathname: string): ResolvedPage | null {

@@ -19,8 +19,8 @@ const LARGE_CARD_HTML =
 
 const PREVIEW_UA_PATTERN = /preview|cardyb|hatena/i;
 
-// リンクのカードを作るために読みに来たものか。ブラウザではページの表示を待たせないよう、
-// イベントの取得をしない。ブラウザの UA は必ず Mozilla/ で始まる。
+// リンクのカードを作るために読みに来たものか。返す内容は同じだが、ブラウザでは表示を長く
+// 待たせないよう、イベントの取得を早めにあきらめる。ブラウザの UA は必ず Mozilla/ で始まる。
 export function isLinkPreviewUserAgent(userAgent: string): boolean {
   return !userAgent.startsWith('Mozilla/') || PREVIEW_UA_PATTERN.test(userAgent);
 }
