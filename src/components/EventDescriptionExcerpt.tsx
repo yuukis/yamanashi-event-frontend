@@ -6,7 +6,7 @@ import { getEventSourceLabel } from '../utils/eventDetail';
 import { htmlToTextBlocks, type TextBlock } from '../utils/htmlText';
 
 // およそ6行ぶん。全部は見せず、続きは主催者のページで読んでもらう。
-const EXCERPT_MAX_H = 176;
+const EXCERPT_MAX_H = 160;
 // 隠れている部分まで読み上げられないよう、描画する量もおさえる
 const EXCERPT_MAX_CHARS = 600;
 
@@ -89,7 +89,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear }:
            overflow={'hidden'}
            sx={hasMore ? { maskImage: 'linear-gradient(to bottom, black calc(100% - 3.5rem), transparent)' } : undefined}
            >
-        <Stack spacing={'2.5'} fontSize={'15px'} lineHeight={'1.75'} color={'fg.secondary'}>
+        <Stack spacing={'2'} fontSize={'15px'} lineHeight={'1.6'} color={'fg.secondary'}>
           {blocks.map(({ text, isHeading }, index) => (
             // コミュニティの説明文と同じく、見出しは太さだけを変え、ページの見出しの構造には入れない
             <Text key={index}
@@ -97,7 +97,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear }:
                   overflowWrap={'anywhere'}
                   fontWeight={isHeading ? 'bold' : undefined}
                   color={isHeading ? 'fg.default' : undefined}
-                  mb={isHeading ? '-1.5' : undefined}
+                  mb={isHeading ? '-1' : undefined}
                   >
               {text}
             </Text>
