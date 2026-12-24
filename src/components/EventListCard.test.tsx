@@ -332,32 +332,6 @@ describe.each([
     });
   });
 
-  describe('元ページへの直行リンク', () => {
-    const upcoming = { started_at: '2026-01-15T19:00:00+09:00', ended_at: '2026-01-15T21:00:00+09:00' };
-    const ongoing = { started_at: '2026-01-10T11:00:00+09:00', ended_at: '2026-01-10T13:00:00+09:00' };
-
-    it.each([
-      ['開催前・connpass', { ...upcoming, event_url: 'https://kofu.connpass.com/event/1/' }, 'connpass'],
-      ['開催中・それ以外', { ...ongoing, event_url: 'https://example.com/event/1' }, '開催ページ'],
-    ])('%s のイベントは、行き先を示して新しいタブで開く', (_label, overrides, label) => {
-      mockMatchMedia(true);
-      renderWithChakra(<Component event={makeEvent(overrides)} />);
-      const link = screen.getByRole('link', { name: `${label}で Sample Event を開く（新しいタブ）` });
-      expect(link).toHaveTextContent(label);
-      expect(link).toHaveAttribute('href', overrides.event_url);
-      expect(link).toHaveAttribute('target', '_blank');
-
-      fireEvent.click(link);
-      expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument();
-    });
-
-    it('終わったイベントには出さない', () => {
-      mockMatchMedia(true);
-      renderWithChakra(<Component event={pastEvent} />);
-      expect(screen.queryByRole('link', { name: /を開く（新しいタブ）/ })).not.toBeInTheDocument();
-    });
-  });
-
   describe('長押しのメニュー', () => {
     const target = makeEvent({ ...pastEvent, uid: 'press-1', event_url: 'https://kofu.connpass.com/event/1/' });
     const touch = { pointerType: 'touch', isPrimary: true, clientX: 10, clientY: 10 };
@@ -867,6 +841,37 @@ function resolveCssColor(value: string): string {
   probe.remove();
   return color;
 }
+
+describe('元ページへの直行リンク', () => {
+  const upcoming = { started_at: '2026-01-15T19:00:00+09:00', ended_at: '2026-01-15T21:00:00+09:00' };
+  const ongoing = { started_at: '2026-01-10T11:00:00+09:00', ended_at: '2026-01-10T13:00:00+09:00' };
+  const ended = { started_at: pastEvent.started_at, ended_at: pastEvent.ended_at };
+
+  it.each([
+    ['開催前・connpass', { ...upcoming, event_url: 'https://kofu.connpass.com/event/1/' }, 'connpass'],
+    ['開催中・それ以外', { ...ongoing, event_url: 'https://example.com/event/1' }, '開催ページ'],
+    ['終了後・connpass', { ...ended, event_url: 'https://kofu.connpass.com/event/1/' }, 'connpass'],
+  ])('標準表示では、%s のイベントに行き先を示して新しいタブで開くリンクを出す', (_label, overrides, label) => {
+    mockMatchMedia(true);
+    renderWithChakra(<EventListCard event={makeEvent(overrides)} />);
+    const link = screen.getByRole('link', { name: `${label}で Sample Event を開く（新しいタブ）` });
+    expect(link).toHaveTextContent(label);
+    expect(link).toHaveAttribute('href', overrides.event_url);
+    expect(link).toHaveAttribute('target', '_blank');
+
+    fireEvent.click(link);
+    expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['開催前', upcoming],
+    ['終了後', ended],
+  ])('コンパクト表示では、%s のイベントにも出さない', (_label, overrides) => {
+    mockMatchMedia(true);
+    renderWithChakra(<EventListRow event={makeEvent({ ...overrides, event_url: 'https://kofu.connpass.com/event/1/' })} />);
+    expect(screen.queryByRole('link', { name: /を開く（新しいタブ）/ })).not.toBeInTheDocument();
+  });
+});
 
 describe('EventListCard の開催中の強調', () => {
   beforeEach(() => {
