@@ -33,6 +33,7 @@ import {
 } from '../utils/communityDirectory';
 import { buildGroupsIndexJsonLd } from '../utils/structuredData';
 import { CONTENT_MAX_W } from '../utils/layout';
+import { settleAfterListRendered } from '../utils/hashScroll';
 import type { ApiEvent, ApiGroup } from '../types/events';
 
 const SKELETON_COUNT = 3;
@@ -133,6 +134,13 @@ function Groups() {
     : null;
 
   const isLoaded = !data.isLoading && !data.errorMessage;
+  // 棚のカードも詳細パネルを開くため、ほかの一覧と同じく、描画し終えたら開いていたパネルの後始末をする
+  // (戻ってきたときに、もう棚にないイベントを開いたままにしない)。
+  useEffect(() => {
+    if (isLoaded) {
+      window.requestAnimationFrame(settleAfterListRendered);
+    }
+  }, [isLoaded]);
   const hasNoMatch = isLoaded && visibleShelves.length === 0 && visibleOtherGroups.length === 0;
 
   return (

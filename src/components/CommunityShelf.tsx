@@ -28,6 +28,7 @@ import { useMemo, useRef } from 'react';
 import { enrichEventsWithGroups } from '../utils/eventGroups';
 import { PRESS_TRANSITION, REDUCED_MOTION } from '../utils/animations';
 import { useEventBodyData } from './useEventBodyData';
+import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { EventDetailPanel } from './EventDetailPanel';
 import { OpenDetailButton, PRESSED, SELECTED_RING_SHADOW } from './EventListCard';
 
@@ -143,7 +144,7 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
     event: eventWithGroup,
     enableSummarizer: true,
     // 棚には去年のイベントも並ぶため、説明文は開催した年から引く
-    summaryDescriptionYear: new Date(event.started_at).getFullYear(),
+    summaryDescriptionYear: getEventDescriptionYear(event),
   });
   const triggerRef = useRef<HTMLButtonElement>(null);
   // PC では棚が見えたままなので、どのカードの詳細を開いているかを枠で示す

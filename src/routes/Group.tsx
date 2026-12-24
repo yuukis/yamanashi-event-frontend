@@ -40,6 +40,7 @@ import { buildGroupPageUrl, buildGroupPagePath, buildGroupExternalLinks, buildGr
 import { buildGroupPageJsonLd } from '../utils/structuredData';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
 import { sanitizeDescriptionHtml } from '../utils/descriptionHtml';
+import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash, settleAfterListRendered } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
@@ -719,7 +720,7 @@ function Group() {
                   ) : (
                     <EventListView items={upcomingEvents.map((event) => ({
                                      event,
-                                     summaryDescriptionYear: new Date(event.started_at).getFullYear(),
+                                     summaryDescriptionYear: getEventDescriptionYear(event),
                                    }))}
                                    layout={'card'}
                                    enableSummarizer
@@ -741,7 +742,7 @@ function Group() {
                   ) : (
                     <EventListView items={pastEvents.map((event) => ({
                                      event,
-                                     summaryDescriptionYear: new Date(event.started_at).getFullYear(),
+                                     summaryDescriptionYear: getEventDescriptionYear(event),
                                    }))}
                                    layout={'row'}
                                    enableSummarizer

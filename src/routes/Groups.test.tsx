@@ -121,6 +121,21 @@ describe('Groups', () => {
     expect(within(panel).getAllByRole('link').some((link) => link.getAttribute('href') === eventUrl)).toBe(true);
   });
 
+  it('描画し終えたら、もう棚にないイベントのパネルを開いていた印を消す', async () => {
+    window.history.replaceState({ eventDetailUid: 'gone' }, '');
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 0;
+    });
+    mockData({ upcoming: [makeEvent({ uid: 'a2', group_key: 'aibase', title: 'AI BASE #13', started_at: '2026-12-20T10:00:00+09:00' })] });
+
+    renderGroupsPage();
+
+    await screen.findByRole('article', { name: 'AI BASE' });
+    await waitFor(() => expect(window.history.state?.eventDetailUid).toBeUndefined());
+    raf.mockRestore();
+  });
+
   it('narrows the active communities by theme and hides the inactive list while a theme is selected', async () => {
     const event = (uid: string, groupKey: string, keywords: string[]) => (
       makeEvent({ uid, group_key: groupKey, started_at: '2026-10-01T10:00:00+09:00', keywords })
