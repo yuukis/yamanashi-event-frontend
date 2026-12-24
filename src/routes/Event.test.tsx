@@ -65,6 +65,26 @@ describe('Event', () => {
     expect(document.title).toBe('忘年会2026 - Yamanashi Developer Hub');
   });
 
+  it('これから開催されるイベントは、カレンダーに登録できる', async () => {
+    renderPage();
+    const button = await screen.findByRole('button', { name: 'カレンダーに登録' });
+    await act(async () => button.click());
+    const google = await screen.findByRole('menuitem', { name: 'Google カレンダー' });
+    expect(google.getAttribute('href')).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE&/);
+    expect(screen.getByRole('menuitem', { name: 'Outlook' }).getAttribute('href')).toMatch(/^https:\/\/outlook\.live\.com\//);
+    expect(screen.getByRole('menuitem', { name: 'Apple カレンダー・その他(.ics)' })).toHaveAttribute('href', '/event/415940.ics');
+  });
+
+  it.each([
+    ['開催済み', { started_at: '2026-12-20T17:30:00+09:00', ended_at: '2026-12-20T19:30:00+09:00' }],
+    ['中止', { open_status: 'cancelled' }],
+  ])('%sのイベントには、カレンダーへの登録を出さない', async (_name, overrides) => {
+    vi.mocked(fetchEvent).mockResolvedValue({ ...event, ...overrides });
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'カレンダーに登録' })).not.toBeInTheDocument();
+  });
+
   it('同じコミュニティのほかのイベントを、自分自身と中止を除いて並べる', async () => {
     renderPage();
     const others = await screen.findByRole('region', { name: 'テック無尽のほかのイベント' });
@@ -79,7 +99,8 @@ describe('Event', () => {
     expect(await screen.findByText('中止になったイベント')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
     expect(screen.getByText('申し込み12人 / 定員20人')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '気になる' })).toBeInTheDocument();
+    // ほかのイベントのカードにも同じボタンがあるので、イベントの本文の中だけを見る
+    expect(within(screen.getByRole('article')).getByRole('button', { name: '気になる' })).toBeInTheDocument();
   });
 
   it('コミュニティの情報が取得できなくても、イベントは見せる', async () => {

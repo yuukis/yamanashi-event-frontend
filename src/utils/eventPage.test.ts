@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getEventAnchorId } from './eventAnchors';
-import { buildEventPagePath, getEventUidFromKey, getEventUidFromPath, isEventPagePath, resolveEventUidRedirect } from './eventPage';
+import { buildEventCalendarPath, buildEventPagePath, getEventUidFromCalendarPath, getEventUidFromKey, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from './eventPage';
 
 const CONNPASS_UID = 'event_415940@connpass.com';
 const ARCHIVE_UID = 'yama-web-2015-01-10-001@yamanashi-event-archive';
@@ -29,6 +29,25 @@ describe('イベントのページのURL', () => {
   it('ほかのページのURLには当てはまらない', () => {
     expect(isEventPagePath('/events/2026')).toBe(false);
     expect(isEventPagePath('/event/1/2')).toBe(false);
+  });
+});
+
+describe('カレンダーに登録する .ics のURL', () => {
+  it.each([
+    [CONNPASS_UID, '/event/415940.ics'],
+    [ARCHIVE_UID, '/event/yama-web-2015-01-10-001.ics'],
+  ])('%s の .ics のURLを作り、もとの uid に戻せる', (uid, path) => {
+    expect(buildEventCalendarPath(uid)).toBe(path);
+    expect(isEventCalendarPath(path)).toBe(true);
+    expect(getEventUidFromCalendarPath(path)).toBe(uid);
+  });
+
+  it('ページのないイベントには作らない', () => {
+    expect(buildEventCalendarPath('abc@google.com')).toBeNull();
+  });
+
+  it.each(['/event/415940', '/event.ics', '/event/1/2.ics'])('%s には当てはまらない', (path) => {
+    expect(isEventCalendarPath(path)).toBe(false);
   });
 });
 

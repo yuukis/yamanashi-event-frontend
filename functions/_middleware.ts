@@ -10,7 +10,8 @@ import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, type EventMeta } from '../shared/eventMeta';
-import { buildEventPageUrl, getEventUidFromPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
+import { buildEventPageUrl, getEventUidFromCalendarPath, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
+import { buildEventIcs } from '../src/utils/eventCalendar';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
@@ -113,6 +114,10 @@ const handleRequest: PagesFunction = async (context) => {
   const { request, next } = context;
   const url = new URL(request.url);
 
+  if ((request.method === 'GET' || request.method === 'HEAD') && isEventCalendarPath(url.pathname)) {
+    return handleEventCalendar(url.pathname, request.method, context);
+  }
+
   if (request.method === 'GET' || request.method === 'HEAD') {
     const redirect = resolveEventUidRedirect(url.pathname);
     if (redirect) {
@@ -196,6 +201,32 @@ async function handleEventPage(pathname: string, ua: string, { next, waitUntil }
     rewriter.on('meta[property="og:url"]', new AttrContentHandler('content', pageUrl));
   }
   return transformHtml(response, rewriter);
+}
+
+// 1件だけをカレンダーに登録する .ics。iPhone の Safari では、開くとそのまま追加の画面が出る
+async function handleEventCalendar(pathname: string, method: string, { waitUntil }: MiddlewareContext): Promise<Response> {
+  const uid = getEventUidFromCalendarPath(pathname);
+  let ics: string | null = null;
+  if (uid) {
+    try {
+      const event = await fetchEventByUid(uid, waitUntil);
+      ics = event && buildEventIcs(event);
+    } catch (err) {
+      console.error('event calendar: failed to fetch event', err);
+      return new Response('イベントを取得できませんでした', { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+    }
+  }
+  if (!ics) {
+    return new Response('イベントが見つかりませんでした', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+  const filename = pathname.split('/').pop()!;
+  return new Response(method === 'HEAD' ? null : ics, {
+    headers: {
+      'content-type': 'text/calendar; charset=utf-8',
+      'content-disposition': `attachment; filename="${filename}"`,
+      'cache-control': EVENT_CACHE_CONTROL,
+    },
+  });
 }
 
 // 間に合わなければ null

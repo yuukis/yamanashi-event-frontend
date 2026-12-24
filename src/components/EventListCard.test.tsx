@@ -458,6 +458,21 @@ describe.each([
         expect(within(panel).queryByText(/申し込み/)).not.toBeInTheDocument();
       });
 
+      it('これから開催されるイベントは、パネルからカレンダーに登録できる', async () => {
+        renderWithChakra(<Component event={{ ...upcoming, uid: 'event_415940@connpass.com' }} />);
+        const panel = await openDetail(upcoming.title);
+        await act(async () => within(panel).getByRole('button', { name: 'カレンダーに登録' }).click());
+        expect(await within(panel).findByRole('menuitem', { name: 'Google カレンダー' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/calendar\.google\.com\//));
+        expect(within(panel).getByRole('menuitem', { name: 'Outlook' })).toBeInTheDocument();
+        expect(within(panel).getByRole('menuitem', { name: 'Apple カレンダー・その他(.ics)' })).toHaveAttribute('href', '/event/415940.ics');
+      });
+
+      it('終わったイベントのパネルには、カレンダーへの登録を出さない', async () => {
+        renderWithChakra(<Component event={pastEvent} />);
+        const panel = await openDetail(pastEvent.title);
+        expect(within(panel).queryByRole('button', { name: 'カレンダーに登録' })).not.toBeInTheDocument();
+      });
+
       it('「詳細を閉じる」で閉じる', async () => {
         renderWithChakra(<Component event={upcoming} />);
         const panel = await openDetail(upcoming.title);
