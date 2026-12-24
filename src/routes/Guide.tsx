@@ -32,7 +32,6 @@ import { PageIntro } from '../components/PageLayout';
 import { SyncButton } from '../components/Sync';
 import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
-import { buildCurrentYearArchivePath } from '../utils/yearArchive';
 import { SLIDES_PATH } from '../utils/slides';
 import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
 
@@ -241,7 +240,7 @@ function Guide() {
                         >
                 画面上部のベルからブラウザの通知を、その隣のカレンダーのボタンから Google・Apple・Outlook のカレンダーへの登録を設定できます。X でもお知らせしています。
               </UsageRow>
-              <UsageRow icon={<FiArchive size={20} />} title={'過去のイベントをたどる'} link={<TextLink href={buildCurrentYearArchivePath()}>イベントアーカイブ</TextLink>}>
+              <UsageRow icon={<FiArchive size={20} />} title={'過去のイベントをたどる'} link={<TextLink href={'/events'}>イベントアーカイブ</TextLink>}>
                 このサイトに記録のあるイベントを、年ごとにさかのぼれます。
               </UsageRow>
             </UnorderedList>
