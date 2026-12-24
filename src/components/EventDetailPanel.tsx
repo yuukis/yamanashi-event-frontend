@@ -178,7 +178,6 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
   const endedCtaLabel = sourceLabel === 'connpass' ? 'connpassで開催ページを見る' : '開催ページを見る';
   const ctaLabel = d.has_ended ? endedCtaLabel : `${sourceLabel}で詳細・申し込み`;
   const seats = formatEventSeats(event, d.has_ended);
-  const address = event.address && event.address !== d.placeText ? event.address : null;
 
   return (
     <>
@@ -223,12 +222,12 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
 
         <Stack spacing={'3'} mt={'4'} fontSize={'15px'} color={'fg.default'}>
           <InfoRow icon={FiCalendar}>{formatEventPeriod(d.start_date, d.end_date)}</InfoRow>
-          {d.placeText && (
+          {d.venueText && (
             <InfoRow icon={d.isOnline ? FiGlobe : FiMapPin}
                      action={!d.isOnline && <ActionLink href={d.event_map_url} isExternal>地図で見る</ActionLink>}
                      >
-              {d.placeText}
-              {address && <Text fontSize={'sm'} color={'fg.muted'}>{address}</Text>}
+              {d.venueText}
+              {d.venueAddress && <Text fontSize={'sm'} color={'fg.muted'}>{d.venueAddress}</Text>}
             </InfoRow>
           )}
           {d.group_name && <CommunityRow d={d} />}

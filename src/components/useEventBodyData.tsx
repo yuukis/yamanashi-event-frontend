@@ -36,7 +36,10 @@ function getPlace(event: EventWithGroup) {
   const placeText = isOnline
     ? (event.place || 'オンライン')
     : [locality, event.place || event.address].filter(Boolean).join(' · ');
-  return { isOnline, placeText };
+  // 詳細パネルは住所も並べる。地名は住所から取り出したものなので、会場名の前に添えると必ず重なる。
+  const venueText = isOnline ? placeText : (event.place || event.address || '');
+  const venueAddress = event.address && !venueText.includes(event.address) ? event.address : null;
+  return { isOnline, placeText, venueText, venueAddress };
 }
 
 export type EventCardData = ReturnType<typeof useEventBodyData>;
@@ -66,7 +69,7 @@ export function useEventBodyData(data: EventBodyProps) {
 
   const title = event.title;
   const sub_title = event.catch;
-  const { isOnline, placeText } = getPlace(event);
+  const { isOnline, placeText, venueText, venueAddress } = getPlace(event);
   const event_url = event.event_url;
   const group_key = event.group_key;
   const group_name = event.group_name;
@@ -219,6 +222,8 @@ export function useEventBodyData(data: EventBodyProps) {
     keywords,
     isOnline,
     placeText,
+    venueText,
+    venueAddress,
     event_map_url,
     event_x_search_url,
     x_search_label,

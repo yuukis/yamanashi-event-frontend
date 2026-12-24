@@ -383,7 +383,8 @@ describe.each([
         expect(windowOpenSpy).not.toHaveBeenCalled();
         expect(within(panel).getByRole('heading', { name: upcoming.title })).toBeInTheDocument();
         expect(within(panel).getByText('開催まであと5日')).toBeInTheDocument();
-        expect(within(panel).getByText('甲府市 · サンプル会館')).toBeInTheDocument();
+        expect(within(panel).getByText('サンプル会館')).toBeInTheDocument();
+        expect(within(panel).getByText('山梨県甲府市丸の内1-1-1')).toBeInTheDocument();
         expect(within(panel).getByText('12人が参加予定 / 定員20人')).toBeInTheDocument();
         expect(within(panel).getByText('説明の本文です。')).toBeInTheDocument();
         const cta = within(panel).getByRole('link', { name: 'connpassで詳細・申し込み' });
@@ -455,6 +456,19 @@ describe.each([
         windowOpenSpy.mockRestore();
         writeTextSpy.mockRestore();
       });
+    });
+
+    it.each([
+      ['会場名がなければ、住所を一度だけ出す', '山梨県甲府市丸の内1-1-1', undefined, '山梨県甲府市丸の内1-1-1'],
+      ['県外でも、住所にある都道府県名は添えない', '東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', 'SUMIDA INNOVATION CORE'],
+    ])('会場: %s', async (_case, address, place, expected) => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={{ ...upcoming, address, place }} />);
+      const panel = await openDetail(upcoming.title);
+      expect(within(panel).getByText(expected)).toBeInTheDocument();
+      if (address !== expected) {
+        expect(within(panel).getByText(address)).toBeInTheDocument();
+      }
     });
 
     it.each([['PC', true], ['スマホ', false]])('%s で、共有リンクで開かれたときの合図でパネルを開く', async (_device, isDesktop) => {
