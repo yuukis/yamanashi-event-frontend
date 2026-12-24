@@ -9,7 +9,7 @@ import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGro
 import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
-import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent } from '../shared/eventMeta';
+import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, type EventMeta } from '../shared/eventMeta';
 import { buildEventPageUrl, getEventUidFromPath, isEventPagePath } from '../src/utils/eventPage';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
 import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
@@ -62,6 +62,9 @@ const BOT_UA_PATTERN =
   /bot|spider|crawl|slurp|facebookexternalhit|whatsapp|pinterest|embedly|quora link preview|outbrain|w3c_validator|google-inspectiontool|telegram/i;
 
 const FETCH_TIMEOUT_MS = 5000;
+// ブラウザでイベントのページを開いたときは、これより長くは表示を待たせない
+const EVENT_PAGE_BROWSER_WAIT_MS = 1000;
+const EVENT_CACHE_CONTROL = 'public, max-age=60';
 const MAX_LIST_ITEMS = 300;
 // list_group_events の per_page 上限(APIドキュメント準拠)。bot向け
 // レンダリングはクリック操作ができないため、1回のフェッチで取得できる
@@ -97,6 +100,8 @@ type BotPageData = PageMeta & {
   bodyHtml: string;
 };
 
+type MiddlewareContext = Parameters<PagesFunction>[0];
+
 export const onRequest: PagesFunction = async (context) => {
   const response = await handleRequest(context);
   return withSecurityHeaders(response, new URL(context.request.url).pathname);
@@ -117,7 +122,7 @@ const handleRequest: PagesFunction = async (context) => {
   }
   const ua = request.headers.get('user-agent') ?? '';
   if (isEventPagePath(url.pathname)) {
-    return handleEventPage(url.pathname, ua, await next());
+    return handleEventPage(url.pathname, ua, context);
   }
   const page = resolvePage(url.pathname);
   if (!BOT_UA_PATTERN.test(ua)) {
@@ -151,17 +156,19 @@ const handleRequest: PagesFunction = async (context) => {
 };
 
 // イベントのページは検索結果に出さないので、本文は作らず、共有したときのタイトル・説明・画像だけを入れる。
-async function handleEventPage(pathname: string, ua: string, response: Response): Promise<Response> {
+// UA で見分けられない共有先もあるため、ブラウザにも同じものを返す。
+async function handleEventPage(pathname: string, ua: string, { next, waitUntil }: MiddlewareContext): Promise<Response> {
   const uid = getEventUidFromPath(pathname);
-  if (uid && (BOT_UA_PATTERN.test(ua) || isLinkPreviewUserAgent(ua))) {
-    try {
-      const event = await fetchEventByUid(uid);
-      if (event) {
-        return injectMetaOnly(response, buildEventMeta(event));
-      }
-    } catch (err) {
-      console.error('event page: failed to fetch data', err);
-    }
+  const isPreview = BOT_UA_PATTERN.test(ua) || isLinkPreviewUserAgent(ua);
+  const loading = uid ? loadEventMeta(uid, waitUntil) : Promise.resolve(null);
+  // ブラウザが待つのをやめても、取得は最後まで続けて保存し、次に開いたときに使う
+  waitUntil(loading);
+  const [response, meta] = await Promise.all([
+    next(),
+    isPreview ? loading : resolveWithin(loading, EVENT_PAGE_BROWSER_WAIT_MS),
+  ]);
+  if (meta) {
+    return injectMetaOnly(response, meta);
   }
   const rewriter = new HTMLRewriter().on('head', new AppendHtmlHandler(EVENT_META_HEAD_HTML));
   // 取得できなかったときも、共有先のカードがトップページのものとして扱われないようにする
@@ -172,8 +179,37 @@ async function handleEventPage(pathname: string, ua: string, response: Response)
   return transformHtml(response, rewriter);
 }
 
-async function fetchEventByUid(uid: string): Promise<ApiEvent | null> {
+// 間に合わなければ null
+async function resolveWithin<T>(promise: Promise<T>, waitMs: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), waitMs);
+  });
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// 取得できなくても、内容がおかしくても、ページは表示できるよう null にする
+async function loadEventMeta(uid: string, waitUntil: MiddlewareContext['waitUntil']): Promise<EventMeta | null> {
+  try {
+    const event = await fetchEventByUid(uid, waitUntil);
+    return event && buildEventMeta(event);
+  } catch (err) {
+    console.error('event page: failed to build meta', err);
+    return null;
+  }
+}
+
+// 同じイベントが続けて開かれても API へ何度も問い合わせないよう、短い間だけ保存する
+async function fetchEventByUid(uid: string, waitUntil: MiddlewareContext['waitUntil']): Promise<ApiEvent | null> {
   const url = withFields(`${EVENTS_API_URL}/${encodeURIComponent(uid)}`, EVENTS_FIELDS);
+  const cached = await caches.default.match(url);
+  if (cached) {
+    return sanitizeEventUrls(await cached.json() as ApiEvent);
+  }
   const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (res.status === 404) {
     return null;
@@ -181,7 +217,13 @@ async function fetchEventByUid(uid: string): Promise<ApiEvent | null> {
   if (!res.ok) {
     throw new Error(`fetch failed: ${url} (${res.status})`);
   }
-  return sanitizeEventUrls(await res.json() as ApiEvent);
+  const event = await res.json() as ApiEvent | null;
+  // 不具合でイベントではないものが返ったときに、使ったり保存したりしない
+  if (event?.uid !== uid) {
+    throw new Error(`unexpected response: ${url}`);
+  }
+  waitUntil(caches.default.put(url, Response.json(event, { headers: { 'cache-control': EVENT_CACHE_CONTROL } })));
+  return sanitizeEventUrls(event);
 }
 
 function resolvePage(pathname: string): ResolvedPage | null {
