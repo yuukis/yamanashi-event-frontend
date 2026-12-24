@@ -40,7 +40,7 @@ import { buildGroupPageUrl, buildGroupPagePath, buildGroupExternalLinks, buildGr
 import { buildGroupPageJsonLd } from '../utils/structuredData';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
 import { sanitizeDescriptionHtml } from '../utils/descriptionHtml';
-import { scrollToCurrentHash } from '../utils/hashScroll';
+import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash, settleAfterListRendered } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
 import { useLogoBackground } from '../utils/logoBackground';
@@ -408,6 +408,14 @@ function Group() {
     },
   ] : [];
 
+  // 共有リンク(#event-…)で開かれたとき、一覧が描画されてからそのイベントへ移動する。
+  const isReady = !data.isLoading && !data.errorMessage && !data.isNotFound;
+  useEffect(() => {
+    if (isReady) {
+      window.requestAnimationFrame(settleAfterListRendered);
+    }
+  }, [isReady]);
+
   // 素のアンカーリンク(#blog-parts への遷移)に任せると、大きくスクロール
   // した際に固定ヘッダーの自動非表示ロジックが働いてヘッダーが消え、
   // scrollMarginTop の前提が崩れて着地位置がずれる。ホームページの
@@ -446,6 +454,29 @@ function Group() {
       }));
     }
   };
+
+  // 共有されたイベントがまだ読み込んでいない過去にあるときは、見つかるまで読み進める。
+  const [pendingAnchorId, setPendingAnchorId] = useState<string | null>(null);
+  useEffect(() => {
+    const handleAnchorNotRendered = (event: Event) => setPendingAnchorId((event as CustomEvent<string>).detail);
+    window.addEventListener(ANCHOR_NOT_RENDERED_EVENT, handleAnchorNotRendered);
+    return () => window.removeEventListener(ANCHOR_NOT_RENDERED_EVENT, handleAnchorNotRendered);
+  }, []);
+  useEffect(() => {
+    if (!pendingAnchorId || data.isLoading || data.isLoadingMorePastEvents) {
+      return;
+    }
+    if (document.getElementById(pendingAnchorId)) {
+      setPendingAnchorId(null);
+      jumpToAnchorInPage(pendingAnchorId);
+    } else if (data.hasMorePastEvents && !data.loadMorePastEventsErrorMessage) {
+      void handleLoadMorePastEvents();
+    } else {
+      setPendingAnchorId(null);
+    }
+    // handleLoadMorePastEvents は描画ごとに作り直されるため依存に含めない。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAnchorId, data]);
 
   useEffect(() => {
     if (!group) {

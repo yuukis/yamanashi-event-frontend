@@ -40,6 +40,23 @@ export function htmlToParagraphs(html: string): string[] {
     .filter(Boolean);
 }
 
+export type TextBlock = { text: string; isHeading: boolean };
+
+// 見出しかどうかを残して段落に分ける。目印には、本文に現れない制御文字を使う。
+const HEADING_MARK = '\u0001';
+
+export function htmlToTextBlocks(html: string): TextBlock[] {
+  const marked = html
+    .split(HEADING_MARK).join('')
+    .replace(/<h[1-6](?:\s[^>]*)?>/gi, `<p></p>${HEADING_MARK}`);
+  return htmlToParagraphs(marked)
+    .map((paragraph) => ({
+      text: paragraph.split(HEADING_MARK).join('').trim(),
+      isHeading: paragraph.startsWith(HEADING_MARK),
+    }))
+    .filter(({ text }) => text.length > 0);
+}
+
 export function htmlToText(html: string): string {
   return htmlToParagraphs(html).join(' ').replace(/\n/g, ' ');
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { htmlToParagraphs, htmlToText, truncateText } from './htmlText';
+import { htmlToParagraphs, htmlToText, htmlToTextBlocks, truncateText } from './htmlText';
 
 describe('htmlToParagraphs', () => {
   it('splits block-level elements into paragraphs and strips tags', () => {
@@ -73,5 +73,21 @@ describe('truncateText', () => {
 
     expect(result).toBe(`${'あ'.repeat(9)}…`);
     expect(result.length).toBe(10);
+  });
+});
+
+describe('htmlToTextBlocks', () => {
+  it('見出しだけに印を付ける', () => {
+    expect(htmlToTextBlocks('はじめに<h1 class="a">場所</h1>\n<p>小ホール</p><h2><strong>日時</strong></h2><hr><p>1月<br>17日</p>')).toEqual([
+      { text: 'はじめに', isHeading: false },
+      { text: '場所', isHeading: true },
+      { text: '小ホール', isHeading: false },
+      { text: '日時', isHeading: true },
+      { text: '1月\n17日', isHeading: false },
+    ]);
+  });
+
+  it('中身のない見出しは出さない', () => {
+    expect(htmlToTextBlocks('<h2><img src="a.png"></h2><p>本文</p>')).toEqual([{ text: '本文', isHeading: false }]);
   });
 });

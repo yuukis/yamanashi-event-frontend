@@ -1,9 +1,12 @@
-import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { HStack, Text, Button, useMediaQuery, useDisclosure, useToast } from '@chakra-ui/react';
 import { formatEventDateKey } from '../utils/eventAnchors';
-import { EVENT_CARD_HIGHLIGHT_EVENT } from '../utils/hashScroll';
+import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
+import { copyEventLink } from '../utils/copyEventLink';
+import { closeEventDetail, isEventDetailOpenOn, openEventDetail, registerEventCard, subscribeEventDetail, syncEventDetailHistory } from '../utils/eventDetailStore';
+import { EVENT_CARD_HIGHLIGHT_EVENT, EVENT_CARD_OPEN_EVENT } from '../utils/hashScroll';
 import { NATIVE_SHARE_LABEL } from './ShareButtons';
-import { isNativeShareSupported, shareEventViaNativeShare } from '../utils/share';
+import { buildEventShareUrl, isNativeShareSupported, shareEventViaNativeShare } from '../utils/share';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
@@ -24,6 +27,23 @@ export type EventBodyProps = {
   enableSummarizer?: boolean;
   summaryDescriptionYear?: number;
 };
+
+function getPlace(event: EventWithGroup) {
+  const isOnline = getEventArea(event) === 'online';
+  // 県外で会場名がないときは住所をそのまま出す。住所に都道府県名が入っている
+  // ので、前に添えると「東京都 · 東京都…」と重なってしまう。
+  const isAddressOnlyOutside = !event.place && getOutsidePrefecture(event) !== null;
+  const locality = isAddressOnlyOutside ? null : getEventLocality(event);
+  const placeText = isOnline
+    ? (event.place || 'オンライン')
+    : [locality, event.place || event.address].filter(Boolean).join(' · ');
+  // 詳細パネルは住所も並べる。地名は住所から取り出したものなので、会場名の前に添えると必ず重なる。
+  const venueText = isOnline ? placeText : (event.place || event.address || '');
+  const venueAddress = event.address && !venueText.includes(event.address) ? event.address : null;
+  return { isOnline, placeText, venueText, venueAddress };
+}
+
+export type EventCardData = ReturnType<typeof useEventBodyData>;
 
 export function useEventBodyData(data: EventBodyProps) {
   const event = data.event;
@@ -50,8 +70,7 @@ export function useEventBodyData(data: EventBodyProps) {
 
   const title = event.title;
   const sub_title = event.catch;
-  const address = event.address;
-  const place = event.place;
+  const { isOnline, placeText, venueText, venueAddress } = getPlace(event);
   const event_url = event.event_url;
   const group_key = event.group_key;
   const group_name = event.group_name;
@@ -64,11 +83,14 @@ export function useEventBodyData(data: EventBodyProps) {
   const event_x_search_url = buildEventXSearchUrl(event, start_date, has_ended);
   const x_search_label = getEventXSearchLabel(has_ended);
 
-  const address_array = [address, place].filter(Boolean);
+  const event_map_url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.address || event.place || '');
 
-  const event_map_url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address_array[0] || '');
-
-  const [isDesktopScreenSize] = useMediaQuery("(min-width: 768px)");
+  const [isDesktopScreenSize] = useMediaQuery("(min-width: 768px)", { ssr: false });
+  // どちらも最初の描画から正しい幅で判定する(ssr: false)。既定では最初だけ必ず狭い扱いになり、
+  // 共有リンクで開いた直後にシートが一瞬出てしまう。
+  // 詳細を右のパネルで開くか。これより狭いと、パネルがカードの星やリンクまで覆って
+  // 一覧と見比べられないため、下から出るシートにする。
+  const [isSidePanel] = useMediaQuery("(min-width: 1280px)", { ssr: false });
 
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHighlighted, setIsHighlighted] = useState(false);
@@ -94,13 +116,28 @@ export function useEventBodyData(data: EventBodyProps) {
     };
   }, []);
 
-  const isLongPressRef = useRef(false);
-  const pressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchStartPosRef = useRef<{ x: number; y: number } | null>(null);
-  const movedRef = useRef(false);
-  const isTouchingRef = useRef(false);
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const { isOpen: isMenuOpen, onOpen: onMenuOpen, onClose: closeMenu } = useDisclosure();
+  const uid = event.uid;
+  const [cardToken] = useState(() => Symbol('event-card'));
+  const isDetailOpen = useSyncExternalStore(subscribeEventDetail, () => isEventDetailOpenOn(uid, cardToken));
+  const openDetail = useCallback(() => {
+    openEventDetail(uid);
+  }, [uid]);
+  const closeDetail = useCallback(() => closeEventDetail(uid), [uid]);
+
+  useEffect(() => registerEventCard(uid, cardToken), [uid, cardToken]);
+
+  useEffect(() => {
+    if (isDetailOpen) {
+      syncEventDetailHistory(uid, !isSidePanel);
+    }
+  }, [isDetailOpen, uid, isSidePanel]);
+
+  useEffect(() => {
+    const card = cardRef.current;
+    card?.addEventListener(EVENT_CARD_OPEN_EVENT, openDetail);
+    return () => card?.removeEventListener(EVENT_CARD_OPEN_EVENT, openDetail);
+  }, [openDetail]);
+
   const { isOpen: isMarkPopoverOpen, onOpen: onMarkPopoverOpen, onClose: onMarkPopoverClose } = useDisclosure();
   const toast = useToast();
 
@@ -119,8 +156,7 @@ export function useEventBodyData(data: EventBodyProps) {
     return nowMarked;
   };
 
-  const handleCardMarkClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleCardMarkClick = () => {
     const nowMarked = toggleAttendanceMark();
     if (!nowMarked) {
       onMarkPopoverClose();
@@ -143,7 +179,10 @@ export function useEventBodyData(data: EventBodyProps) {
               if (isNativeShareSupported()) {
                 shareEventViaNativeShare(event, toast, onToastClose);
               } else {
-                onOpen();
+                // 通知が出ている間に絞り込みでカードが消えていたら、パネルの代わりにリンクをコピーする
+                if (!openEventDetail(uid)) {
+                  copyEventLink(buildEventShareUrl(uid), toast);
+                }
                 onToastClose();
               }
             }}>
@@ -155,172 +194,6 @@ export function useEventBodyData(data: EventBodyProps) {
     }
   };
 
-  const handleMarkButtonTouch = (e: React.TouchEvent) => {
-    e.stopPropagation();
-  };
-
-  const handleDrawerMarkClick = () => {
-    toggleAttendanceMark();
-  };
-
-  const handleGroupLogoTouch = (e: React.TouchEvent) => {
-    e.stopPropagation();
-  };
-
-  const handleMenuButtonClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onOpen();
-  };
-  const handleMenuButtonTouch = (e: React.TouchEvent) => {
-    e.stopPropagation();
-  };
-
-  const [isScrolling, setIsScrolling] = useState(false);
-  const isScrollingRef = useRef(false);
-  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    let lastScrollY = window.scrollY;
-
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-
-      if (Math.abs(currentScrollY - lastScrollY) > 5) {
-        setIsScrolling(true);
-        isScrollingRef.current = true;
-
-        if (scrollTimerRef.current) {
-          clearTimeout(scrollTimerRef.current);
-        }
-
-        scrollTimerRef.current = setTimeout(() => {
-          setIsScrolling(false);
-          isScrollingRef.current = false;
-        }, 150);
-      }
-
-      lastScrollY = currentScrollY;
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-      if (scrollTimerRef.current) {
-        clearTimeout(scrollTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    // Portal で描くメニューや吹き出しの中のタッチも React の親子関係で届くため、
-    // カードの外のものは除く
-    if (!cardRef.current?.contains(e.target as Node)) {
-      return;
-    }
-    isTouchingRef.current = true;
-
-    // touchstart は指ごとに届く。前の指のタイマーを残すと、離したあとに長押しが成立する
-    if (pressTimerRef.current) {
-      clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
-    }
-    if (e.touches.length > 1) {
-      movedRef.current = true;
-      return;
-    }
-    if (isScrolling) {
-      return;
-    }
-
-    const touch = e.touches[0];
-    touchStartPosRef.current = { x: touch.clientX, y: touch.clientY };
-    movedRef.current = false;
-
-    const timer = setTimeout(() => {
-      if (!movedRef.current && !isScrollingRef.current) {
-        isLongPressRef.current = true;
-        if (isDesktopScreenSize) {
-          onMenuOpen();
-        } else {
-          onOpen();
-        }
-      }
-    }, 600);
-    pressTimerRef.current = timer;
-  };
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!touchStartPosRef.current || isScrolling) return;
-
-    const touch = e.touches[0];
-    const dx = Math.abs(touch.clientX - touchStartPosRef.current.x);
-    const dy = Math.abs(touch.clientY - touchStartPosRef.current.y);
-
-    if (dx > 8 || dy > 8) {
-      movedRef.current = true;
-      if (pressTimerRef.current) {
-        clearTimeout(pressTimerRef.current);
-        pressTimerRef.current = null;
-      }
-    }
-  };
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (pressTimerRef.current) {
-      clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
-    }
-
-    // 長押しのあと指を離したときのクリックで、リンクやタグが押されないようにする
-    if (isLongPressRef.current && e.cancelable) {
-      e.preventDefault();
-    }
-
-    // PC の表示(タブレット)では、タップはカード全体のリンクに任せる
-    if (event_url && !isDesktopScreenSize && !isScrolling && !isLongPressRef.current && !movedRef.current && touchStartPosRef.current) {
-      window.open(event_url, '_self');
-    }
-    resetState();
-  };
-  // タブレットの長押しで、ブラウザのリンクのメニューが重ならないようにする。
-  // マウスの右クリックではこれまでどおり出す。
-  const handleContextMenu = (e: React.MouseEvent) => {
-    if (isTouchingRef.current) {
-      e.preventDefault();
-    }
-  };
-  // Chakra の Menu は、前に外側で始まったスクロールを覚えていて、長押しの指を離す動きを
-  // 外側のタップとみなして閉じることがある。Menu のほうが先に touchend を受けるため、
-  // 長押しが成立してから handleTouchEnd で戻すまでの間は、閉じる合図を無視する
-  const onMenuClose = () => {
-    if (!isLongPressRef.current) {
-      closeMenu();
-    }
-  };
-  const resetState = () => {
-    isTouchingRef.current = false;
-    isLongPressRef.current = false;
-    movedRef.current = false;
-    touchStartPosRef.current = null;
-    if (pressTimerRef.current) {
-      clearTimeout(pressTimerRef.current);
-      pressTimerRef.current = null;
-    }
-  }
-
-  useEffect(() => {
-    if (!isOpen) {
-      resetState();
-    }
-  }, [isOpen]);
-
-  // 画面の回転でスマホの表示に変わるとメニューは消える。開いた状態を残すと、
-  // 戻したときに勝手に開いてしまう
-  useEffect(() => {
-    if (!isDesktopScreenSize) {
-      closeMenu();
-    }
-  }, [isDesktopScreenSize, closeMenu]);
-
   return {
     event,
     anchorId: data.anchorId,
@@ -331,6 +204,7 @@ export function useEventBodyData(data: EventBodyProps) {
 
     now_year,
     start_date,
+    end_date,
     start_year,
     start_month,
     start_day,
@@ -352,22 +226,23 @@ export function useEventBodyData(data: EventBodyProps) {
     is_archive_event,
     archive_url,
     keywords,
-    address_array,
+    isOnline,
+    placeText,
+    venueText,
+    venueAddress,
     event_map_url,
     event_x_search_url,
     x_search_label,
 
     isDesktopScreenSize,
+    isSidePanel,
     isMarked,
     cardRef,
     isHighlighted,
 
-    isOpen,
-    onOpen,
-    onClose,
-    isMenuOpen,
-    onMenuOpen,
-    onMenuClose,
+    isDetailOpen,
+    openDetail,
+    closeDetail,
     isMarkPopoverOpen,
     onMarkPopoverClose,
 
@@ -377,15 +252,6 @@ export function useEventBodyData(data: EventBodyProps) {
     nativeShareLabel,
 
     handleCardMarkClick,
-    handleMarkButtonTouch,
-    handleDrawerMarkClick,
-    handleGroupLogoTouch,
-    handleMenuButtonClick,
-    handleMenuButtonTouch,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
-    handleContextMenu,
-    resetState,
+    toggleAttendanceMark,
   };
 }

@@ -39,7 +39,7 @@ import { fetchEvents, fetchGroups } from '../utils/api';
 import { useAutoRefresh } from '../utils/autoRefresh';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
-import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash } from '../utils/hashScroll';
+import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, settleAfterListRendered } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import { buildCurrentYearArchivePath, buildYearArchivePath, getYearBeforeLoadedEvents } from '../utils/yearArchive';
@@ -196,7 +196,7 @@ function Root() {
       return;
     }
 
-    window.requestAnimationFrame(scrollToCurrentHash);
+    window.requestAnimationFrame(settleAfterListRendered);
   }, [data.errorMessage, data.isLoading]);
 
   // ヘッダーのカレンダーや通知、右カラムのパネルから、まだ描画されていない

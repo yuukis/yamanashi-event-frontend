@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ReactNode, SyntheticEvent } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -16,12 +16,8 @@ import {
   UnorderedList,
 } from '@chakra-ui/react';
 import { LuSparkles } from 'react-icons/lu';
-import { fetchEventDescription } from '../utils/api';
-import {
-  SummarizerUnavailableError,
-  getEventDescriptionSummarizerStatus,
-  streamEventDescriptionSummary,
-} from '../utils/summarizer';
+import { getEventSummary, startEventSummary, subscribeEventSummaries, updateEventSummary } from '../utils/eventSummaryStore';
+import { getEventDescriptionSummarizerStatus } from '../utils/summarizer';
 
 export const SummaryIcon = LuSparkles;
 
@@ -33,9 +29,6 @@ type EventDescriptionSummaryProps = {
   isOpen: boolean;
   onClose: () => void;
 };
-
-// confirm-download: AIモデルのダウンロードが必要なため、始める前に確認している状態。
-type SummaryStatus = 'idle' | 'confirm-download' | 'loading' | 'done' | 'error';
 
 type MarkdownListItem = {
   text: string;
@@ -216,82 +209,24 @@ export function EventDescriptionSummary({
   isOpen,
   onClose,
 }: EventDescriptionSummaryProps) {
-  const [summaryStatus, setSummaryStatus] = useState<SummaryStatus>('idle');
-  const [summaryText, setSummaryText] = useState('');
-  const [summaryError, setSummaryError] = useState('');
-  const [summaryDownloadProgress, setSummaryDownloadProgress] = useState<number | null>(null);
-  const isSummaryMountedRef = useRef(true);
-
-  useEffect(() => {
-    isSummaryMountedRef.current = true;
-    return () => {
-      isSummaryMountedRef.current = false;
-    };
-  }, []);
-
-  const startSummary = async () => {
-    setSummaryStatus('loading');
-    setSummaryText('');
-    setSummaryError('');
-    setSummaryDownloadProgress(null);
-
-    try {
-      const description = (descriptionYear == null
-        ? await fetchEventDescription(eventUid)
-        : await fetchEventDescription(eventUid, { year: descriptionYear })).trim();
-      if (!isSummaryMountedRef.current) {
-        return;
-      }
-      if (!description) {
-        setSummaryError('要約できる説明文がありません');
-        setSummaryStatus('error');
-        return;
-      }
-
-      await streamEventDescriptionSummary(description, eventTitle, (chunk) => {
-        if (!isSummaryMountedRef.current) {
-          return;
-        }
-        setSummaryText((current) => current + chunk);
-      }, (progress) => {
-        if (!isSummaryMountedRef.current) {
-          return;
-        }
-        setSummaryDownloadProgress(progress >= 1
-          ? null
-          : Math.min(99, Math.floor(progress * 100)));
-      });
-      if (!isSummaryMountedRef.current) {
-        return;
-      }
-      setSummaryStatus('done');
-      setSummaryDownloadProgress(null);
-    } catch (error) {
-      if (!isSummaryMountedRef.current) {
-        return;
-      }
-      setSummaryError(error instanceof SummarizerUnavailableError
-        ? error.message
-        : '要約の生成に失敗しました');
-      setSummaryStatus('error');
-      setSummaryDownloadProgress(null);
-    }
-  };
+  const summary = useSyncExternalStore(subscribeEventSummaries, () => getEventSummary(eventUid));
+  const { status: summaryStatus, text: summaryText, error: summaryError, downloadProgress: summaryDownloadProgress } = summary;
+  const startSummary = () => startEventSummary(eventUid, eventTitle, descriptionYear);
 
   // 開かれたときに一度だけ始める。生成済み・生成中の要約は、閉じて開き
   // 直してもそのまま見せる。失敗したときは開き直すとやり直す。
   useEffect(() => {
-    if (!isOpen || (summaryStatus !== 'idle' && summaryStatus !== 'error')) {
+    if (!isOpen || summaryStatus === 'loading' || summaryStatus === 'done') {
       return;
     }
 
     let isCancelled = false;
     getEventDescriptionSummarizerStatus().then((status) => {
-      if (isCancelled || !isSummaryMountedRef.current) {
+      if (isCancelled) {
         return;
       }
       if (status === 'needs-download') {
-        setSummaryStatus('confirm-download');
+        updateEventSummary(eventUid, { status: 'confirm-download' });
         return;
       }
       void startSummary();
@@ -302,19 +237,13 @@ export function EventDescriptionSummary({
     };
     // startSummary は描画ごとに作り直されるため依存に含めない。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  }, [isOpen, eventUid]);
 
   const handleClose = () => {
     if (summaryStatus === 'confirm-download') {
-      setSummaryStatus('idle');
+      updateEventSummary(eventUid, { status: 'idle' });
     }
     onClose();
-  };
-
-  // カード全体がリンクになっているため、パネル内の操作でカードの遷移が
-  // 起きないよう止める。
-  const stopCardNavigation = (e: SyntheticEvent) => {
-    e.stopPropagation();
   };
 
   if (!isOpen) {
@@ -349,8 +278,6 @@ export function EventDescriptionSummary({
   return (
     <Box as={'section'}
          aria-label={'AIによる要約'}
-         data-event-summary
-         mt={'3'}
          p={'3'}
          bg={'bg.subtle'}
          border={'1px solid'}
@@ -358,10 +285,6 @@ export function EventDescriptionSummary({
          borderRadius={'lg'}
          color={'fg.secondary'}
          lineHeight={'1.7'}
-         onClick={stopCardNavigation}
-         onTouchStart={stopCardNavigation}
-         onTouchMove={stopCardNavigation}
-         onTouchEnd={stopCardNavigation}
          >
       <HStack justifyContent={'space-between'} mb={'2'}>
         <HStack spacing={'1.5'} color={'fg.muted'}>

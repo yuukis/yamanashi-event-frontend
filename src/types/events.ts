@@ -9,6 +9,8 @@ export type ApiEvent = {
   ended_at: string;
   updated_at: string;
   open_status: string;
+  limit?: number | null;
+  accepted?: number | null;
   owner_name?: string | null;
   place?: string | null;
   address?: string | null;
