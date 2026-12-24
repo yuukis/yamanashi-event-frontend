@@ -28,6 +28,7 @@ export type ActivityMonth = {
 export type CommunityShelf = {
   group: ApiGroup;
   // 棚に並べるイベント。次回の開催予定を先頭に、残りは新しい順。
+  // コミュニティ一覧では直近12か月のもの、イベントのページでは期間を区切らない。
   shelfEvents: ApiEvent[];
   nextEvent: ApiEvent | null;
   lastEvent: ApiEvent | null;
@@ -55,6 +56,11 @@ function recentMonthStarts(now: Date): Date[] {
   ));
 }
 
+// 草で数える期間の始まり(12か月前の月の初日)。
+export function activityWindowStart(now: Date): Date {
+  return recentMonthStarts(now)[0];
+}
+
 function eventTime(event: Pick<ApiEvent, 'started_at'>): number {
   return new Date(event.started_at).getTime();
 }
@@ -70,10 +76,77 @@ export function mergeEvents(...lists: ApiEvent[][]): ApiEvent[] {
   return [...byUid.values()];
 }
 
-export function buildCommunityShelves(groups: ApiGroup[], events: ApiEvent[], now: Date): CommunityShelf[] {
+// 1つのコミュニティの棚。shelfEvents の候補(shelfCandidates)と、草や回数を数えるイベント(groupEvents)は分けて受け取る。
+function buildShelf(group: ApiGroup, groupEvents: ApiEvent[], shelfCandidates: ApiEvent[], now: Date): CommunityShelf {
   const monthStarts = recentMonthStarts(now);
   const windowStart = monthStarts[0].getTime();
   const nowTime = now.getTime();
+
+  const upcoming = groupEvents
+    .filter((event) => eventTime(event) >= nowTime)
+    .sort((a, b) => eventTime(a) - eventTime(b));
+  const past = groupEvents
+    .filter((event) => eventTime(event) < nowTime)
+    .sort((a, b) => eventTime(b) - eventTime(a));
+  const nextEvent = upcoming[0] ?? null;
+  const recentPast = past.filter((event) => eventTime(event) >= windowStart);
+
+  const futureMonthStarts = Array.from({ length: ACTIVITY_FUTURE_MONTHS }, (_, index) => (
+    addMonths(monthStarts[monthStarts.length - 1], index + 1)
+  ));
+  const activityMonths: ActivityMonth[] = [...monthStarts, ...futureMonthStarts].map((monthStart, index) => ({
+    year: monthStart.getFullYear(),
+    month: monthStart.getMonth() + 1,
+    count: 0,
+    upcomingCount: 0,
+    isFuture: index >= monthStarts.length,
+  }));
+  const monthIndexOf = (event: ApiEvent) => {
+    const start = new Date(event.started_at);
+    return (start.getFullYear() - monthStarts[0].getFullYear()) * 12
+      + start.getMonth() - monthStarts[0].getMonth();
+  };
+  for (const event of recentPast) {
+    const index = monthIndexOf(event);
+    if (index >= 0 && index < activityMonths.length) {
+      activityMonths[index].count += 1;
+    }
+  }
+  for (const event of upcoming) {
+    const index = monthIndexOf(event);
+    if (index >= 0 && index < activityMonths.length) {
+      activityMonths[index].upcomingCount += 1;
+    }
+  }
+
+  const keywords = new Set<string>();
+  groupEvents.forEach((event) => (event.keywords ?? []).forEach((keyword) => keywords.add(keyword)));
+
+  const candidateUids = new Set(shelfCandidates.map((event) => event.uid));
+  const candidateUpcoming = upcoming.filter((event) => candidateUids.has(event.uid));
+  const candidatePast = past.filter((event) => candidateUids.has(event.uid));
+
+  return {
+    group,
+    shelfEvents: [...candidateUpcoming.slice(0, 1), ...candidatePast].slice(0, SHELF_EVENT_COUNT),
+    nextEvent,
+    lastEvent: past[0] ?? null,
+    recentEventCount: recentPast.length,
+    activityMonths,
+    isMonthly: activityMonths.filter((month) => !month.isFuture && month.count > 0).length >= MONTHLY_THRESHOLD,
+    keywords,
+  };
+}
+
+// イベントのページに出す、主催コミュニティの棚。直近12か月に限らず、次回の予定を先頭に
+// 最後に開催したものから並べ、表示中のイベント(excludeUid)は外す。草や回数は表示中のイベントも数える。
+export function buildEventPageShelf(group: ApiGroup, events: ApiEvent[], now: Date, excludeUid: string): CommunityShelf {
+  const groupEvents = events.filter((event) => !Number.isNaN(eventTime(event)));
+  return buildShelf(group, groupEvents, groupEvents.filter((event) => event.uid !== excludeUid), now);
+}
+
+export function buildCommunityShelves(groups: ApiGroup[], events: ApiEvent[], now: Date): CommunityShelf[] {
+  const windowStart = recentMonthStarts(now)[0].getTime();
 
   const eventsByGroup = new Map<string, ApiEvent[]>();
   for (const event of events) {
@@ -92,56 +165,7 @@ export function buildCommunityShelves(groups: ApiGroup[], events: ApiEvent[], no
     if (!groupEvents || groupEvents.length === 0) {
       continue;
     }
-
-    const upcoming = groupEvents
-      .filter((event) => eventTime(event) >= nowTime)
-      .sort((a, b) => eventTime(a) - eventTime(b));
-    const past = groupEvents
-      .filter((event) => eventTime(event) < nowTime)
-      .sort((a, b) => eventTime(b) - eventTime(a));
-    const nextEvent = upcoming[0] ?? null;
-
-    const futureMonthStarts = Array.from({ length: ACTIVITY_FUTURE_MONTHS }, (_, index) => (
-      addMonths(monthStarts[monthStarts.length - 1], index + 1)
-    ));
-    const activityMonths: ActivityMonth[] = [...monthStarts, ...futureMonthStarts].map((monthStart, index) => ({
-      year: monthStart.getFullYear(),
-      month: monthStart.getMonth() + 1,
-      count: 0,
-      upcomingCount: 0,
-      isFuture: index >= monthStarts.length,
-    }));
-    const monthIndexOf = (event: ApiEvent) => {
-      const start = new Date(event.started_at);
-      return (start.getFullYear() - monthStarts[0].getFullYear()) * 12
-        + start.getMonth() - monthStarts[0].getMonth();
-    };
-    for (const event of past) {
-      const index = monthIndexOf(event);
-      if (index >= 0 && index < activityMonths.length) {
-        activityMonths[index].count += 1;
-      }
-    }
-    for (const event of upcoming) {
-      const index = monthIndexOf(event);
-      if (index >= 0 && index < activityMonths.length) {
-        activityMonths[index].upcomingCount += 1;
-      }
-    }
-
-    const keywords = new Set<string>();
-    groupEvents.forEach((event) => (event.keywords ?? []).forEach((keyword) => keywords.add(keyword)));
-
-    shelves.push({
-      group,
-      shelfEvents: [...(nextEvent ? [nextEvent] : []), ...past].slice(0, SHELF_EVENT_COUNT),
-      nextEvent,
-      lastEvent: past[0] ?? null,
-      recentEventCount: past.length,
-      activityMonths,
-      isMonthly: activityMonths.filter((month) => !month.isFuture && month.count > 0).length >= MONTHLY_THRESHOLD,
-      keywords,
-    });
+    shelves.push(buildShelf(group, groupEvents, groupEvents, now));
   }
 
   // 次の開催が近い順、予定がなければ最後の開催が新しい順に並べる。

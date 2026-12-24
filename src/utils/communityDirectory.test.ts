@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { makeEvent, makeGroup } from '../test/fixtures';
 import {
   buildCommunityShelves,
+  buildEventPageShelf,
   buildOtherCommunities,
   buildThemes,
   matchesCommunityQuery,
@@ -128,5 +129,41 @@ describe('matchesCommunityQuery', () => {
     expect(matchesCommunityQuery(group, 'kofu')).toBe(true);
     expect(matchesCommunityQuery(group, 'Python')).toBe(false);
     expect(matchesCommunityQuery(group, '')).toBe(true);
+  });
+});
+
+describe('buildEventPageShelf', () => {
+  const alpha = makeGroup({ key: 'alpha', title: 'Alpha' });
+
+  it('lists events older than 12 months too, from the last held, without the current event', () => {
+    const shelf = buildEventPageShelf(alpha, [
+      event('old', 'alpha', '2023-05-01T10:00:00+09:00'),
+      event('current', 'alpha', '2026-11-01T10:00:00+09:00'),
+      event('older', 'alpha', '2024-05-01T10:00:00+09:00'),
+      event('next', 'alpha', '2026-12-20T10:00:00+09:00'),
+    ], NOW, 'current');
+
+    expect(shelf.shelfEvents.map((e) => e.uid)).toEqual(['next', 'older', 'old']);
+    // 草と回数には表示中のイベントも数える
+    expect(shelf.recentEventCount).toBe(1);
+    expect(shelf.lastEvent?.uid).toBe('current');
+  });
+
+  it('keeps the next event as next even when it is the current one, but does not shelve it', () => {
+    const shelf = buildEventPageShelf(alpha, [
+      event('current', 'alpha', '2026-12-20T10:00:00+09:00'),
+      event('later', 'alpha', '2027-01-20T10:00:00+09:00'),
+      event('past', 'alpha', '2026-10-01T10:00:00+09:00'),
+    ], NOW, 'current');
+
+    expect(shelf.nextEvent?.uid).toBe('current');
+    expect(shelf.shelfEvents.map((e) => e.uid)).toEqual(['later', 'past']);
+  });
+
+  it('has no activity when nothing happened in the window', () => {
+    const shelf = buildEventPageShelf(alpha, [event('old', 'alpha', '2023-05-01T10:00:00+09:00')], NOW, 'x');
+
+    expect(shelf.recentEventCount).toBe(0);
+    expect(shelf.activityMonths.every((month) => month.count === 0 && month.upcomingCount === 0)).toBe(true);
   });
 });

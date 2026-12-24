@@ -12,6 +12,7 @@ vi.mock('../utils/api', () => ({
   fetchEventDescription: vi.fn(),
   fetchGroupEvents: vi.fn(),
   fetchGroups: vi.fn(),
+  GROUPS_SUMMARY_FIELDS: 'key,title,sub_title,image_url,member_users_count',
 }));
 vi.mock('../utils/nowTicker', () => ({
   subscribeNow: () => () => {},
@@ -85,12 +86,47 @@ describe('Event', () => {
     expect(screen.queryByRole('button', { name: 'カレンダーに登録' })).not.toBeInTheDocument();
   });
 
-  it('同じコミュニティのほかのイベントを、自分自身と中止を除いて並べる', async () => {
+  it('主催コミュニティの棚に、ほかのイベントを自分自身と中止を除いて、12か月より前のものも並べる', async () => {
+    vi.mocked(fetchGroupEvents).mockResolvedValue({
+      events: [
+        event,
+        makeEvent({ uid: 'event_2@connpass.com', title: '中止の勉強会', group_key: 'techmujin', open_status: 'cancelled', started_at: '2026-12-01T19:00:00+09:00' }),
+        makeEvent({ uid: 'event_1@connpass.com', title: '前回の勉強会', group_key: 'techmujin', started_at: '2026-11-10T19:00:00+09:00' }),
+        makeEvent({ uid: 'event_0@connpass.com', title: '2年前の勉強会', group_key: 'techmujin', started_at: '2024-10-10T19:00:00+09:00' }),
+      ],
+      lastModified: null, page: 1, perPage: 50, totalCount: 4, totalPages: 1,
+    });
     renderPage();
-    const others = await screen.findByRole('region', { name: 'テック無尽のほかのイベント' });
-    expect(await within(others).findByText('前回の勉強会')).toBeInTheDocument();
-    expect(within(others).queryByText('忘年会2026')).not.toBeInTheDocument();
-    expect(within(others).queryByText('中止の勉強会')).not.toBeInTheDocument();
+    const section = await screen.findByRole('region', { name: '主催コミュニティ' });
+    const list = await within(section).findByRole('list', { name: 'テック無尽のほかのイベント' });
+    expect(within(list).getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['前回の勉強会', '2年前の勉強会']);
+    expect(within(section).getByText('この1年で1回開催')).toBeInTheDocument();
+    // 表示中のイベントは棚には並べないが、次回の予定としては伝える
+    expect(within(section).getByText('次回 12/27(日)')).toBeInTheDocument();
+  });
+
+  it('この1年に開催も予定もなければ、草と回数を出さない', async () => {
+    vi.mocked(fetchEvent).mockResolvedValue({ ...event, started_at: '2024-12-01T17:30:00+09:00', ended_at: '2024-12-01T19:30:00+09:00' });
+    vi.mocked(fetchGroupEvents).mockResolvedValue({
+      events: [
+        makeEvent({ uid: 'event_0@connpass.com', title: '2年前の勉強会', group_key: 'techmujin', started_at: '2024-10-10T19:00:00+09:00' }),
+      ],
+      lastModified: null, page: 1, perPage: 50, totalCount: 1, totalPages: 1,
+    });
+    renderPage();
+    const section = await screen.findByRole('region', { name: '主催コミュニティ' });
+    expect(await within(section).findByText('2年前の勉強会')).toBeInTheDocument();
+    expect(within(section).queryByRole('img', { name: /直近12か月/ })).not.toBeInTheDocument();
+    expect(within(section).queryByText(/回開催/)).not.toBeInTheDocument();
+  });
+
+  it('ほかのイベントがなければ、主催コミュニティの棚を出さない', async () => {
+    vi.mocked(fetchGroupEvents).mockResolvedValue({
+      events: [event], lastModified: null, page: 1, perPage: 50, totalCount: 1, totalPages: 1,
+    });
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByRole('region', { name: '主催コミュニティ' })).not.toBeInTheDocument());
   });
 
   it('中止になったイベントは中止と伝え、申し込みを勧めない', async () => {
@@ -100,7 +136,8 @@ describe('Event', () => {
     expect(screen.getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
     expect(screen.getByText('申し込み12人 / 定員20人')).toBeInTheDocument();
     // ほかのイベントのカードにも同じボタンがあるので、イベントの本文の中だけを見る
-    expect(within(screen.getByRole('article')).getByRole('button', { name: '気になる' })).toBeInTheDocument();
+    const article = screen.getByRole('heading', { level: 1, name: '忘年会2026' }).closest('article')!;
+    expect(within(article).getByRole('button', { name: '気になる' })).toBeInTheDocument();
   });
 
   it('コミュニティの情報が取得できなくても、イベントは見せる', async () => {
