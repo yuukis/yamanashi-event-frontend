@@ -101,6 +101,18 @@ describe('ICalendarButton', () => {
     expect(screen.queryByTestId('header-ongoing-dot')).not.toBeInTheDocument();
   });
 
+  it('shows days without events as plain numbers in the popover calendar', async () => {
+    mockEvents([makeEvent({ uid: 'e1', started_at: '2026-01-15T19:00:00+09:00', ended_at: '2026-01-15T21:00:00+09:00' })]);
+    await openIcalPopover();
+
+    // 押せないイベントのない日は、白い地と枠を出さない(枠の約束)
+    const emptyDay = getComputedStyle(await screen.findByLabelText('1月14日'));
+    expect(emptyDay.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(emptyDay.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    // イベントのある日は、淡い地用の濃い緑(secondary.400)
+    expect(getComputedStyle(await screen.findByLabelText('1月15日 イベントあり')).backgroundColor).toBe('rgb(174, 226, 152)');
+  });
+
   it('keeps the popover open and the focus on the button when stepping to the last month', async () => {
     mockEvents([makeEvent({ uid: 'feb', started_at: '2026-02-05T19:00:00+09:00', ended_at: '2026-02-05T21:00:00+09:00' })]);
     await openIcalPopover();
