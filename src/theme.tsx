@@ -73,6 +73,10 @@ const theme = extendTheme({
         // ブログパーツの見本をのせる台紙。ブログパーツはいつもライト表示なので、ダークでも
         // 明るいままにして「明るいページに埋め込んだときの姿」として見せる(ライトの tint と同じ色)
         widgetStage: { default: '#efebe3', _dark: '#efebe3' },
+        // 白い面(surface)のボタンのホバー・押下。半透明だとボタンの地が消えて下の地が透けるので、
+        // 透けない色で surface から一段ずつ濃く(ダークは明るく)する
+        surfaceHover: { default: 'gray.100', _dark: '#323a4c' },
+        surfaceActive: { default: 'gray.200', _dark: '#3d475b' },
         // 面の中で少しだけ沈ませる部分
         subtle: { default: 'gray.50', _dark: '#252b38' },
         // チップ・ホバーなど、面の中でもう一段濃くする部分
@@ -227,13 +231,13 @@ const theme = extendTheme({
           _active: { bg: 'bg.muted' },
         },
         // 道具ボタン: 登録・フォロー・コピーなどの小さな操作。枠線と白い地で押せるものと分かるようにし、
-        // 淡い地(tint)やページの地の上でもホバー・押下が見えるよう、透明ではなく白い面から一段ずつ濃くする
+        // 淡い地(tint)やページの地の上でもホバー・押下が見えるよう、透けない色で白い面から一段ずつ濃くする
         tool: (props: StyleFunctionProps) => ({
           ...chakraTheme.components.Button.variants?.outline(props),
           fontWeight: 'normal',
           bg: 'bg.surface',
-          _hover: { bg: 'bg.muted', _disabled: { bg: 'bg.surface' } },
-          _active: { bg: 'bg.emphasized' },
+          _hover: { bg: 'bg.surfaceHover', _disabled: { bg: 'bg.surface' } },
+          _active: { bg: 'bg.surfaceActive' },
         }),
       },
     },
