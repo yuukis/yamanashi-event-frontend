@@ -70,12 +70,13 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             </Text>
             <EventShareAction d={d} />
           </Flex>
-          <Heading as={'h1'} fontSize={'2xl'} lineHeight={'1.4'} color={'fg.default'} wordBreak={'keep-all'} overflowWrap={'anywhere'}>
+          {/* 淡い地の囲みに目を取られないよう、題名とキャッチフレーズの塊は上下を広めに空けて目立たせる */}
+          <Heading as={'h1'} mt={{ base: '2', md: '3' }} fontSize={'2xl'} lineHeight={'1.4'} color={'fg.default'} wordBreak={'keep-all'} overflowWrap={'anywhere'}>
             {splitTitlePhrases(d.title).map((phrase, index) => <Fragment key={index}>{phrase}<wbr /></Fragment>)}
           </Heading>
           {d.sub_title && <Text mt={'1'} fontSize={'15px'} color={'fg.muted'}>{d.sub_title}</Text>}
           {/* 申し込みに要る情報(日時・場所・主催・人数)と申し込みボタンを、淡い地でひとまとめにする */}
-          <Box mt={'5'} bg={'bg.tint'} borderRadius={'xl'} px={{ base: '4', md: '5' }} py={{ base: '4', md: '5' }}>
+          <Box mt={{ base: '6', md: '8' }} bg={'bg.tint'} borderRadius={'xl'} px={{ base: '4', md: '5' }} py={{ base: '4', md: '5' }}>
             <EventDetailInfo d={d} />
             {d.isDesktopScreenSize && (
               <Box mt={'5'}>
