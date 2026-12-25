@@ -56,11 +56,11 @@ describe('buildGroupExternalLinks', () => {
     });
 
     expect(buildGroupExternalLinks(group)).toEqual([
-      { id: 'group-url', label: 'イベントに参加する', url: 'https://example.connpass.com/', variant: 'solid', fontWeight: 'bold' },
-      { id: 'website', label: '公式サイト', url: 'https://example.com/', variant: 'outline', fontWeight: 'normal' },
-      { id: 'x', label: 'X(Twitter)', url: 'https://x.com/example', variant: 'outline', fontWeight: 'normal' },
-      { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/example', variant: 'outline', fontWeight: 'normal' },
-      { id: 'archive', label: 'アーカイブ元', url: 'https://archive.example.com/', variant: 'outline', fontWeight: 'normal' },
+      { id: 'group-url', label: 'イベントに参加する', url: 'https://example.connpass.com/', variant: 'primary', fontWeight: 'bold' },
+      { id: 'website', label: '公式サイト', url: 'https://example.com/', variant: 'guide', fontWeight: 'normal' },
+      { id: 'x', label: 'X(Twitter)', url: 'https://x.com/example', variant: 'guide', fontWeight: 'normal' },
+      { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/example', variant: 'guide', fontWeight: 'normal' },
+      { id: 'archive', label: 'アーカイブ元', url: 'https://archive.example.com/', variant: 'guide', fontWeight: 'normal' },
     ]);
   });
 
@@ -79,7 +79,7 @@ describe('buildGroupExternalLinks', () => {
     });
 
     expect(buildGroupExternalLinks(group)).toEqual([
-      { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/example', variant: 'outline', fontWeight: 'normal' },
+      { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/example', variant: 'guide', fontWeight: 'normal' },
     ]);
   });
 });

@@ -401,10 +401,7 @@ function Root() {
                   <HStack justify={'space-between'} wrap={'wrap'} spacing={'3'}>
                     {!isPastFullyShown ? (
                       <Button size={'sm'}
-                              variant={'outline'}
-                              bg={'bg.surface'}
-                              borderRadius={'full'}
-                              fontWeight={'normal'}
+                              variant={'more'}
                               onClick={() => setIsPastExpanded(true)}
                               >
                         さらに表示
@@ -467,16 +464,14 @@ function Root() {
                       target={'_blank'}
                       rel={'noopener'}
                       size={'sm'}
-                      variant={'outline'}
-                      fontWeight={'normal'}
+                      variant={'tool'}
                       leftIcon={<FaXTwitter />}
                       justifyContent={'flex-start'}
                       >
                 X で @ymns_tech_event をフォロー
               </Button>
               <Button size={'sm'}
-                      variant={'outline'}
-                      fontWeight={'normal'}
+                      variant={'tool'}
                       leftIcon={<FiCalendar />}
                       justifyContent={'flex-start'}
                       aria-expanded={isIcalExpanded}

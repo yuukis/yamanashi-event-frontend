@@ -268,11 +268,9 @@ export function EventDetailActions({ d }: { d: EventCardData }) {
                   rel={'noopener'}
                   flex={'1'}
                   h={'12'}
-                  bg={'primary.900'}
-                  color={'white'}
+                  variant={'primary'}
                   textDecoration={'none'}
-                  _hover={{ bg: 'primary.800' }}
-                  _active={{ bg: 'primary.900', transform: 'scale(0.97)' }}
+                  _active={{ transform: 'scale(0.97)' }}
                   transition={`${PRESS_TRANSITION}, background-color 150ms ease-out`}
                   sx={{ [REDUCED_MOTION]: { '&:active': { transform: 'none' } } }}
                   rightIcon={<FiExternalLink />}

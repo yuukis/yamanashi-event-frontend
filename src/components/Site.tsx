@@ -255,8 +255,7 @@ export function SiteFooter() {
                   target={'_blank'}
                   rel={'noopener'}
                   size={'xs'}
-                  variant={'outline'}
-                  fontWeight={'normal'}
+                  variant={'tool'}
                   leftIcon={<FaXTwitter />}
                   >
             Follow
@@ -780,7 +779,7 @@ export function GithubButton({ label }: { label?: string } = {}) {
     <Popover placement={label ? 'top' : 'bottom-end'}>
       <PopoverTrigger>
         {label ? (
-          <Button size={'xs'} variant={'outline'} fontWeight={'normal'} leftIcon={<Github />}>
+          <Button size={'xs'} variant={'tool'} leftIcon={<Github />}>
             {label}
           </Button>
         ) : (

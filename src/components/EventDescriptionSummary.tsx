@@ -258,7 +258,7 @@ export function EventDescriptionSummary({
           {'要約には、ブラウザに内蔵されたAIモデルのダウンロードが必要です。初回だけ数GB程度の通信が発生します。'}
         </Text>
         <HStack spacing={'2'}>
-          <Button size={'sm'} colorScheme={'teal'} onClick={() => void startSummary()}>
+          <Button size={'sm'} variant={'primary'} onClick={() => void startSummary()}>
             ダウンロードして要約する
           </Button>
           <Button size={'sm'} variant={'ghost'} onClick={handleClose}>

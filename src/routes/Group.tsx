@@ -55,12 +55,6 @@ const GROUP_EVENTS_PAGE_SIZE = 20;
 const DESCRIPTION_COLLAPSED_MAX_H = '8em';
 const BLOG_PARTS_ANCHOR_ID = 'blog-parts';
 const FEATURED_KEYWORDS_LIMIT = 5;
-const SOLID_LINK_PROPS = {
-  bg: 'primary.900',
-  color: 'white',
-  _hover: { bg: 'primary.800' },
-  _active: { bg: 'primary.900' },
-} as const;
 const UPCOMING_TITLE_ID = 'group-upcoming-title';
 const PAST_TITLE_ID = 'group-past-title';
 
@@ -555,7 +549,7 @@ function Group() {
           <EmptyStateBox>
             <Stack alignItems={'center'} py={'4'} spacing={'4'}>
               <Text color={'fg.muted'}>コミュニティが見つかりませんでした</Text>
-              <Button as={'a'} href={'/'} size={'sm'} colorScheme={'primary'} variant={'outline'}>
+              <Button as={'a'} href={'/'} size={'sm'} variant={'guide'}>
                 トップページでイベントを見る
               </Button>
             </Stack>
@@ -654,10 +648,6 @@ function Group() {
                                   rel={'noopener'}
                                   size={'sm'}
                                   variant={link.variant}
-                                  colorScheme={'primary'}
-                                  // 塗りのボタンはイベントページの主ボタンと同じ濃い青緑にする
-                                  // (colorScheme の primary.500 に白文字ではコントラストが足りない)
-                                  {...(link.variant === 'solid' ? SOLID_LINK_PROPS : {})}
                                   fontWeight={link.fontWeight}
                                   justifyContent={'space-between'}
                                   rightIcon={<ExternalLinkIcon />}
@@ -683,8 +673,7 @@ function Group() {
                               target={'_blank'}
                               rel={'noopener'}
                               size={'sm'}
-                              variant={'outline'}
-                              fontWeight={'normal'}
+                              variant={'tool'}
                               leftIcon={<FiRss color={'#f26522'} />}
                               >
                         RSS
@@ -695,8 +684,7 @@ function Group() {
                               href={`#${BLOG_PARTS_ANCHOR_ID}`}
                               onClick={handleBlogPartsClick}
                               size={'sm'}
-                              variant={'outline'}
-                              fontWeight={'normal'}
+                              variant={'tool'}
                               leftIcon={<FiCode />}
                               >
                         ブログパーツ
@@ -763,10 +751,7 @@ function Group() {
                   {data.hasMorePastEvents && (
                     <Box px={{base: '4', md: '0'}} mt={'4'}>
                       <Button size={'sm'}
-                              variant={'outline'}
-                              bg={'bg.surface'}
-                              borderRadius={'full'}
-                              fontWeight={'normal'}
+                              variant={'more'}
                               w={'full'}
                               onClick={handleLoadMorePastEvents}
                               isLoading={data.isLoadingMorePastEvents}

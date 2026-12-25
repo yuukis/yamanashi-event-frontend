@@ -1,4 +1,4 @@
-import { extendTheme } from '@chakra-ui/react'
+import { extendTheme, theme as chakraTheme, type StyleFunctionProps } from '@chakra-ui/react'
 import { fixedColorMode } from './utils/colorMode'
 
 const theme = extendTheme({
@@ -173,6 +173,8 @@ const theme = extendTheme({
         // Button as={'a'}だとグローバルのa{textDecoration:underline}を継承してしまうため
         textDecoration: 'none',
       },
+      // ボタンは役割で型を選ぶ。形にも意味を持たせ、ピル型は「選ぶ・進む・主な操作」、
+      // 角丸四角は「その場の小さな道具」に使う。色や角丸を各ページで直接指定しない。
       variants: {
         // サイト共通のリンクの見た目(下線あり)に合わせるため
         link: {
@@ -181,6 +183,39 @@ const theme = extendTheme({
             textDecoration: 'none',
           },
         },
+        // 主ボタン: そのページでいちばんしてほしい操作。1画面に1つだけ
+        primary: {
+          bg: 'primary.900',
+          color: 'white',
+          borderRadius: 'full',
+          _hover: { bg: 'primary.800', _disabled: { bg: 'primary.900' } },
+          _active: { bg: 'primary.900' },
+        },
+        // 誘導ボタン: ほかのページ・サイトへ進む
+        guide: {
+          border: '1px solid',
+          borderColor: 'fg.primary',
+          color: 'fg.primary',
+          bg: 'bg.surface',
+          borderRadius: 'full',
+          _hover: { bg: 'bg.subtle' },
+          _active: { bg: 'bg.muted' },
+        },
+        // 誘導ボタンの控えめ版: 一覧の下で、その場で続きを出す
+        more: {
+          border: '1px solid',
+          borderColor: 'border.default',
+          bg: 'bg.surface',
+          borderRadius: 'full',
+          fontWeight: 'normal',
+          _hover: { bg: 'bg.subtle' },
+          _active: { bg: 'bg.muted' },
+        },
+        // 道具ボタン: 登録・フォロー・コピーなどの小さな操作
+        tool: (props: StyleFunctionProps) => ({
+          ...chakraTheme.components.Button.variants?.outline(props),
+          fontWeight: 'normal',
+        }),
       },
     },
   },
