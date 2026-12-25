@@ -104,14 +104,13 @@ function CommunityTile({ year, group }: { year: number; group: ApiGroupActivity 
              alignItems={'center'}
              gap={'2.5'}
              minW={0}
-             bg={'bg.surface'}
-             border={'1px solid'}
-             borderColor={'border.default'}
+             // 年のカードの中なので枠は付けず、ロゴと名前だけを並べる(カードの中のカードにしない)。
+             // 押せることは、カーソルを載せたときの地の色で示す
              borderRadius={'lg'}
              px={'2'}
              py={'1.5'}
-             transition={'border-color 150ms ease-out'}
-             _hover={{ borderColor: 'border.strong' }}
+             transition={'background-color 150ms ease-out'}
+             _hover={{ bg: 'bg.muted' }}
              data-community={group.key}
              >
       <CommunityLogo imageUrl={group.image_url} name={group.name ?? group.key} size={32} isLazy />
