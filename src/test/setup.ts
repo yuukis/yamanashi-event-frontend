@@ -9,35 +9,69 @@ import { cleanup } from '@testing-library/react';
 // 以降のテストでは framer-motion のアニメーション(Chakra UI のシートの開け閉め
 // など)が止まったままになる。負荷で頼むタイミングがずれたときだけ起き、
 // 「閉じた」ことを確かめるテストがまとめて落ちていた。
-// そこで、偽物にされる前の本物の setTimeout でフレームを回す。framer-motion は
-// 読み込んだ時点の requestAnimationFrame を持つので、テストファイルが
+//
+// そこで、コマを本物の setTimeout と、その時点の setTimeout(偽物ならそちら)の
+// 両方に載せ、先に来たほうで1回だけ走らせる。
+// - 偽のタイマーが捨てられても、本物のほうで走る
+// - 時計ごと偽物にしたテストでは、framer-motion が偽の performance.now() で時間を
+//   測るので、偽の時計を進めたときに偽のほうで走れば、アニメーションも進む
+// framer-motion は読み込んだ時点の requestAnimationFrame を持つので、テストファイルが
 // framer-motion を読み込むより前(この準備ファイル)で置き換える。
+// 動きは src/test/animationFrame.test.tsx で確かめている。
+type Timer = ReturnType<typeof setTimeout>;
+type PendingFrame = { real: Timer; fake?: { timer: Timer; clear: typeof clearTimeout } };
+
+const FRAME_MS = 1000 / 60;
 const realSetTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
-// 本物のタイマーは jsdom が片付けないので、頼まれたままのコマを覚えておき、ファイルの
-// 終わりに取り消す。残すと jsdom を片付けたあとに走り、requestAnimationFrame が
-// ないというエラーになる(テストは全部通っても、実行全体が失敗扱いになる)。
-// テストごと(afterEach)には取り消さない。framer-motion はコマを頼んだまま待つので、
-// 途中で取り消すと、直したかった「アニメーションが止まる」状態に戻る。
-const pendingFrames = new Set<ReturnType<typeof setTimeout>>();
+const pendingFrames = new Map<number, PendingFrame>();
+let lastFrameId = 0;
+
+function cancelFrame(id: number): void {
+  const frame = pendingFrames.get(id);
+  if (!frame) {
+    return;
+  }
+  pendingFrames.delete(id);
+  realClearTimeout(frame.real);
+  if (frame.fake) {
+    try {
+      frame.fake.clear(frame.fake.timer);
+    } catch {
+      // 偽の時計がもう片付けられていれば、そのタイマーも残っていない
+    }
+  }
+}
+
 window.requestAnimationFrame = (callback: FrameRequestCallback) => {
-  const handle = realSetTimeout(() => {
-    pendingFrames.delete(handle);
+  lastFrameId += 1;
+  const id = lastFrameId;
+  const run = () => {
+    if (!pendingFrames.has(id)) {
+      return;
+    }
+    cancelFrame(id);
+    // jsdom を片付けたあとに走ったときは何もしない
     if (typeof window !== 'undefined') {
       callback(performance.now());
     }
-  }, 1000 / 60);
-  pendingFrames.add(handle);
-  return handle as unknown as number;
+  };
+  const frame: PendingFrame = { real: realSetTimeout(run, FRAME_MS) };
+  if (globalThis.setTimeout !== realSetTimeout) {
+    frame.fake = { timer: globalThis.setTimeout(run, FRAME_MS), clear: globalThis.clearTimeout };
+  }
+  pendingFrames.set(id, frame);
+  return id;
 };
-window.cancelAnimationFrame = (handle: number) => {
-  const timer = handle as unknown as ReturnType<typeof setTimeout>;
-  pendingFrames.delete(timer);
-  realClearTimeout(timer);
-};
+window.cancelAnimationFrame = cancelFrame;
+
+// 本物のタイマーは jsdom が片付けないので、頼まれたままのコマはファイルの終わりに
+// 取り消す。残すと jsdom を片付けたあとに走り、requestAnimationFrame がないという
+// エラーになる(テストは全部通っても、実行全体が失敗扱いになる)。
+// テストごと(afterEach)には取り消さない。framer-motion はコマを頼んだまま待つので、
+// 途中で取り消すと、直したかった「アニメーションが止まる」状態に戻る。
 afterAll(() => {
-  pendingFrames.forEach((handle) => realClearTimeout(handle));
-  pendingFrames.clear();
+  [...pendingFrames.keys()].forEach(cancelFrame);
 });
 
 // @testing-library/react only auto-registers cleanup when `afterEach` is a
