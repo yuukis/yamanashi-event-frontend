@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { HStack, Text, Button, useMediaQuery, useDisclosure, useToast } from '@chakra-ui/react';
 import { formatEventDateKey } from '../utils/eventAnchors';
-import { getEventArea, getEventLocality, getOutsidePrefecture } from '../utils/eventAreas';
+import { getEventPlace } from '../utils/eventPlace';
 import { copyEventLink } from '../utils/copyEventLink';
 import { closeEventDetail, isEventDetailOpenOn, openEventDetail, registerEventCard, subscribeEventDetail, syncEventDetailHistory } from '../utils/eventDetailStore';
 import { EVENT_CARD_HIGHLIGHT_EVENT, EVENT_CARD_OPEN_EVENT } from '../utils/hashScroll';
@@ -27,21 +27,6 @@ export type EventBodyProps = {
   enableSummarizer?: boolean;
   summaryDescriptionYear?: number;
 };
-
-function getPlace(event: EventWithGroup) {
-  const isOnline = getEventArea(event) === 'online';
-  // 県外で会場名がないときは住所をそのまま出す。住所に都道府県名が入っている
-  // ので、前に添えると「東京都 · 東京都…」と重なってしまう。
-  const isAddressOnlyOutside = !event.place && getOutsidePrefecture(event) !== null;
-  const locality = isAddressOnlyOutside ? null : getEventLocality(event);
-  const placeText = isOnline
-    ? (event.place || 'オンライン')
-    : [locality, event.place || event.address].filter(Boolean).join(' · ');
-  // 詳細パネルは住所も並べる。地名は住所から取り出したものなので、会場名の前に添えると必ず重なる。
-  const venueText = isOnline ? placeText : (event.place || event.address || '');
-  const venueAddress = event.address && !venueText.includes(event.address) ? event.address : null;
-  return { isOnline, placeText, venueText, venueAddress };
-}
 
 export type EventCardData = ReturnType<typeof useEventBodyData>;
 
@@ -73,7 +58,7 @@ export function useEventBodyData(data: EventBodyProps) {
 
   const title = event.title;
   const sub_title = event.catch;
-  const { isOnline, placeText, venueText, venueAddress } = getPlace(event);
+  const { isOnline, placeText, venueText, venueAddress } = getEventPlace(event);
   const event_url = event.event_url;
   const group_key = event.group_key;
   const group_name = event.group_name;

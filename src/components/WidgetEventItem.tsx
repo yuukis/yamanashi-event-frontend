@@ -16,6 +16,7 @@ import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent } from '../types/events';
 import { DayOfWeek } from './DayOfWeek';
 import { buildEmbeddedEventLink } from '../utils/eventPage';
+import { getEventPlace } from '../utils/eventPlace';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -40,7 +41,8 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
   const is_ongoing = now.getTime() >= start_date.getTime() && !has_ended;
   const is_new = isEventNew(trackingData, event, now);
 
-  const address_array = [event.address, event.place].filter(Boolean);
+  // 場所はサイトのカードと同じく「市町村名 · 会場名」。住所と地図はリンク先のイベントのページで見られる
+  const { placeText } = getEventPlace(event);
   const eventLink = buildEmbeddedEventLink(event);
 
   return (
@@ -89,8 +91,8 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
             <Link href={eventLink} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
           ) : event.title}
         </Text>
-        {address_array.length > 0 && (
-          <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{ address_array.join(' ') }</Text>
+        {placeText && (
+          <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{ placeText }</Text>
         )}
         {event.group_name ? (
           <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1}>{ event.group_name }</Text>

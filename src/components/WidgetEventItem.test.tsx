@@ -51,7 +51,8 @@ describe('WidgetEventItem', () => {
     const link = screen.getByRole('link', { name: '甲府もくもく会 #1' });
     expect(link).toHaveAttribute('href', 'https://example.com/event/1');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(screen.getByText('山梨県甲府市 テックビル 3F')).toBeInTheDocument();
+    // サイトのカードと同じく「市町村名 · 会場名」(住所はリンク先のページで見られる)
+    expect(screen.getByText('甲府市 · テックビル 3F')).toBeInTheDocument();
     expect(screen.getByText('テストグループ')).toBeInTheDocument();
   });
 
