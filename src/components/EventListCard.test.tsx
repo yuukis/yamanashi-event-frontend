@@ -166,6 +166,8 @@ describe.each([
     ['県内は市町村名を添える', '山梨県甲府市丸の内1-1-1', '株式会社サンプル', '甲府市 · 株式会社サンプル'],
     ['県外は都道府県名を添える', '〒130-0013 東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', '東京都 · SUMIDA INNOVATION CORE'],
     ['県外で会場名がなければ住所だけを出す', '東京都墨田区錦糸4-17-1', undefined, '東京都墨田区錦糸4-17-1'],
+    ['県内でも会場名がなければ住所だけを出す(市町村名を重ねない)', '山梨県甲府市丸の内1-1-1', undefined, '山梨県甲府市丸の内1-1-1'],
+    ['会場名が市町村名で始まっても、会場名なのでそのまま添える', '山梨県富士吉田市下吉田6-1-1', '富士吉田市役所', '富士吉田市 · 富士吉田市役所'],
   ])('%s', (_case, address, place, expected) => {
     renderWithChakra(<Component event={{ ...pastEvent, address, place }} />);
     expect(screen.getByText(expected)).toBeInTheDocument();

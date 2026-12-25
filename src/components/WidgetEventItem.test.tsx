@@ -26,6 +26,14 @@ describe('WidgetEventItem', () => {
     expect(screen.queryByRole('link', { name: '甲府もくもく会 #1' })).not.toBeInTheDocument();
   });
 
+  it('links the title to the event page on this site, opened in a new tab', () => {
+    renderWithChakra(<WidgetEventItem event={makeEvent({ uid: 'event_415940@connpass.com', title: '甲府もくもく会 #1', event_url: 'https://kofu.connpass.com/event/415940/' })} />);
+
+    const link = screen.getByRole('link', { name: '甲府もくもく会 #1' });
+    expect(link).toHaveAttribute('href', 'https://hub.yamanashi.dev/event/415940');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('renders the event title as an external link, address and group name', () => {
     renderWithChakra(
       <WidgetEventItem event={makeEvent({
@@ -43,8 +51,16 @@ describe('WidgetEventItem', () => {
     const link = screen.getByRole('link', { name: '甲府もくもく会 #1' });
     expect(link).toHaveAttribute('href', 'https://example.com/event/1');
     expect(link).toHaveAttribute('target', '_blank');
-    expect(screen.getByText('山梨県甲府市 テックビル 3F')).toBeInTheDocument();
+    // サイトのカードと同じく「市町村名 · 会場名」(住所はリンク先のページで見られる)
+    expect(screen.getByText('甲府市 · テックビル 3F')).toBeInTheDocument();
     expect(screen.getByText('テストグループ')).toBeInTheDocument();
+  });
+
+  it('shows only the address when there is no venue name, without repeating the town name', () => {
+    renderWithChakra(<WidgetEventItem event={makeEvent({ address: '山梨県甲府市丸の内1-1', place: '' })} />);
+
+    expect(screen.getByText('山梨県甲府市丸の内1-1')).toBeInTheDocument();
+    expect(screen.queryByText(/甲府市 · /)).not.toBeInTheDocument();
   });
 
   it('renders the owner name when there is no group', () => {

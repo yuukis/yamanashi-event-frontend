@@ -24,6 +24,13 @@ export function buildEventPageUrl(uid: string): string | null {
   return path && `${SITE_URL}${path}`;
 }
 
+// ブログパーツ(ほかのサイトに埋め込まれる)からイベントを開くときのリンク先。
+// このサイトのイベントのページを開き、そこから元ページ(connpass など)へ案内する。
+// イベントのページを作れない形の uid だけ、元ページへ直接つなぐ。
+export function buildEmbeddedEventLink(event: { uid: string; event_url?: string | null }): string | null {
+  return buildEventPageUrl(event.uid) ?? (event.event_url || null);
+}
+
 export function getEventUidFromKey(key: string): string | null {
   if (CONNPASS_KEY_PATTERN.test(key)) {
     return `event_${key}@connpass.com`;

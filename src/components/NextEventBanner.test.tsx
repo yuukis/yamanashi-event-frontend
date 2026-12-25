@@ -69,7 +69,7 @@ describe('NextEventBanner', () => {
                         />,
     );
 
-    expect(screen.getByText('(木) 19:00-', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('19:00〜', { exact: false })).toHaveTextContent('木 19:00〜');
     expect(screen.getByText('甲府もくもく会 #1')).toBeInTheDocument();
     const links = screen.getAllByRole('link', { name: '甲府もくもく会 #1' });
     expect(links).toHaveLength(1);
@@ -77,6 +77,20 @@ describe('NextEventBanner', () => {
     expect(links[0]).toHaveAttribute('target', '_blank');
     expect(screen.queryByText('本日開催')).not.toBeInTheDocument();
     expect(screen.queryByText('開催中')).not.toBeInTheDocument();
+  });
+
+  it('links the banner to the event page on this site, opened in a new tab', () => {
+    renderWithChakra(
+      <NextEventBanner isLoading={false}
+                        errorMessage={''}
+                        group={makeGroupDetail({ title: 'テック無尽' })}
+                        nextEvent={makeEvent({ uid: 'event_415940@connpass.com', title: '甲府もくもく会 #1', event_url: 'https://kofu.connpass.com/event/415940/' })}
+                        />,
+    );
+
+    const link = screen.getByRole('link', { name: '甲府もくもく会 #1' });
+    expect(link).toHaveAttribute('href', 'https://hub.yamanashi.dev/event/415940');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   it('shows the event without a link when it has no event page', () => {
@@ -92,7 +106,7 @@ describe('NextEventBanner', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('shows the year as a bare number (no 年 suffix) when the event is in a different year', () => {
+  it('shows the year with 年 like the site cards when the event is in a different year', () => {
     renderWithChakra(
       <NextEventBanner isLoading={false}
                         errorMessage={''}
@@ -105,8 +119,7 @@ describe('NextEventBanner', () => {
                         />,
     );
 
-    expect(screen.getByText('2027')).toBeInTheDocument();
-    expect(screen.queryByText('2027年')).not.toBeInTheDocument();
+    expect(screen.getByText('2027年')).toBeInTheDocument();
   });
 
   it('omits the year when the event is in the current year', () => {
@@ -122,7 +135,7 @@ describe('NextEventBanner', () => {
                         />,
     );
 
-    expect(screen.queryByText('2026')).not.toBeInTheDocument();
+    expect(screen.queryByText('2026年')).not.toBeInTheDocument();
   });
 
   it('falls back to the decorative background pattern when the event has no image', () => {

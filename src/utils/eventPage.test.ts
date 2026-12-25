@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { getEventAnchorId } from './eventAnchors';
-import { buildEventCalendarPath, buildEventPagePath, getEventUidFromCalendarPath, getEventUidFromKey, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from './eventPage';
+import { buildEmbeddedEventLink, buildEventCalendarPath, buildEventPagePath, getEventUidFromCalendarPath, getEventUidFromKey, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from './eventPage';
 
 const CONNPASS_UID = 'event_415940@connpass.com';
 const ARCHIVE_UID = 'yama-web-2015-01-10-001@yamanashi-event-archive';
@@ -67,5 +67,21 @@ describe('uid を付けたURLの転送先', () => {
 
   it.each(['/event/415940', '/event/yama-web-2015-01-10-001', '/event/%E3%81%82', '/event/%', '/events/2026', '/groups/a@b'])('%s は転送しない', (path) => {
     expect(resolveEventUidRedirect(path)).toBeNull();
+  });
+});
+
+describe('buildEmbeddedEventLink', () => {
+  it('イベントのページを作れるなら、元ページではなくこのサイトのイベントのページを指す', () => {
+    expect(buildEmbeddedEventLink({ uid: CONNPASS_UID, event_url: 'https://kofu.connpass.com/event/415940/' })).toBe('https://hub.yamanashi.dev/event/415940');
+    expect(buildEmbeddedEventLink({ uid: 'yama-web-2015-01-10-001@yamanashi-event-archive', event_url: '' })).toBe('https://hub.yamanashi.dev/event/yama-web-2015-01-10-001');
+  });
+
+  it('イベントのページを作れない uid は、元ページへ直接つなぐ', () => {
+    expect(buildEmbeddedEventLink({ uid: 'event-1', event_url: 'https://example.com/event/1' })).toBe('https://example.com/event/1');
+  });
+
+  it('どちらも無ければ null(リンクにしない)', () => {
+    expect(buildEmbeddedEventLink({ uid: 'event-1', event_url: '' })).toBeNull();
+    expect(buildEmbeddedEventLink({ uid: 'event-1', event_url: null })).toBeNull();
   });
 });

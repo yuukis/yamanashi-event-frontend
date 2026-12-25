@@ -14,6 +14,9 @@ import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent } from '../types/events';
+import { DayOfWeek } from './DayOfWeek';
+import { buildEmbeddedEventLink } from '../utils/eventPage';
+import { getEventPlace } from '../utils/eventPlace';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -38,19 +41,24 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
   const is_ongoing = now.getTime() >= start_date.getTime() && !has_ended;
   const is_new = isEventNew(trackingData, event, now);
 
-  const address_array = [event.address, event.place].filter(Boolean);
+  // 場所はサイトのカードと同じく「市町村名 · 会場名」。住所と地図はリンク先のイベントのページで見られる
+  const { placeText } = getEventPlace(event);
+  const eventLink = buildEmbeddedEventLink(event);
 
   return (
     <HStack p={'2'} align={'flex-start'} spacing={'3'} data-widget-event-item>
-      <Stack spacing={'0'} minW={'3.2rem'} flexShrink={0} color={'fg.muted'}>
+      {/* 日付の書き方はサイトの1行表示のカード(EventListRow)とそろえる */}
+      <Stack spacing={'0.5'} minW={'3.2rem'} flexShrink={0} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
         {now_year !== start_year && (
-          <Text fontSize={'xs'} fontWeight={'light'}>{ start_year }</Text>
+          <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'}>{ start_year }年</Text>
         )}
-        <HStack spacing={'0'} mt={now_year !== start_year ? '-1' : '0'}>
-          <Text fontSize={'xl'} fontWeight={'bold'}>{ start_month }</Text>
-          <Text fontSize={'xl'} fontWeight={'light'}>/{ start_day }</Text>
-        </HStack>
-        <Text fontSize={'xs'} mt={'-1'}>({ start_dow }) { start_time }-</Text>
+        <Text fontSize={'xl'} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1.1'} letterSpacing={'tight'}>
+          { start_month }
+          <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+          { start_day }
+        </Text>
+        {/* 曜日はサイトのカードと同じく括弧なしで、週末だけ色を付ける */}
+        <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}><DayOfWeek dayOfWeek={start_dow} /> { start_time }〜</Text>
         {(is_today || is_ongoing) && !has_ended ? (
           <Badge bg={'bg.impactSubtle'}
                  color={'fg.impact'}
@@ -79,12 +87,12 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
       </Stack>
       <Box minW={0} flex={'1'}>
         <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={2}>
-          {event.event_url ? (
-            <Link href={event.event_url} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
+          {eventLink ? (
+            <Link href={eventLink} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
           ) : event.title}
         </Text>
-        {address_array.length > 0 && (
-          <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{ address_array.join(' ') }</Text>
+        {placeText && (
+          <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{ placeText }</Text>
         )}
         {event.group_name ? (
           <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1}>{ event.group_name }</Text>
