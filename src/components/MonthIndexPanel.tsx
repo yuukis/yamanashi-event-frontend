@@ -42,6 +42,9 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
                   variant={'ghost'}
                   h={'9'}
                   fontWeight={'normal'}
+                  // 淡い地の上に置くので、ホバー・押下は地に重ねる半透明の色にする
+                  _hover={{ bg: 'bg.ghostHover' }}
+                  _active={{ bg: 'bg.ghostActive' }}
                   isDisabled={firstDateKey === null}
                   aria-label={`${month}月(${count}件)へ移動`}
                   onClick={() => firstDateKey && onMonthActivate(firstDateKey)}

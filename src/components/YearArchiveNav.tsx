@@ -69,6 +69,9 @@ export function YearStepper({ startYear, year, yearFilter, ...boxProps }: { star
     as: 'a' as const,
     size: 'sm',
     variant: 'ghost',
+    // サイドバーでは淡い地、スマホでは白いカードの上に置くので、どちらでも見える半透明の色にする
+    _hover: { bg: 'bg.ghostHover' },
+    _active: { bg: 'bg.ghostActive' },
     fontWeight: 'normal',
     color: 'fg.muted',
     px: '2.5',
