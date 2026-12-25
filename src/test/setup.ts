@@ -2,6 +2,25 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
+// jsdom の requestAnimationFrame は、フレームを回すのにその時点のグローバルの
+// setTimeout を使う。あるテストが vi.useFakeTimers() で setTimeout を偽物にして
+// いる間にフレームが頼まれると、偽のタイマーに載ったまま useRealTimers() で
+// 捨てられる。jsdom はそのフレームを待ち続けて次を頼まなくなり、同じファイルの
+// 以降のテストでは framer-motion のアニメーション(Chakra UI のシートの開け閉め
+// など)が止まったままになる。負荷で頼むタイミングがずれたときだけ起き、
+// 「閉じた」ことを確かめるテストがまとめて落ちていた。
+// そこで、偽物にされる前の本物の setTimeout でフレームを回す。framer-motion は
+// 読み込んだ時点の requestAnimationFrame を持つので、テストファイルが
+// framer-motion を読み込むより前(この準備ファイル)で置き換える。
+const realSetTimeout = globalThis.setTimeout;
+const realClearTimeout = globalThis.clearTimeout;
+window.requestAnimationFrame = (callback: FrameRequestCallback) => (
+  realSetTimeout(() => callback(performance.now()), 1000 / 60) as unknown as number
+);
+window.cancelAnimationFrame = (handle: number) => {
+  realClearTimeout(handle);
+};
+
 // @testing-library/react only auto-registers cleanup when `afterEach` is a
 // global; this project doesn't enable vitest's `globals` option, so wire it
 // up explicitly to avoid DOM leaking between tests.

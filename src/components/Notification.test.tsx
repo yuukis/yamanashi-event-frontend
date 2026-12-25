@@ -256,7 +256,8 @@ describe('NotificationButton', () => {
     expect(screen.getByRole('button', { name: '新着イベントの通知が1件あります' })).toBeInTheDocument();
     expect(screen.getByTestId('new-event-dot-e1')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    // ポップオーバーは開くアニメーションが始まるまで隠れている(押せない)ため、閉じるボタンが出るのを待つ
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('button', { name: '新着イベントの通知が1件あります' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notification' })).toBeInTheDocument();
