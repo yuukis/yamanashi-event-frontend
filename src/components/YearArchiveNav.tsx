@@ -1,6 +1,5 @@
 import { Box, Button, Grid, Heading, Link, Text, Wrap, WrapItem, type BoxProps } from '@chakra-ui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
-import { SurfaceCard } from './PageLayout';
 import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { FiArrowRight } from 'react-icons/fi';
@@ -18,7 +17,9 @@ function listYears(startYear: number, selectedYear: number): number[] {
 // 絞り込み中なら、その条件のまま別の年を開く。
 export function YearArchiveNav({ startYear, selectedYear, yearFilter }: { startYear: number; selectedYear: number; yearFilter?: YearArchiveFilter }) {
   return (
-    <SurfaceCard as={'nav'} aria-label={'年別アーカイブ'} p={'4'}>
+    // 押せるのは中の年だけなので、枠線のない淡い地で囲む(押せない囲みは淡い地の約束)。
+    // 年のピルは白い地に枠なので、淡い地の上で押せるものとして見える
+    <Box as={'nav'} aria-label={'年別アーカイブ'} bg={'bg.tint'} borderRadius={'xl'} p={'4'}>
       <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>年別アーカイブ</Heading>
       <Wrap spacing={'1.5'}>
         {listYears(startYear, selectedYear).map((year) => {
@@ -55,7 +56,7 @@ export function YearArchiveNav({ startYear, selectedYear, yearFilter }: { startY
             >
         年ごとのまとめを見る <FiArrowRight aria-hidden />
       </Link>
-    </SurfaceCard>
+    </Box>
   );
 }
 
@@ -68,6 +69,9 @@ export function YearStepper({ startYear, year, yearFilter, ...boxProps }: { star
     as: 'a' as const,
     size: 'sm',
     variant: 'ghost',
+    // サイドバーでは淡い地、スマホでは白いカードの上に置くので、どちらでも見える半透明の色にする
+    _hover: { bg: 'bg.ghostHover' },
+    _active: { bg: 'bg.ghostActive' },
     fontWeight: 'normal',
     color: 'fg.muted',
     px: '2.5',

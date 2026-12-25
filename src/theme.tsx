@@ -81,6 +81,10 @@ const theme = extendTheme({
         strong: { default: 'gray.300', _dark: 'whiteAlpha.300' },
         // キーワードのチップ
         chip: { default: 'blackAlpha.100', _dark: 'whiteAlpha.100' },
+        // 文字だけのボタン(ghost)のホバー・押下。下の地を少し暗く(ダークは明るく)する半透明にして、
+        // 白い面の上でも淡い地(tint)の上でも見えるようにする。Chakra 標準の gray.100 は tint とほぼ同じ明るさ
+        ghostHover: { default: 'blackAlpha.100', _dark: 'whiteAlpha.200' },
+        ghostActive: { default: 'blackAlpha.200', _dark: 'whiteAlpha.300' },
         // 選択中のチップなど、反転させる部分
         inverted: { default: 'gray.800', _dark: 'gray.100' },
         invertedHover: { default: 'gray.700', _dark: 'gray.300' },

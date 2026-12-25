@@ -17,7 +17,6 @@ import {
   type IconButtonProps,
 } from '@chakra-ui/react';
 import { FiCalendar } from 'react-icons/fi';
-import { SurfaceCard } from './PageLayout';
 import { buildMonthIndex } from '../utils/monthIndex';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
@@ -43,6 +42,9 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
                   variant={'ghost'}
                   h={'9'}
                   fontWeight={'normal'}
+                  // 淡い地の上に置くので、ホバー・押下は地に重ねる半透明の色にする
+                  _hover={{ bg: 'bg.ghostHover' }}
+                  _active={{ bg: 'bg.ghostActive' }}
                   isDisabled={firstDateKey === null}
                   aria-label={`${month}月(${count}件)へ移動`}
                   onClick={() => firstDateKey && onMonthActivate(firstDateKey)}
@@ -58,7 +60,8 @@ function MonthIndexGrid({ year, events, isLoading, onMonthActivate }: MonthIndex
 // サイドバーに置く常設版(lg 以上)。header を渡すと、カードの見出し行として上に区切って置く。
 export function MonthIndexPanel({ header, ...props }: MonthIndexProps & { header?: ReactNode }) {
   return (
-    <SurfaceCard p={'0'} overflow={'hidden'}>
+    // 押せるのは中の月だけなので、枠線のない淡い地で囲む(押せない囲みは淡い地の約束)
+    <Box bg={'bg.tint'} borderRadius={'xl'} overflow={'hidden'}>
       {header && (
         <Box p={'2'} borderBottom={'1px solid'} borderColor={'border.default'}>
           {header}
@@ -68,7 +71,7 @@ export function MonthIndexPanel({ header, ...props }: MonthIndexProps & { header
         <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>月から探す</Heading>
         <MonthIndexGrid {...props} />
       </Box>
-    </SurfaceCard>
+    </Box>
   );
 }
 
