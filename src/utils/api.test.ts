@@ -575,9 +575,12 @@ describe('fetchEvent', () => {
   });
 
   it('uid で説明文も含めて1件を引き、危険なリンクは取り除く', async () => {
-    vi.mocked(axios.get).mockResolvedValue({ data: { uid: 'event_1@connpass.com', event_url: 'javascript:alert(1)' }, headers: {} });
+    vi.mocked(axios.get).mockResolvedValue({ data: { uid: 'event_1@connpass.com', event_url: 'javascript:alert(1)' }, headers: { 'last-modified': 'Thu, 24 Dec 2026 14:42:06 GMT' } });
 
-    expect(await fetchEvent('event_1@connpass.com')).toEqual({ uid: 'event_1@connpass.com', event_url: '' });
+    expect(await fetchEvent('event_1@connpass.com')).toEqual({
+      event: { uid: 'event_1@connpass.com', event_url: '' },
+      lastModified: 'Thu, 24 Dec 2026 14:42:06 GMT',
+    });
     expect(axios.get).toHaveBeenCalledWith(`${EVENTS_API_URL}/event_1%40connpass.com`, {
       params: { fields: `${EVENTS_FIELDS},description` },
       timeout: REQUEST_TIMEOUT_MS,

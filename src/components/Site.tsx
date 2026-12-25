@@ -57,6 +57,7 @@ import { REPORTS_PATH } from '../utils/eventReports';
 import { SLIDES_PATH } from '../utils/slides';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
+import { formatLastModified } from '../utils/lastModified';
 
 const ICAL_URL = `${SITE_URL}/event.ics`;
 const ICAL_CALENDAR_NAME = 'ITイベント - 山梨県';
@@ -855,22 +856,27 @@ export function GithubButton({ label }: { label?: string } = {}) {
   )
 }
 
-export function FooterLastModified(prop: { lastModified: string }) {
-  const lastModified = new Date(prop.lastModified);
-  const lastModifiedString = lastModified ? lastModified.toLocaleString() : '---';
+// イベントが載っているページの下に出す、データの最終更新の日時。
+// connpass にあるのにサイトに載っていないとき、見た人が登録時刻と比べて納得できるようにする。
+// 出すのはサイトの中でイベントを見て回るページだけ(年のまとめ・スライド・ブログパーツには出さない)。
+export function FooterLastModified({ lastModified, now = new Date() }: { lastModified: string; now?: Date }) {
+  const lastModifiedString = formatLastModified(lastModified, now);
+  if (!lastModifiedString) {
+    return null;
+  }
 
   return (
     <Stack direction={'row'}
            alignItems={'center'}
-           ml={{base: '4', md: '0'}}
            mb={4}
            spacing={2}
+           color={'fg.muted'}
            >
       <RepeatClockIcon w={{base: '3', md: '4'}}
                        h={{base: '3', md: '4'}}
-                       color={'gray'}
+                       aria-hidden
                        />
-      <Text fontSize={{base: 'xs', md: 'sm'}} color={'gray'}>
+      <Text fontSize={{base: 'xs', md: 'sm'}}>
         最終更新: { lastModifiedString }
       </Text>
     </Stack>

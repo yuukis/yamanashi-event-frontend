@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
+import { SiteHeader, SiteFooter } from '../components/Site';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { YearSummaryCard, YearSummaryCardSkeleton } from '../components/YearSummaryCard';
@@ -20,7 +20,6 @@ const SLOW_LOADING_HINT_DELAY_MS = 5000;
 type EventsState = {
   isLoading: boolean;
   summary: ApiEventsSummary | null;
-  lastModified: string | null;
   errorMessage: string;
 };
 
@@ -28,7 +27,6 @@ function Events() {
   const [data, setData] = useState<EventsState>({
     isLoading: true,
     summary: null,
-    lastModified: null,
     errorMessage: '',
   });
   const [isSlowLoading, setIsSlowLoading] = useState(false);
@@ -48,15 +46,16 @@ function Events() {
     }, SLOW_LOADING_HINT_DELAY_MS);
 
     fetchEventsSummary()
-      .then(({ summary, lastModified }) => {
+      // 年ごとの件数とコミュニティのまとめで、個々のイベントは載らないので「最終更新」は出さない
+      .then(({ summary }) => {
         if (!cancelled) {
-          setData({ isLoading: false, summary, lastModified, errorMessage: '' });
+          setData({ isLoading: false, summary, errorMessage: '' });
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           const errorMessage = err instanceof Error ? err.message : String(err);
-          setData({ isLoading: false, summary: null, lastModified: null, errorMessage });
+          setData({ isLoading: false, summary: null, errorMessage });
         }
       })
       .finally(() => {
@@ -125,9 +124,6 @@ function Events() {
                     ))
                 }
               </Stack>
-              {data.lastModified &&
-                <FooterLastModified lastModified={data.lastModified} />
-              }
             </Stack>
           )}
         </Stack>

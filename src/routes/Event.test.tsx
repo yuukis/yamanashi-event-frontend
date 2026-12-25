@@ -6,7 +6,12 @@ import { makeEvent, makeGroup } from '../test/fixtures';
 import { fetchEvent, fetchEventDescription, fetchGroupEvents, fetchGroups } from '../utils/api';
 import Event from './Event';
 
-vi.mock('../components/Site', () => ({ SiteHeader: () => null, SiteFooter: () => null }));
+// 最終更新の表示は確かめたいので、ヘッダーとフッターだけ差し替える
+vi.mock('../components/Site', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../components/Site')>()),
+  SiteHeader: () => null,
+  SiteFooter: () => null,
+}));
 vi.mock('../utils/api', () => ({
   fetchEvent: vi.fn(),
   fetchEventDescription: vi.fn(),
@@ -41,7 +46,7 @@ function renderPage(key = '415940') {
 
 beforeEach(() => {
   mockMatchMedia(false);
-  vi.mocked(fetchEvent).mockReset().mockResolvedValue(event);
+  vi.mocked(fetchEvent).mockReset().mockResolvedValue({ event, lastModified: 'Thu, 24 Dec 2026 14:42:06 GMT' });
   vi.mocked(fetchEventDescription).mockReset();
   vi.mocked(fetchGroups).mockReset().mockResolvedValue([makeGroup({ key: 'techmujin', title: 'テック無尽' })]);
   vi.mocked(fetchGroupEvents).mockReset().mockResolvedValue({
@@ -80,7 +85,7 @@ describe('Event', () => {
     ['開催済み', { started_at: '2026-12-20T17:30:00+09:00', ended_at: '2026-12-20T19:30:00+09:00' }],
     ['中止', { open_status: 'cancelled' }],
   ])('%sのイベントには、カレンダーへの登録を出さない', async (_name, overrides) => {
-    vi.mocked(fetchEvent).mockResolvedValue({ ...event, ...overrides });
+    vi.mocked(fetchEvent).mockResolvedValue({ event: { ...event, ...overrides }, lastModified: null });
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'カレンダーに登録' })).not.toBeInTheDocument();
@@ -106,7 +111,7 @@ describe('Event', () => {
   });
 
   it('この1年に開催も予定もなければ、草と回数を出さない', async () => {
-    vi.mocked(fetchEvent).mockResolvedValue({ ...event, started_at: '2024-12-01T17:30:00+09:00', ended_at: '2024-12-01T19:30:00+09:00' });
+    vi.mocked(fetchEvent).mockResolvedValue({ event: { ...event, started_at: '2024-12-01T17:30:00+09:00', ended_at: '2024-12-01T19:30:00+09:00' }, lastModified: null });
     vi.mocked(fetchGroupEvents).mockResolvedValue({
       events: [
         makeEvent({ uid: 'event_0@connpass.com', title: '2年前の勉強会', group_key: 'techmujin', started_at: '2024-10-10T19:00:00+09:00' }),
@@ -129,8 +134,20 @@ describe('Event', () => {
     await vi.waitFor(() => expect(screen.queryByRole('region', { name: '主催コミュニティ' })).not.toBeInTheDocument());
   });
 
+  it('イベントの情報の最終更新の日時を、分まで出す', async () => {
+    renderPage();
+    expect(await screen.findByText(/最終更新: (2026年)?12月24日 23:42$/)).toBeInTheDocument();
+  });
+
+  it('最終更新の日時が分からなければ、出さない', async () => {
+    vi.mocked(fetchEvent).mockResolvedValue({ event, lastModified: null });
+    renderPage();
+    expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
+    expect(screen.queryByText(/最終更新/)).not.toBeInTheDocument();
+  });
+
   it('中止になったイベントは中止と伝え、申し込みを勧めない', async () => {
-    vi.mocked(fetchEvent).mockResolvedValue({ ...event, open_status: 'cancelled', accepted: 12, limit: 20 });
+    vi.mocked(fetchEvent).mockResolvedValue({ event: { ...event, open_status: 'cancelled', accepted: 12, limit: 20 }, lastModified: null });
     renderPage();
     expect(await screen.findByText('中止になったイベント')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();

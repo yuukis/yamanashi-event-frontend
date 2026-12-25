@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, Stack, Text } from '@chakra-ui/react';
-import { SiteHeader, SiteFooter } from '../components/Site';
+import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { SurfaceCard } from '../components/PageLayout';
 import { ErrorEventBody } from '../components/ErrorEventBody';
@@ -209,7 +209,7 @@ type EventState =
   | { status: 'loading' }
   | { status: 'not-found' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; event: ApiEvent };
+  | { status: 'ready'; event: ApiEvent; lastModified: string | null };
 
 function Event() {
   const { eventKey = '' } = useParams();
@@ -227,9 +227,9 @@ function Event() {
     let isCancelled = false;
     setState({ status: 'loading' });
     fetchEvent(uid)
-      .then((event) => {
+      .then((found) => {
         if (!isCancelled) {
-          setState(event ? { status: 'ready', event } : { status: 'not-found' });
+          setState(found ? { status: 'ready', ...found } : { status: 'not-found' });
         }
       })
       .catch((err: unknown) => {
@@ -287,6 +287,9 @@ function Event() {
             <Button as={'a'} href={'/'} variant={'guide'} h={'12'} px={'10'} alignSelf={{ md: 'center' }} textDecoration={'none'}>
               山梨のこれからのイベントを見る
             </Button>
+          )}
+          {state.status === 'ready' && state.lastModified && (
+            <FooterLastModified lastModified={state.lastModified} />
           )}
         </Stack>
         <SiteFooter />
