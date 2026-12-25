@@ -191,11 +191,19 @@ const theme = extendTheme({
     Popover: {
       baseStyle: {
         content: {
+          // 地はサイトの白い面にそろえる(Chakra 標準はダークで gray.700)。中のホバーや
+          // 道具ボタンは bg.surface から一段ずつ変える前提なので、地が違うと見えなくなる
+          '--popper-bg': 'var(--chakra-colors-bg-surface)',
           borderColor: 'border.popover',
           // 矢印の縁も外枠と同じ色にする
           '--popper-arrow-shadow-color': 'var(--chakra-colors-border-popover)',
           boxShadow: 'popover',
           _focusVisible: { outline: 0, boxShadow: 'popoverFocus' },
+          // Chakra 標準のダークの指定の方が強く効くので、ダークでも同じ値を指定し直す
+          _dark: {
+            '--popper-bg': 'var(--chakra-colors-bg-surface)',
+            '--popper-arrow-shadow-color': 'var(--chakra-colors-border-popover)',
+          },
         },
       },
     },
