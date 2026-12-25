@@ -30,7 +30,7 @@ import {
 } from '@chakra-ui/react';
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
-import { FiCalendar } from 'react-icons/fi';
+import { FiArrowRight, FiCalendar } from 'react-icons/fi';
 import { useEventsByTiming } from '../utils/eventTiming';
 import { enrichEventsWithGroups, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
@@ -286,8 +286,8 @@ function Root() {
             </Text>
           </WrapItem>
           <WrapItem display={{ base: 'none', lg: 'flex' }}>
-            <Link href={'/guide'} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
-              はじめての方へ →
+            <Link href={'/guide'} display={'inline-flex'} alignItems={'center'} gap={'1'} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
+              はじめての方へ <FiArrowRight aria-hidden />
             </Link>
           </WrapItem>
           <WrapItem display={{ base: 'flex', lg: 'none' }}>
@@ -407,8 +407,8 @@ function Root() {
                         さらに表示
                       </Button>
                     ) : <Box />}
-                    <Link href={buildYearArchivePath(archiveYearBeforePast, yearFilter)} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
-                      これより前は {archiveYearBeforePast}年のアーカイブへ →
+                    <Link href={buildYearArchivePath(archiveYearBeforePast, yearFilter)} display={'inline-flex'} alignItems={'center'} gap={'1'} fontSize={'sm'} fontWeight={'bold'} color={'fg.primary'} textDecoration={'none'}>
+                      これより前は {archiveYearBeforePast}年のアーカイブへ <FiArrowRight aria-hidden />
                     </Link>
                   </HStack>
                 </Stack>

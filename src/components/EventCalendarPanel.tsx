@@ -13,6 +13,7 @@ import { formatEventDateKey, getEventDateAnchorId } from '../utils/eventAnchors'
 import { jumpToAnchor } from '../utils/hashScroll';
 import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
 import type { ApiEvent } from '../types/events';
+import { FiArrowRight } from 'react-icons/fi';
 
 type EventCalendarPanelProps = {
   events: ApiEvent[];
@@ -87,12 +88,15 @@ export function EventCalendarPanel({
                            />
         {isAtEarliestMonth && !isLoading && !errorMessage && (
           <Link href={buildYearArchivePath(archiveYear, archiveFilter)}
+                display={'inline-flex'}
+                alignItems={'center'}
+                alignSelf={'flex-end'}
+                gap={'1'}
                 fontSize={'xs'}
                 color={'fg.primary'}
-                textAlign={'right'}
                 textDecoration={'none'}
                 >
-            これより前は {archiveYear}年のアーカイブへ →
+            これより前は {archiveYear}年のアーカイブへ <FiArrowRight aria-hidden />
           </Link>
         )}
       </Stack>

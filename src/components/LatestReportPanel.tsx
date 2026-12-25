@@ -3,6 +3,7 @@ import { SurfaceCard } from './PageLayout';
 import { EventReportSummary } from './EventReportCard';
 import { getEventReports, REPORTS_PATH } from '../utils/eventReports';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { FiArrowRight } from 'react-icons/fi';
 
 // トップページから開催レポートの専用ページへの入口。最新の1件だけを見せる。
 export function LatestReportPanel({ layout }: { layout: 'stacked' | 'inline' }) {
@@ -19,9 +20,12 @@ export function LatestReportPanel({ layout }: { layout: 'stacked' | 'inline' }) 
               fontWeight={'bold'}
               color={'fg.primary'}
               textDecoration={'none'}
+              display={'inline-flex'}
+              alignItems={'center'}
+              gap={'1'}
               aria-label={'開催レポートの一覧を見る'}
               >
-          一覧を見る →
+          一覧を見る <FiArrowRight aria-hidden />
         </Link>
       </HStack>
       <EventReportSummary report={latestReport} layout={layout} />

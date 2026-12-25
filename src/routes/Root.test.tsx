@@ -155,7 +155,7 @@ describe('Root links to the yearly archive', () => {
     renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&area=kofu']}><Root /></MemoryRouter>);
     await advance(1000);
     // 過去欄の下と、PC のカレンダー(読み込んだ最初の月)の 2 か所に出る
-    const archiveLinks = screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ →' });
+    const archiveLinks = screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ' });
     expect(archiveLinks).toHaveLength(2);
     for (const link of archiveLinks) {
       expect(link).toHaveAttribute('href', '/events/2026?keyword=Python');
@@ -167,7 +167,7 @@ describe('Root links to the yearly archive', () => {
     vi.mocked(fetchEvents).mockResolvedValue({ events: [lastDecember, FIRST], lastModified: null });
     await renderRoot();
     // カレンダーは今月(2026年1月)を表示していて最初の月ではないため、出るのは過去欄の下の 1 つだけ
-    expect(screen.getByRole('link', { name: 'これより前は 2025年のアーカイブへ →' })).toHaveAttribute('href', '/events/2025');
+    expect(screen.getByRole('link', { name: 'これより前は 2025年のアーカイブへ' })).toHaveAttribute('href', '/events/2025');
   });
 
   it('does not carry the filter over to the site navigation link', async () => {
@@ -180,7 +180,7 @@ describe('Root links to the yearly archive', () => {
       expect(link).toHaveAttribute('href', '/events/2026');
     }
     // 過去欄の下と、PC のカレンダー(読み込んだ最初の月)の 2 か所に出る
-    const archiveLinks = screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ →' });
+    const archiveLinks = screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ' });
     expect(archiveLinks).toHaveLength(2);
     for (const link of archiveLinks) {
       expect(link).toHaveAttribute('href', '/events/2026?group=shingenpy');

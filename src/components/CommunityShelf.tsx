@@ -15,8 +15,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { ArrowForwardIcon } from '@chakra-ui/icons';
-import { FiGlobe, FiMapPin } from 'react-icons/fi';
+import { FiArrowRight, FiGlobe, FiMapPin } from 'react-icons/fi';
 import { SurfaceCard } from './PageLayout';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { getEventArea, getEventLocality } from '../utils/eventAreas';
@@ -236,7 +235,7 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
                 gap={'1'}
                 aria-label={`${group.title}のページへ`}
                 >
-            コミュニティページへ <ArrowForwardIcon />
+            コミュニティページへ <FiArrowRight aria-hidden />
           </Link>
         </Stack>
 
@@ -266,7 +265,7 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
             gap={'1'}
             aria-label={`${group.title}のページへ`}
             >
-        コミュニティページへ <ArrowForwardIcon />
+        コミュニティページへ <FiArrowRight aria-hidden />
       </Link>
     </SurfaceCard>
   );
