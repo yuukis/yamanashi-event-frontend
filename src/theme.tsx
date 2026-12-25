@@ -158,6 +158,21 @@ const theme = extendTheme({
         default: { default: 'gray.200', _dark: 'whiteAlpha.200' },
         strong: { default: 'gray.300', _dark: 'whiteAlpha.300' },
         emphasized: { default: 'gray.400', _dark: 'whiteAlpha.400' },
+        // ふきだしの外枠。生成りのページや白いカードの上でも境目が分かる濃さにする
+        popover: { default: 'gray.300', _dark: 'whiteAlpha.400' },
+      },
+    },
+    shadows: {
+      // ふきだしの影。ページから浮いて見えるよう Chakra 標準(sm)より強くする。
+      // ダークは暗い地の上でも落ちて見えるよう濃くする
+      popover: {
+        default: '0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08)',
+        _dark: '0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4)',
+      },
+      // キーボードで開いたときのフォーカスの輪(Chakra 標準の outline)と影を重ねたもの
+      popoverFocus: {
+        default: '0 0 0 3px rgba(66, 153, 225, 0.6), 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08)',
+        _dark: '0 0 0 3px rgba(66, 153, 225, 0.6), 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4)',
       },
     },
   },
@@ -172,6 +187,18 @@ const theme = extendTheme({
     }
   },
   components: {
+    // ふきだしは白い面がページや白いカードに重なるので、はっきりした枠と影で境目を付ける
+    Popover: {
+      baseStyle: {
+        content: {
+          borderColor: 'border.popover',
+          // 矢印の縁も外枠と同じ色にする
+          '--popper-arrow-shadow-color': 'var(--chakra-colors-border-popover)',
+          boxShadow: 'popover',
+          _focusVisible: { outline: 0, boxShadow: 'popoverFocus' },
+        },
+      },
+    },
     // @chakra-icons/bootstrap のアイコンは path に fill が無く、既定の黒で
     // 描かれてしまう。color(文字色)に合わせて塗り、ダークモードでも見えるようにする。
     Icon: {
