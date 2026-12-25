@@ -157,14 +157,15 @@ function CommunityRow({ d }: { d: EventCardData }) {
     ? <ActionLink href={buildGroupPagePath(d.group_key!)}>コミュニティを見る</ActionLink>
     : undefined;
 
-  if (!d.group_name) {
+  // 頭文字の枠は、このサイトに登録しているコミュニティだけ(カードと同じ決まり)
+  if (!d.group_image_url && !(d.has_group_page && d.group_name)) {
     return <InfoRow icon={FiUsers} action={action}>{d.group_name}</InfoRow>;
   }
   return (
     // ロゴはアイコンより大きいぶん左右にはみ出させ、文字の左端をほかの行とそろえる。
-    // ロゴが無いコミュニティも、ほかの場所と同じく頭文字の枠にする
+    // ロゴが無い登録コミュニティは、ほかの場所と同じく頭文字の枠にする
     <HStack spacing={'2'}>
-      <CommunityLogo imageUrl={d.group_image_url} name={d.group_name} size={24} ml={'-1'} />
+      <CommunityLogo imageUrl={d.group_image_url} name={d.group_name ?? ''} size={24} ml={'-1'} />
       <Box flex={'1'} minW={0}>{d.group_name}</Box>
       {action}
     </HStack>

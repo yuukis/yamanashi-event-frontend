@@ -21,12 +21,23 @@ describe('getGroupInitial', () => {
     expect(getGroupInitial('山梨 ウェブ研究会')).toBe('ウ');
   });
 
+  it('「山梨県」も飛ばす', () => {
+    expect(getGroupInitial('山梨県Python勉強会')).toBe('P');
+  });
+
+  it('「山梨」に続く区切りの記号も飛ばす', () => {
+    expect(getGroupInitial('山梨・甲府もくもく会')).toBe('甲');
+    expect(getGroupInitial('山梨-Rust')).toBe('R');
+    expect(getGroupInitial('山梨県 ／ AI 部')).toBe('A');
+  });
+
   it('「山梨」が頭でなければ飛ばさない', () => {
     expect(getGroupInitial('JAWS-UG山梨')).toBe('J');
   });
 
-  it('「山梨」だけの名前はそのまま', () => {
+  it('飛ばすと何も残らない名前はそのまま', () => {
     expect(getGroupInitial('山梨')).toBe('山');
+    expect(getGroupInitial('山梨県・')).toBe('山');
   });
 });
 

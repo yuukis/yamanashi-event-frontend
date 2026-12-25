@@ -86,12 +86,12 @@ function getLayout(hasImage: boolean) {
 }
 
 function GroupLogo({ d, size }: { d: EventCardData; size: CommunityLogoSize }) {
-  // コミュニティが分からないイベントには出さない。ロゴが無いコミュニティは頭文字の枠になる
-  const groupName = d.group_name ?? d.group_key;
-  if (!groupName) {
+  // ロゴが無いときの頭文字の枠は、このサイトに登録しているコミュニティだけに出す。
+  // 登録していないコミュニティ(ページが無い)や名前の分からないイベントには何も出さない
+  if (!d.group_image_url && !(d.has_group_page && d.group_name)) {
     return null;
   }
-  const logo = <CommunityLogo imageUrl={d.group_image_url} name={groupName} size={size} />;
+  const logo = <CommunityLogo imageUrl={d.group_image_url} name={d.group_name ?? ''} size={size} />;
   const label = `${d.group_name ?? 'コミュニティ'}のページを見る`;
 
   if (d.has_group_page) {
