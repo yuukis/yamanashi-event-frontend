@@ -49,7 +49,7 @@ describe('EventCalendarPanel', () => {
     fireEvent.click(screen.getByLabelText('前月を表示'));
     fireEvent.click(screen.getByLabelText('前月を表示'));
 
-    expect(screen.getByRole('link', { name: 'これより前は 2025年のアーカイブへ →' }))
+    expect(screen.getByRole('link', { name: 'これより前は 2025年のアーカイブへ' }))
       .toHaveAttribute('href', '/events/2025');
   });
 
@@ -58,7 +58,7 @@ describe('EventCalendarPanel', () => {
       <EventCalendarPanel events={[]} isLoading={false} errorMessage={''} />,
     );
 
-    expect(screen.getByRole('link', { name: 'これより前は 2026年のアーカイブへ →' }))
+    expect(screen.getByRole('link', { name: 'これより前は 2026年のアーカイブへ' }))
       .toHaveAttribute('href', '/events/2026');
   });
 
@@ -67,7 +67,7 @@ describe('EventCalendarPanel', () => {
       <EventCalendarPanel events={[]} isLoading={false} errorMessage={''} archiveFilter={{ group: 'shingenpy' }} />,
     );
 
-    expect(screen.getByRole('link', { name: 'これより前は 2026年のアーカイブへ →' }))
+    expect(screen.getByRole('link', { name: 'これより前は 2026年のアーカイブへ' }))
       .toHaveAttribute('href', '/events/2026?group=shingenpy');
   });
 

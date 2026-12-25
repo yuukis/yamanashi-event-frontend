@@ -3,6 +3,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
 import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { FiArrowRight } from 'react-icons/fi';
 
 function listYears(startYear: number, selectedYear: number): number[] {
   const lastYear = Math.max(new Date().getFullYear(), selectedYear);
@@ -43,14 +44,16 @@ export function YearArchiveNav({ startYear, selectedYear, yearFilter }: { startY
         })}
       </Wrap>
       <Link href={'/events'}
-            display={'inline-block'}
+            display={'inline-flex'}
+            alignItems={'center'}
+            gap={'1'}
             mt={'3'}
             fontSize={'sm'}
             fontWeight={'bold'}
             color={'fg.primary'}
             textDecoration={'none'}
             >
-        年ごとのまとめを見る →
+        年ごとのまとめを見る <FiArrowRight aria-hidden />
       </Link>
     </SurfaceCard>
   );

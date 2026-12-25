@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Box, Button, Flex, Grid, Heading, Link, LinkBox, LinkOverlay, Skeleton, SkeletonText, Stack, Text, Tooltip } from '@chakra-ui/react';
-import { ArrowForwardIcon, ChevronDownIcon, ChevronUpIcon } from '@chakra-ui/icons';
+import { ChevronDownIcon, ChevronUpIcon } from '@chakra-ui/icons';
+import { FiArrowRight } from 'react-icons/fi';
 import { SurfaceCard } from './PageLayout';
 import type { ApiGroupActivity, ApiHeatmapBucket, ApiYearSummary } from '../types/events';
 import { formatMonthCountTooltip, getBarHeightPercent } from '../utils/eventsSummary';
@@ -165,7 +166,7 @@ function YearListLink({ year, display }: { year: number; display: Record<string,
           alignItems={'center'}
           gap={'1'}
           >
-      {year}年のイベント一覧へ <ArrowForwardIcon />
+      {year}年のイベント一覧へ <FiArrowRight aria-hidden />
     </Link>
   );
 }

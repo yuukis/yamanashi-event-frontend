@@ -29,7 +29,7 @@ describe('YearArchiveNav', () => {
 
     expect(screen.getByRole('link', { name: '2024' })).toHaveAttribute('href', '/events/2024?group=shingenpy');
     expect(screen.getByRole('link', { name: '2026' })).toHaveAttribute('href', '/events/2026?group=shingenpy');
-    expect(screen.getByRole('link', { name: '年ごとのまとめを見る →' })).toHaveAttribute('href', '/events');
+    expect(screen.getByRole('link', { name: '年ごとのまとめを見る' })).toHaveAttribute('href', '/events');
   });
 });
 
