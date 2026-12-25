@@ -29,6 +29,8 @@ export const MarkButton = forwardRef<MarkButtonProps, 'button'>(function MarkBut
                   </Box>
                 )}
                 variant={isMarked ? 'solid' : variant}
+                // 主ボタン(ピル型)と並ぶため、星も丸くする
+                borderRadius={'full'}
                 colorScheme={isMarked ? 'yellow' : 'gray'}
                 color={isMarked ? undefined : 'fg.muted'}
                 transition={`${PRESS_TRANSITION}, background-color 150ms ease-out`}

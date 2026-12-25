@@ -151,10 +151,7 @@ function Widgets() {
                   target={'_blank'}
                   rel={'noopener'}
                   flexShrink={0}
-                  borderRadius={'full'}
-                  variant={'outline'}
-                  borderColor={'fg.primary'}
-                  color={'fg.primary'}
+                  variant={'guide'}
                   rightIcon={<FiArrowRight />}
                   >
             スライドモードを開く

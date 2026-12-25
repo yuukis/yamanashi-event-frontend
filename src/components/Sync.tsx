@@ -121,7 +121,7 @@ export function SyncButton() {
       <Button leftIcon={<FiSmartphone />}
               iconSpacing={'1'}
               size={'xs'}
-              variant={'outline'}
+              variant={'tool'}
               alignSelf={'flex-start'}
               onClick={onOpen}
               >
@@ -144,7 +144,7 @@ export function SyncButton() {
                       「気になる」「行きたい」マークを、コードまたはQRコードで他の端末に一度だけ引き継げます。
                     </Text>
                     {issueError && <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>{issueError}</Text>}
-                    <Button size={'sm'} onClick={handleIssue} isLoading={isIssuing} isDisabled={markedCount === 0}>
+                    <Button size={'sm'} variant={'primary'} onClick={handleIssue} isLoading={isIssuing} isDisabled={markedCount === 0}>
                       コードを発行する
                     </Button>
                     {markedCount === 0 && (
@@ -188,7 +188,7 @@ export function SyncButton() {
                          onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
                          maxLength={6}
                          />
-                  <Button size={'sm'} onClick={handleRedeem} isLoading={isRedeeming} isDisabled={!redeemInput.trim()}>
+                  <Button size={'sm'} variant={'primary'} onClick={handleRedeem} isLoading={isRedeeming} isDisabled={!redeemInput.trim()}>
                     取り込む
                   </Button>
                 </HStack>

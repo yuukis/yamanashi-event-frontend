@@ -284,7 +284,7 @@ function Event() {
             </>
           )}
           {state.status !== 'loading' && (
-            <Button as={'a'} href={'/'} variant={'outline'} h={'12'} px={'10'} alignSelf={{ md: 'center' }} borderRadius={'full'} color={'fg.primary'} borderColor={'fg.primary'} bg={'bg.surface'} textDecoration={'none'}>
+            <Button as={'a'} href={'/'} variant={'guide'} h={'12'} px={'10'} alignSelf={{ md: 'center' }} textDecoration={'none'}>
               山梨のこれからのイベントを見る
             </Button>
           )}

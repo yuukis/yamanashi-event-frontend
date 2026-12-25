@@ -232,7 +232,7 @@ function Guide() {
                                   target={'_blank'}
                                   rel={'noopener'}
                                   size={'xs'}
-                                  variant={'outline'}
+                                  variant={'tool'}
                                   leftIcon={<FaXTwitter />}
                                   >
                             @ymns_tech_event
@@ -263,10 +263,7 @@ function Guide() {
                         rel={'noopener'}
                         alignSelf={'flex-start'}
                         mt={'1'}
-                        borderRadius={'full'}
-                        bg={'primary.900'}
-                        color={'white'}
-                        _hover={{ bg: '#155a6f' }}
+                        variant={'primary'}
                         leftIcon={<FaXTwitter />}
                         >
                   運営者に連絡する
@@ -284,10 +281,7 @@ function Guide() {
                         href={'/widgets'}
                         alignSelf={'flex-start'}
                         mt={'1'}
-                        borderRadius={'full'}
-                        variant={'outline'}
-                        borderColor={'fg.primary'}
-                        color={'fg.primary'}
+                        variant={'guide'}
                         rightIcon={<FiArrowRight />}
                         >
                   ブログパーツを見る
@@ -307,10 +301,7 @@ function Guide() {
                         rel={'noopener'}
                         alignSelf={'flex-start'}
                         mt={'1'}
-                        borderRadius={'full'}
-                        variant={'outline'}
-                        borderColor={'fg.primary'}
-                        color={'fg.primary'}
+                        variant={'guide'}
                         rightIcon={<FiArrowRight />}
                         >
                   スライドモードを開く

@@ -30,31 +30,31 @@ export type GroupExternalLink = {
   id: string;
   label: string;
   url: string;
-  variant: 'solid' | 'outline';
+  variant: 'primary' | 'guide';
   fontWeight: 'normal' | 'bold';
 };
 
 export function buildGroupExternalLinks(group: ApiGroupDetail): GroupExternalLink[] {
   const links: GroupExternalLink[] = [];
   if (group.url) {
-    links.push({ id: 'group-url', label: 'イベントに参加する', url: group.url, variant: 'solid', fontWeight: 'bold' });
+    links.push({ id: 'group-url', label: 'イベントに参加する', url: group.url, variant: 'primary', fontWeight: 'bold' });
   }
   if (group.website_url) {
-    links.push({ id: 'website', label: '公式サイト', url: group.website_url, variant: 'outline', fontWeight: 'normal' });
+    links.push({ id: 'website', label: '公式サイト', url: group.website_url, variant: 'guide', fontWeight: 'normal' });
   }
   const xUrl = buildXProfileUrl(group.x_username);
   if (xUrl) {
-    links.push({ id: 'x', label: 'X(Twitter)', url: xUrl, variant: 'outline', fontWeight: 'normal' });
+    links.push({ id: 'x', label: 'X(Twitter)', url: xUrl, variant: 'guide', fontWeight: 'normal' });
   }
   if (group.facebook_url) {
-    links.push({ id: 'facebook', label: 'Facebook', url: group.facebook_url, variant: 'outline', fontWeight: 'normal' });
+    links.push({ id: 'facebook', label: 'Facebook', url: group.facebook_url, variant: 'guide', fontWeight: 'normal' });
   }
   if (group.archive_url) {
     links.push({
       id: 'archive',
       label: 'アーカイブ元',
       url: group.archive_url,
-      variant: 'outline',
+      variant: 'guide',
       fontWeight: 'normal',
     });
   }
