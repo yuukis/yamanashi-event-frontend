@@ -16,7 +16,6 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { FiArrowRight, FiGlobe, FiMapPin } from 'react-icons/fi';
-import { SurfaceCard } from './PageLayout';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { getEventArea, getEventLocality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
@@ -180,7 +179,8 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
 }
 
 // 活動中のコミュニティ1つ分の「棚」。左にプロフィールと活動のリズム、
-// 右に直近のイベントを並べる。
+// 右に直近のイベントを並べる。棚そのものは押せないのでカードで囲まない
+// (枠は押せるイベントのカードにだけ付ける)。並べるときは DividedStack で区切る。
 // eventsLabel は並べたイベントの一覧の読み上げ名(既定は「〇〇の直近のイベント」)。
 export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunityShelfData; now: Date; eventsLabel?: string }) {
   const { group } = shelf;
@@ -195,7 +195,7 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
   ].filter((part): part is string => Boolean(part));
 
   return (
-    <SurfaceCard as={'article'} aria-labelledby={titleId}>
+    <Box as={'article'} aria-labelledby={titleId}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' }} gap={{ base: '4', lg: '6' }}>
         <Stack spacing={'3'} minW={0}>
           <HStack spacing={'3'} align={'flex-start'}>
@@ -267,13 +267,13 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
             >
         コミュニティページへ <FiArrowRight aria-hidden />
       </Link>
-    </SurfaceCard>
+    </Box>
   );
 }
 
 export function CommunityShelfSkeleton() {
   return (
-    <SurfaceCard>
+    <Box>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' }} gap={{ base: '4', lg: '6' }}>
         <Stack spacing={'3'}>
           <HStack spacing={'3'}>
@@ -288,7 +288,7 @@ export function CommunityShelfSkeleton() {
           ))}
         </SimpleGrid>
       </Grid>
-    </SurfaceCard>
+    </Box>
   );
 }
 
