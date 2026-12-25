@@ -140,6 +140,9 @@ function CommunityLogoGrid({ year, groups }: { year: number; groups: ApiGroupAct
           <Link href={buildYearGroupArchivePath(year, group.key)}
                 display={'block'}
                 borderRadius={'lg'}
+                // ロゴの無いコミュニティは頭文字の枠になるので、リンクの下線が付かないようにする
+                textDecoration={'none'}
+                _hover={{ textDecoration: 'none' }}
                 aria-label={`${year}年の${group.name ?? group.key}のイベント`}
                 data-community-logo={group.key}
                 >
