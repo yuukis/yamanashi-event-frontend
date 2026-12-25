@@ -5,7 +5,7 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { YearSummaryCard, YearSummaryCardSkeleton } from '../components/YearSummaryCard';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { StructuredData } from '../components/StructuredData';
-import { PageIntro } from '../components/PageLayout';
+import { DividedStack, PageIntro } from '../components/PageLayout';
 import '../style.css';
 import { Container, Box, Stack, Text } from '@chakra-ui/react';
 import { fetchEventsSummary } from '../utils/api';
@@ -107,10 +107,7 @@ function Events() {
                   読み込みに時間がかかっています。もうしばらくお待ちください。
                 </Text>
               )}
-              <Stack spacing={'3'}
-                     ml={{base: '4', md: '0'}}
-                     mr={{base: '4', md: '0'}}
-                     >
+              <DividedStack mx={{base: '4', md: '0'}}>
                 {data.isLoading
                   ? Array.from({length: SKELETON_ROW_COUNT}).map((_, i) => (
                       <YearSummaryCardSkeleton key={i} />
@@ -123,7 +120,7 @@ function Events() {
                                         />
                     ))
                 }
-              </Stack>
+              </DividedStack>
             </Stack>
           )}
         </Stack>

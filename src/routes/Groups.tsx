@@ -4,7 +4,7 @@ import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks'
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { StructuredData } from '../components/StructuredData';
-import { EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
+import { DividedStack, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { CommunityShelf, CommunityShelfSkeleton, OtherCommunityRow } from '../components/CommunityShelf';
 import '../style.css';
 import {
@@ -232,7 +232,7 @@ function Groups() {
                 </HStack>
               )}
 
-              <Stack spacing={'4'} px={{ base: '4', md: '0' }}>
+              <DividedStack mx={{ base: '4', md: '0' }}>
                 {data.isLoading && Array.from({ length: SKELETON_COUNT }).map((_, index) => (
                   <CommunityShelfSkeleton key={index} />
                 ))}
@@ -244,7 +244,7 @@ function Groups() {
                     <Text fontSize={'sm'} color={'fg.muted'}>該当するコミュニティが見つかりませんでした。</Text>
                   </EmptyStateBox>
                 )}
-              </Stack>
+              </DividedStack>
             </Box>
 
             {visibleOtherGroups.length > 0 && (

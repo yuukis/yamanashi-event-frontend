@@ -2,7 +2,6 @@ import { useId, useState, type ReactNode } from 'react';
 import { Box, Button, Flex, Grid, Heading, Link, LinkBox, LinkOverlay, Skeleton, SkeletonText, Stack, Text, Tooltip } from '@chakra-ui/react';
 import { ChevronDownIcon, ChevronUpIcon } from '@chakra-ui/icons';
 import { FiArrowRight } from 'react-icons/fi';
-import { SurfaceCard } from './PageLayout';
 import type { ApiGroupActivity, ApiHeatmapBucket, ApiYearSummary } from '../types/events';
 import { formatMonthCountTooltip, getBarHeightPercent } from '../utils/eventsSummary';
 import { CommunityLogo } from './CommunityLogo';
@@ -11,7 +10,6 @@ import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // /groups の「活動中のコミュニティ」のカードと同じく、左に年とその年の様子、右にコミュニティを並べる
 const CARD_COLUMNS = { base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' };
-const CARD_PADDING = { base: '3', md: '4' };
 const CHART_HEIGHT = { base: '28px', md: '32px' };
 const BAR_WIDTH = { base: '3px', md: '4px' };
 const SKELETON_BAR_HEIGHTS = [35, 55, 40, 70, 50, 85, 60, 45, 65, 30, 50, 40];
@@ -104,13 +102,14 @@ function CommunityTile({ year, group }: { year: number; group: ApiGroupActivity 
              alignItems={'center'}
              gap={'2.5'}
              minW={0}
-             // 年のカードの中なので枠は付けず、ロゴと名前だけを並べる(カードの中のカードにしない)。
-             // 押せることは、カーソルを載せたときの地の色で示す
+             bg={'bg.surface'}
+             border={'1px solid'}
+             borderColor={'border.default'}
              borderRadius={'lg'}
              px={'2'}
              py={'1.5'}
-             transition={'background-color 150ms ease-out'}
-             _hover={{ bg: 'bg.muted' }}
+             transition={'border-color 150ms ease-out'}
+             _hover={{ borderColor: 'border.strong' }}
              data-community={group.key}
              >
       <CommunityLogo imageUrl={group.image_url} name={group.name ?? group.key} size={32} isLazy />
@@ -170,13 +169,13 @@ function YearListLink({ year, display }: { year: number; display: Record<string,
   );
 }
 
-// 記録のない年は、年と「記録なし」だけの細いカードにする
+// 記録のない年は、年と「記録なし」だけの1行にする
 function EmptyYearCard({ year }: { year: number }) {
   return (
-    <SurfaceCard as={'article'} px={CARD_PADDING} py={'3'} display={'flex'} alignItems={'baseline'} gap={'3'}>
+    <Box as={'article'} display={'flex'} alignItems={'baseline'} gap={'3'}>
       <YearHeading year={year} />
       <Text fontSize={'sm'} color={'fg.muted'}>記録なし</Text>
-    </SurfaceCard>
+    </Box>
   );
 }
 
@@ -192,7 +191,9 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
   const groups = sortGroupsByEventCount(summary.groups);
 
   return (
-    <SurfaceCard as={'article'} p={CARD_PADDING}>
+    // 年のまとまりは押せないのでカードで囲まない(枠は押せるコミュニティの札にだけ付ける)。
+    // 並べるときは DividedStack で区切る
+    <Box as={'article'}>
       <Grid templateColumns={CARD_COLUMNS} gap={{ base: '3', lg: '6' }}>
         <Stack spacing={'2'} minW={0}>
           <Flex align={'center'} gap={'3'}>
@@ -235,13 +236,13 @@ export function YearSummaryCard({ summary, months, maxMonthCount }: YearSummaryC
         )}
       </Grid>
       <YearListLink year={year} display={{ base: 'inline-flex', lg: 'none' }} />
-    </SurfaceCard>
+    </Box>
   );
 }
 
 export function YearSummaryCardSkeleton() {
   return (
-    <SurfaceCard p={CARD_PADDING}>
+    <Box>
       <Grid templateColumns={CARD_COLUMNS} gap={{ base: '3', lg: '6' }}>
         <Stack spacing={'2'}>
           <Flex align={'center'} gap={'3'}>
@@ -260,6 +261,6 @@ export function YearSummaryCardSkeleton() {
           ))}
         </Grid>
       </Grid>
-    </SurfaceCard>
+    </Box>
   );
 }

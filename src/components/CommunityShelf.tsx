@@ -16,7 +16,6 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { FiArrowRight, FiGlobe, FiMapPin } from 'react-icons/fi';
-import { SurfaceCard } from './PageLayout';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { getEventArea, getEventLocality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
@@ -123,9 +122,7 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
   const triggerRef = useRef<HTMLButtonElement>(null);
   // PC では棚が見えたままなので、どのカードの詳細を開いているかを枠で示す
   const isSelected = d.isDetailOpen && d.isSidePanel;
-  // 棚そのものがカードなので、中のイベントは枠を付けず写真と文字だけにする(カードの中のカードにしない)。
-  // 枠は詳細を開いているときだけ出す。次回は「次回」の札で伝える。
-  const borderColor = isSelected ? 'fg.primary' : 'transparent';
+  const borderColor = isSelected ? 'fg.primary' : isNext ? 'impact.300' : 'border.default';
   return (
     <>
     <Box as={'article'}
@@ -136,13 +133,14 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
          display={'grid'}
          gridTemplateColumns={{ base: '6.5rem minmax(0, 1fr)', md: 'minmax(0, 1fr)' }}
          alignItems={'start'}
+         bg={'bg.surface'}
          border={'1px solid'}
          borderColor={borderColor}
          borderRadius={'lg'}
          boxShadow={isSelected ? SELECTED_RING_SHADOW : undefined}
          overflow={'hidden'}
-         transition={`${PRESS_TRANSITION}, box-shadow 150ms ease-out, border-color 150ms ease-out, background-color 150ms ease-out`}
-         _hover={isSelected ? undefined : { md: { bg: 'bg.muted' } }}
+         transition={`${PRESS_TRANSITION}, box-shadow 150ms ease-out, border-color 150ms ease-out`}
+         _hover={isSelected ? undefined : { md: { boxShadow: 'md', borderColor: isNext ? 'impact.400' : 'border.strong' } }}
          sx={{
            [PRESSED]: { transform: 'scale(0.985)', transitionDuration: '80ms' },
            [REDUCED_MOTION]: { [PRESSED]: { transform: 'none' } },
@@ -150,12 +148,12 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
          >
       <OpenDetailButton d={d} triggerRef={triggerRef} borderRadius={'lg'} />
       {/* 画像は重なり順で奥のボタンより手前に来るため、押したときはボタンへ通す */}
-      <Box alignSelf={{ base: 'stretch', md: 'auto' }} display={{ base: 'flex', md: 'block' }} alignItems={'center'} bg={'bg.muted'} borderRadius={'lg'} overflow={'hidden'} pointerEvents={'none'}>
+      <Box alignSelf={{ base: 'stretch', md: 'auto' }} display={{ base: 'flex', md: 'block' }} alignItems={'center'} bg={'bg.muted'} pointerEvents={'none'}>
         <Box w={'100%'}>
           <EventThumbnail event={event} group={group} />
         </Box>
       </Box>
-      <Stack spacing={'1'} px={{ base: '3', md: '1.5' }} py={{ base: '2', md: '2' }} minW={0}>
+      <Stack spacing={'1'} px={'3'} py={{ base: '2', md: '3' }} minW={0}>
         <HStack spacing={'2'} fontSize={'xs'} color={'fg.muted'} minW={0}>
           {isNext && (
             <Badge bg={'impact.700'} color={'white'} borderRadius={'full'} px={'2'} flexShrink={0}>次回</Badge>
@@ -181,7 +179,8 @@ function ShelfEventCard({ event, isNext, group, now }: { event: ApiEvent; isNext
 }
 
 // 活動中のコミュニティ1つ分の「棚」。左にプロフィールと活動のリズム、
-// 右に直近のイベントを並べる。
+// 右に直近のイベントを並べる。棚そのものは押せないのでカードで囲まない
+// (枠は押せるイベントのカードにだけ付ける)。並べるときは DividedStack で区切る。
 // eventsLabel は並べたイベントの一覧の読み上げ名(既定は「〇〇の直近のイベント」)。
 export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunityShelfData; now: Date; eventsLabel?: string }) {
   const { group } = shelf;
@@ -196,7 +195,7 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
   ].filter((part): part is string => Boolean(part));
 
   return (
-    <SurfaceCard as={'article'} aria-labelledby={titleId}>
+    <Box as={'article'} aria-labelledby={titleId}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' }} gap={{ base: '4', lg: '6' }}>
         <Stack spacing={'3'} minW={0}>
           <HStack spacing={'3'} align={'flex-start'}>
@@ -268,13 +267,13 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
             >
         コミュニティページへ <FiArrowRight aria-hidden />
       </Link>
-    </SurfaceCard>
+    </Box>
   );
 }
 
 export function CommunityShelfSkeleton() {
   return (
-    <SurfaceCard>
+    <Box>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' }} gap={{ base: '4', lg: '6' }}>
         <Stack spacing={'3'}>
           <HStack spacing={'3'}>
@@ -289,7 +288,7 @@ export function CommunityShelfSkeleton() {
           ))}
         </SimpleGrid>
       </Grid>
-    </SurfaceCard>
+    </Box>
   );
 }
 
