@@ -63,8 +63,8 @@ const theme = extendTheme({
       'chakra-body-text': { default: 'gray.800', _dark: 'gray.100' },
       'chakra-border-color': { default: 'gray.200', _dark: 'whiteAlpha.200' },
       bg: {
-        // ページ全体の地
-        page: { default: 'gray.100', _dark: 'gray.900' },
+        // ページ全体の地。ライトはほぼ白に近い生成り(開催中のカードの淡いベージュ impactSubtle と区別がつく濃さに留める)
+        page: { default: '#f7f5f0', _dark: 'gray.900' },
         // カード・パネルなど、地の上に載る面
         surface: { default: 'white', _dark: '#1f2430' },
         // 面の中で少しだけ沈ませる部分
@@ -129,10 +129,10 @@ const theme = extendTheme({
         dayUpcoming2: { default: 'impact.600', _dark: 'impact.600' },
         dayUpcoming3: { default: 'impact.700', _dark: 'impact.300' },
       },
-      // フッターの富士山の影絵
+      // フッターの富士山の影絵。ライトはページの地(生成り)と同じ温度にそろえる
       fuji: {
-        mountain: { default: 'gray.200', _dark: '#232936' },
-        snow: { default: 'gray.50', _dark: '#2c3342' },
+        mountain: { default: '#e9e4da', _dark: '#232936' },
+        snow: { default: '#fcfbf8', _dark: '#2c3342' },
       },
       border: {
         subtle: { default: 'gray.100', _dark: 'whiteAlpha.100' },

@@ -113,7 +113,8 @@ describe('NotificationButton', () => {
     expect(await screen.findByText('甲府もくもく会')).toBeInTheDocument();
     // 「/」だけ細字にしているため、「1/15」は要素をまたいで並ぶ。
     expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '1/15')).toBeInTheDocument();
-    expect(screen.getByText('木 19:00〜')).toBeInTheDocument();
+    // 週末だけ曜日に色を付けるため、曜日は時刻と別の要素に分かれている。
+    expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === '木 19:00〜')).toBeInTheDocument();
     expect(screen.getByText('もくもくコミュニティ')).toBeInTheDocument();
 
     fireEvent.click(screen.getByText('甲府もくもく会'));

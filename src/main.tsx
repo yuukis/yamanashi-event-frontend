@@ -21,6 +21,7 @@ import WidgetGroupEvents from './routes/WidgetGroupEvents.jsx'
 import WidgetNextEvent from './routes/WidgetNextEvent.jsx'
 import WidgetCalendar from './routes/WidgetCalendar.jsx'
 import Slides from './routes/Slides.jsx'
+import NotFound from './routes/NotFound.jsx'
 import AppTheme from './theme.tsx'
 import { colorModeManager } from './utils/colorMode'
 import { ChakraProvider } from '@chakra-ui/react'
@@ -91,6 +92,11 @@ const router = createBrowserRouter([
   {
     path: "/widget/calendar",
     element: <WidgetCalendar />,
+  },
+  {
+    // どのページにも当てはまらない URL
+    path: "*",
+    element: <NotFound />,
   },
 ]);
 

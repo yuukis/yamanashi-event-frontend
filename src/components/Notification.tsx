@@ -45,6 +45,7 @@ import {
 } from '../utils/newEventTrackingStore';
 import { X_ACCOUNT_URL } from '../utils/site';
 import type { ApiEvent } from '../types/events';
+import { DayOfWeek } from './DayOfWeek';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -96,7 +97,8 @@ function getNewEventStartParts(startedAt: string, now: Date) {
     year: date.getFullYear() !== now.getFullYear() ? date.getFullYear() : null,
     month: date.getMonth() + 1,
     day: date.getDate(),
-    dowTime: `${DAY_OF_WEEK[date.getDay()]} ${hours}:${minutes}〜`,
+    dayOfWeek: DAY_OF_WEEK[date.getDay()],
+    time: `${hours}:${minutes}〜`,
   };
 }
 
@@ -406,7 +408,7 @@ export function NotificationButton() {
             ) : (
               <Stack spacing={'0'} maxH={'260px'} overflowY={'auto'} overflowX={'hidden'}>
                 {newEvents.map((event, index) => {
-                  const { year, month, day, dowTime } = getNewEventStartParts(event.started_at, now);
+                  const { year, month, day, dayOfWeek, time } = getNewEventStartParts(event.started_at, now);
                   // 空文字のコミュニティ名もないものとして扱う(ウィジェットの行と同じ)。
                   const organizer = event.group_name || event.owner_name;
 
@@ -452,7 +454,7 @@ export function NotificationButton() {
                             <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
                             {day}
                           </Text>
-                          <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}>{dowTime}</Text>
+                          <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}><DayOfWeek dayOfWeek={dayOfWeek} /> {time}</Text>
                         </Stack>
                         <Box flex={'1'} minW={0}>
                           <Text fontSize={'sm'}

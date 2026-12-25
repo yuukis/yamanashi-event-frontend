@@ -36,6 +36,7 @@ import { EventQuickMenu } from './EventQuickMenu';
 import { ShareButton, XShareButton } from './ShareButtons';
 import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/animations';
 import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
+import { DayOfWeek } from './DayOfWeek';
 
 const VISIBLE_KEYWORD_COUNT = 3;
 const SOON_DAYS = 14;
@@ -366,7 +367,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
             <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
             {d.start_day}
           </Text>
-          <Text fontSize={'sm'} color={'fg.muted'}>{d.start_dow} {d.start_time}〜</Text>
+          <Text fontSize={'sm'} color={'fg.muted'}><DayOfWeek dayOfWeek={d.start_dow} /> {d.start_time}〜</Text>
           {dayLabel && (
             <Badge borderRadius={'full'}
                    px={'2'}
@@ -608,7 +609,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
             {d.start_day}
           </Text>
           <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}>
-            {d.start_dow} {d.start_time}〜
+            <DayOfWeek dayOfWeek={d.start_dow} /> {d.start_time}〜
           </Text>
         </Stack>
 
