@@ -129,14 +129,17 @@ export async function fetchEventsByYear(year: number): Promise<{ events: ApiEven
 
 // 開催時期によらず、中止になったものも含めて1件を引く。見つからなければ null。
 // 説明文も一緒に受け取り、あとから取得し直さずに済むようにする。
-export async function fetchEvent(uid: string): Promise<ApiEvent | null> {
+export async function fetchEvent(uid: string): Promise<{ event: ApiEvent; lastModified: string | null } | null> {
   try {
     const res = await axios.get(`${EVENTS_API_URL}/${encodeURIComponent(uid)}`, { params: { fields: `${EVENTS_FIELDS},description` }, timeout: REQUEST_TIMEOUT_MS });
     // 障害時などに 200 で HTML が返ることがある(ensureArray と同じ理由)
     if (typeof res.data?.uid !== 'string') {
       throw new Error('Unexpected API response');
     }
-    return sanitizeEventUrls(res.data as ApiEvent);
+    return {
+      event: sanitizeEventUrls(res.data as ApiEvent),
+      lastModified: res.headers?.['last-modified'] ?? null,
+    };
   } catch (err) {
     if ((err as { response?: { status?: number } })?.response?.status === 404) {
       return null;
