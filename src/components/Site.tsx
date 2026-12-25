@@ -449,7 +449,7 @@ export function ICalendarButton() {
           <Grid templateColumns={'minmax(0, 1fr) auto minmax(0, 1fr)'} alignItems={'center'} columnGap={'2'}>
             <Box>
               {monthOffset !== 0 && (
-                <Button size={'xs'} variant={'outline'} fontWeight={'normal'} onClick={showCurrentMonth}>
+                <Button size={'xs'} variant={'tool'} onClick={showCurrentMonth}>
                   今日
                 </Button>
               )}
@@ -507,6 +507,7 @@ export function ICalendarButton() {
               }}
               selectedDayKey={canHover ? undefined : selectedDayKey}
               suppressTooltips={!canHover}
+              plainEmptyDays
             />
             {!canHover && selectedDayKey && selectedDayEvents.length > 0 && (
               <CalendarDayEvents dayKey={selectedDayKey}
@@ -574,7 +575,7 @@ function CalendarDayEvents({ dayKey, todayKey, events, onSelect }: {
                     whiteSpace={'normal'}
                     textAlign={'left'}
                     data-group
-                    _hover={{ bg: 'bg.subtle' }}
+                    _hover={{ bg: 'bg.surfaceHover' }}
                     onClick={() => onSelect(event)}
                     >
               <HStack spacing={'3'} align={'center'} w={'full'} minW={0}>

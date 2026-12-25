@@ -424,7 +424,7 @@ export function NotificationButton() {
                             justifyContent={'flex-start'}
                             alignItems={'center'}
                             data-group
-                            _hover={{bg: 'bg.subtle'}}
+                            _hover={{bg: 'bg.surfaceHover'}}
                             fontWeight={'normal'}
                             whiteSpace={'normal'}
                             textAlign={'left'}
@@ -480,7 +480,8 @@ export function NotificationButton() {
             )}
           </PopoverBody>
         )}
-        <PopoverFooter bg={'bg.subtle'} borderBottomRadius={'md'} px={'4'} pt={'3'} pb={'3.5'}>
+        {/* 押せない読むための欄なので、枠線のない淡い地にする(枠の約束) */}
+        <PopoverFooter bg={'bg.tint'} borderBottomRadius={'md'} px={'4'} pt={'3'} pb={'3.5'}>
           <Stack spacing={'3'}>
             <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>新着を受け取る</Text>
             <HStack spacing={'3'} align={'flex-start'}>
@@ -545,7 +546,7 @@ export function NotificationButton() {
               </Center>
               <Box flex={'1'} minW={0}>
                 <Text fontSize={'sm'} fontWeight={'bold'}>X</Text>
-                <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>@ymns_tech_event で新着をお知らせ</Text>
+                <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>@ymns_tech_event でお知らせ</Text>
               </Box>
               <Button as={'a'}
                       href={X_ACCOUNT_URL}
@@ -556,11 +557,7 @@ export function NotificationButton() {
                       iconSpacing={'1'}
                       size={'xs'}
                       flexShrink={0}
-                      fontWeight={'bold'}
-                      bg={'black'}
-                      color={'white'}
-                      _hover={{bg: 'blackAlpha.800'}}
-                      _active={{bg: 'blackAlpha.900'}}
+                      variant={'tool'}
                       >
                 Follow
               </Button>
