@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
@@ -39,7 +39,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   );
 
   return (
-    // 本文は押せないので、カードで囲まずページの地に直接置く(枠は押せるものにだけ付ける)
+    // 本文はカードで囲まず、ページの主役の帯(EventBand)にのせる
     <Box as={'article'}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }}
             templateRows={{ md: 'auto 1fr' }}
@@ -73,14 +73,15 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             {splitTitlePhrases(d.title).map((phrase, index) => <Fragment key={index}>{phrase}<wbr /></Fragment>)}
           </Heading>
           {d.sub_title && <Text mt={'1'} fontSize={'15px'} color={'fg.muted'}>{d.sub_title}</Text>}
-          <Box mt={'5'}>
+          {/* 申し込みに要る情報(日時・場所・主催・人数)と申し込みボタンを、淡い地でひとまとめにする */}
+          <Box mt={'5'} bg={'bg.tint'} borderRadius={'xl'} px={{ base: '4', md: '5' }} py={{ base: '4', md: '5' }}>
             <EventDetailInfo d={d} />
+            {d.isDesktopScreenSize && (
+              <Box mt={'5'}>
+                <EventDetailActions d={d} />
+              </Box>
+            )}
           </Box>
-          {d.isDesktopScreenSize && (
-            <Box mt={'6'}>
-              <EventDetailActions d={d} />
-            </Box>
-          )}
           {isLinksInMain && links}
         </Box>
         <Box gridArea={'about'}
@@ -94,7 +95,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
       </Grid>
       {!d.isDesktopScreenSize && (
         // スマホでは、開いてすぐ主催者のページへ行けるよう、イベントの内容を見ている間は画面の下に固定する。
-        // 囲むカードがないので、画面の端から端まで地の色で敷く
+        // 帯と同じ白で、画面の端から端まで敷く
         <Box position={'sticky'}
              bottom={'0'}
              zIndex={'docked'}
@@ -103,7 +104,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
              px={'4'}
              pt={'3'}
              pb={'calc(0.75rem + env(safe-area-inset-bottom))'}
-             bg={'bg.page'}
+             bg={'bg.surface'}
              borderTop={'1px solid'}
              borderColor={'border.default'}
              >
@@ -170,8 +171,7 @@ function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGr
     return null;
   }
   return (
-    // 本文との間を区切り線で分ける
-    <Box as={'section'} aria-labelledby={'host-community'} pt={'8'} borderTop={'1px solid'} borderColor={'border.strong'}>
+    <Box as={'section'} aria-labelledby={'host-community'}>
       <Heading as={'h2'} id={'host-community'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'} mb={'3'}>
         主催コミュニティ
       </Heading>
@@ -185,11 +185,31 @@ function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGr
   );
 }
 
+// イベントのページの主役(本文)をのせる帯。カードではなく、画面の端から端まで白い面を敷いて
+// ページを上下に分ける(角を丸めず端まで敷くので、押せるカードとは見た目で区別がつく)。
+// 帯の中がこのイベントの話、帯の下(主催コミュニティ)がまわりの話になる。
+// 白いヘッダーとのあいだに地の色の細い段が残らないよう、パンくずも帯の中に入れる
+function EventBand({ breadcrumb, children }: { breadcrumb: ReactNode; children: ReactNode }) {
+  return (
+    <Box bg={'bg.surface'} borderBottom={'1px solid'} borderColor={'border.default'}>
+      {breadcrumb}
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }} pb={{ base: '0', md: '8' }}>
+        {children}
+      </Container>
+    </Box>
+  );
+}
+
 function EventSkeleton() {
   return (
-    <Box aria-label={'イベントを読み込んでいます'} role={'status'}>
-      <Skeleton h={'12rem'} borderRadius={'lg'} />
-      <SkeletonText mt={'6'} noOfLines={6} spacing={'4'} skeletonHeight={'4'} />
+    <Box aria-label={'イベントを読み込んでいます'} role={'status'} pb={{ base: '5', md: '0' }}>
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }} columnGap={{ md: '7', lg: '9' }} rowGap={'5'}>
+        <Skeleton sx={{ aspectRatio: '16 / 9' }} borderRadius={'lg'} />
+        <Box>
+          <SkeletonText noOfLines={2} spacing={'3'} skeletonHeight={'6'} />
+          <Skeleton mt={'5'} h={'12rem'} borderRadius={'xl'} />
+        </Box>
+      </Grid>
     </Box>
   );
 }
@@ -266,22 +286,23 @@ function Event() {
     document.title = title ? `${title} - Yamanashi Developer Hub` : 'Yamanashi Developer Hub';
   }, [title]);
 
+  // 読み込み中とイベントがあるときは、本文を帯にのせる(見つからない・エラーのときは帯なし)
+  const hasBand = state.status === 'loading' || Boolean(event);
+  const breadcrumb = <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: title ?? 'イベント', href: `/event/${eventKey}` }]} />;
+
   return (
     <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: title ?? 'イベント', href: `/event/${eventKey}` }]} />
-      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
-        <Box ref={headerBoundaryRef} />
-        <Stack as={'main'} spacing={'8'}>
-          {state.status === 'loading' && <EventSkeleton />}
+      {!hasBand && breadcrumb}
+      <Box ref={headerBoundaryRef} />
+      <Box as={'main'} mt={hasBand ? '0' : { base: '3', md: '4' }}>
+        {state.status === 'loading' && <EventBand breadcrumb={breadcrumb}><EventSkeleton /></EventBand>}
+        {event && <EventBand breadcrumb={breadcrumb}><EventArticle key={event.uid} event={event} /></EventBand>}
+        <Container maxW={CONTENT_MAX_W} px={'4'} pt={hasBand ? '8' : '0'}>
+        <Stack spacing={'8'}>
           {state.status === 'not-found' && <NotFound />}
           {state.status === 'error' && <ErrorEventBody message={state.message} />}
-          {event && (
-            <>
-              <EventArticle key={event.uid} event={event} />
-              <HostCommunity event={event} groups={groups} />
-            </>
-          )}
+          {event && <HostCommunity event={event} groups={groups} />}
           {state.status !== 'loading' && (
             <Button as={'a'} href={'/'} variant={'guide'} h={'12'} px={'10'} alignSelf={{ md: 'center' }} textDecoration={'none'}>
               山梨のこれからのイベントを見る
@@ -291,6 +312,9 @@ function Event() {
             <FooterLastModified lastModified={state.lastModified} />
           )}
         </Stack>
+        </Container>
+      </Box>
+      <Container maxW={CONTENT_MAX_W} px={'4'}>
         <SiteFooter />
       </Container>
     </Box>
