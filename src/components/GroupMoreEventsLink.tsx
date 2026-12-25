@@ -1,10 +1,9 @@
-import { LinkBox, LinkOverlay, Box, Image, Text } from '@chakra-ui/react';
+import { LinkBox, LinkOverlay, Box, Text } from '@chakra-ui/react';
 import { ChevronRightIcon } from '@chakra-ui/icons';
-import { People } from '@chakra-icons/bootstrap';
 import { buildGroupPagePath } from '../utils/groupPage';
-import { useLogoBackground } from '../utils/logoBackground';
+import { CommunityLogo } from './CommunityLogo';
 
-const IMAGE_SIZE = '40px';
+const IMAGE_SIZE = 40;
 
 type GroupMoreEventsLinkProps = {
   groupKey: string;
@@ -13,8 +12,6 @@ type GroupMoreEventsLinkProps = {
 };
 
 export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMoreEventsLinkProps) {
-  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
-  const logoBackground = useLogoBackground(imageUrl);
   return (
     <LinkBox as={'div'}
              role={'group'}
@@ -34,23 +31,7 @@ export function GroupMoreEventsLink({ groupKey, groupName, imageUrl }: GroupMore
              _hover={{ borderColor: 'impact.600', shadow: 'sm' }}
              transition={'border-color 120ms ease-out, box-shadow 120ms ease-out'}
              >
-      <Box boxSize={IMAGE_SIZE}
-           bg={imageUrl ? logoBackground : 'bg.surface'}
-           border={'1px solid'}
-           borderColor={'bg.impactMuted'}
-           borderRadius={'md'}
-           display={'flex'}
-           alignItems={'center'}
-           justifyContent={'center'}
-           flexShrink={0}
-           overflow={'hidden'}
-           >
-        {imageUrl ? (
-          <Image src={imageUrl} boxSize={'100%'} fit={'contain'} alt={groupName} />
-        ) : (
-          <People color={'impact.400'} />
-        )}
-      </Box>
+      <CommunityLogo imageUrl={imageUrl} name={groupName} size={IMAGE_SIZE} alt={groupName} />
       <LinkOverlay href={buildGroupPagePath(groupKey)}
                    textDecoration={'none'}
                    display={'flex'}

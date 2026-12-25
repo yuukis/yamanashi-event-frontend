@@ -1,10 +1,10 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Box, Button, Flex, Grid, Heading, Image, Link, LinkBox, LinkOverlay, Skeleton, SkeletonText, Stack, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Heading, Link, LinkBox, LinkOverlay, Skeleton, SkeletonText, Stack, Text, Tooltip } from '@chakra-ui/react';
 import { ArrowForwardIcon, ChevronDownIcon, ChevronUpIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
 import type { ApiGroupActivity, ApiHeatmapBucket, ApiYearSummary } from '../types/events';
-import { formatMonthCountTooltip, getBarHeightPercent, getGroupInitial } from '../utils/eventsSummary';
-import { useLogoBackground } from '../utils/logoBackground';
+import { formatMonthCountTooltip, getBarHeightPercent } from '../utils/eventsSummary';
+import { CommunityLogo } from './CommunityLogo';
 import { buildYearArchivePath, buildYearGroupArchivePath } from '../utils/yearArchive';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
@@ -94,34 +94,6 @@ function MonthMiniChart({ months, maxMonthCount }: { months: ApiHeatmapBucket[];
   );
 }
 
-function CommunityLogo({ group, size }: { group: ApiGroupActivity; size: string }) {
-  // ロゴの外周の色で枠を塗り伸ばし、正方形でないロゴでも枠いっぱいに見せる
-  const logoBackground = useLogoBackground(group.image_url);
-  const name = group.name ?? group.key;
-  return (
-    <Box boxSize={size}
-         flexShrink={0}
-         bg={group.image_url ? logoBackground : 'bg.muted'}
-         border={'1px solid'}
-         borderColor={'border.default'}
-         borderRadius={'lg'}
-         overflow={'hidden'}
-         display={'flex'}
-         alignItems={'center'}
-         justifyContent={'center'}
-         >
-      {group.image_url ? (
-        <Image src={group.image_url} alt={''} boxSize={'100%'} fit={'contain'} loading={'lazy'} />
-      ) : (
-        // 汎用アイコンだとどのコミュニティか見分けがつかないため、名前の頭文字を出す
-        <Text as={'span'} aria-hidden={'true'} fontSize={'sm'} fontWeight={'bold'} color={'fg.muted'}>
-          {getGroupInitial(name)}
-        </Text>
-      )}
-    </Box>
-  );
-}
-
 function CommunityTile({ year, group }: { year: number; group: ApiGroupActivity }) {
   const name = group.name ?? group.key;
   return (
@@ -141,7 +113,7 @@ function CommunityTile({ year, group }: { year: number; group: ApiGroupActivity 
              _hover={{ borderColor: 'border.strong' }}
              data-community={group.key}
              >
-      <CommunityLogo group={group} size={'2rem'} />
+      <CommunityLogo imageUrl={group.image_url} name={group.name ?? group.key} size={32} isLazy />
       <LinkOverlay href={buildYearGroupArchivePath(year, group.key)}
                    minW={0}
                    textDecoration={'none'}
@@ -171,7 +143,7 @@ function CommunityLogoGrid({ year, groups }: { year: number; groups: ApiGroupAct
                 aria-label={`${year}年の${group.name ?? group.key}のイベント`}
                 data-community-logo={group.key}
                 >
-            <CommunityLogo group={group} size={'2.5rem'} />
+            <CommunityLogo imageUrl={group.image_url} name={group.name ?? group.key} size={40} isLazy />
           </Link>
         </Box>
       ))}

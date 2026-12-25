@@ -10,7 +10,6 @@ import {
   DrawerOverlay,
   HStack,
   Heading,
-  Image,
   Menu,
   MenuButton,
   MenuItem,
@@ -29,7 +28,7 @@ import { getGroupBadge, type GroupBadgeType } from '../utils/groupBadge';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { AREA_LABELS, type AreaKey } from '../utils/eventAreas';
-import { useLogoBackground } from '../utils/logoBackground';
+import { CommunityLogo } from './CommunityLogo';
 
 type FilterType = 'group' | 'keyword' | 'area';
 
@@ -70,24 +69,6 @@ function GroupBadge({ type }: { type: GroupBadgeType | null }) {
            >
       {BADGE_LABELS[type]}
     </Badge>
-  );
-}
-
-function GroupLogo({ imageUrl }: { imageUrl?: string | null }) {
-  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは面の色のままにする
-  const logoBackground = useLogoBackground(imageUrl);
-  return (
-    <Box boxSize={'7'}
-         flexShrink={0}
-         bg={imageUrl ? logoBackground : 'bg.surface'}
-         border={'1px solid'}
-         borderColor={'border.default'}
-         borderRadius={'md'}
-         overflow={'hidden'}
-         p={'0.5'}
-         >
-      {imageUrl && <Image src={imageUrl} alt={''} w={'100%'} h={'100%'} fit={'contain'} />}
-    </Box>
   );
 }
 
@@ -217,7 +198,7 @@ export function EventFilterBar({
                         >
                 <HStack spacing={'3'} w={'100%'}>
                   {checkIcon(selectedGroup === group.key)}
-                  <GroupLogo imageUrl={group.imageUrl} />
+                  <CommunityLogo imageUrl={group.imageUrl} name={group.name} size={28} />
                   <Text noOfLines={1} flex={'1'}>{group.name}</Text>
                   <GroupBadge type={group.badge} />
                   <Text color={'fg.subtle'} fontSize={'xs'}>{group.events.length}</Text>
@@ -315,7 +296,7 @@ export function EventFilterBar({
                             onClick={() => toggle('group', group.key, selectedGroup)}
                             >
                       <HStack spacing={'3'} w={'100%'}>
-                        <GroupLogo imageUrl={group.imageUrl} />
+                        <CommunityLogo imageUrl={group.imageUrl} name={group.name} size={28} />
                         <Text noOfLines={1} flex={'1'} textAlign={'left'} whiteSpace={'normal'}>{group.name}</Text>
                         <GroupBadge type={group.badge} />
                       </HStack>

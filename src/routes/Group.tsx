@@ -18,11 +18,9 @@ import {
   HStack,
   Wrap,
   WrapItem,
-  Center,
   Grid,
   Heading,
   Text,
-  Image,
   Button,
   Skeleton,
   Tag,
@@ -30,7 +28,6 @@ import {
 } from '@chakra-ui/react';
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@chakra-ui/icons';
 import { FiCode, FiRss } from 'react-icons/fi';
-import { People } from '@chakra-icons/bootstrap';
 import { useEventsByTiming } from '../utils/eventTiming';
 import { enrichEventsWithGroups, isVisibleEvent } from '../utils/eventGroups';
 import { countKeywords } from '../utils/eventKeywords';
@@ -44,7 +41,7 @@ import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash, settleAfterListRendered } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
-import { useLogoBackground } from '../utils/logoBackground';
+import { CommunityLogo } from '../components/CommunityLogo';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
@@ -97,28 +94,6 @@ const GROUP_GRID_AREAS = {
   base: `"about" "main" "tools"`,
   lg: `"main about" "main tools"`,
 };
-
-function GroupLogoBox({ imageUrl, title }: { imageUrl?: string | null; title: string }) {
-  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
-  const logoBackground = useLogoBackground(imageUrl);
-  return (
-    <Center boxSize={{base: '16', md: '24'}}
-            flexShrink={0}
-            bg={imageUrl ? logoBackground : 'bg.surface'}
-            border={'1px solid'}
-            borderColor={'border.default'}
-            borderRadius={'xl'}
-            overflow={'hidden'}
-            p={'1'}
-            >
-      {imageUrl ? (
-        <Image src={imageUrl} boxSize={'100%'} fit={'contain'} alt={title} />
-      ) : (
-        <People boxSize={'8'} color={'fg.faint'} />
-      )}
-    </Center>
-  );
-}
 
 function GroupProfileSkeleton() {
   return (
@@ -562,7 +537,7 @@ function Group() {
           <>
             <SurfaceCard as={'header'} mx={{base: '4', md: '0'}}>
               <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
-                <GroupLogoBox imageUrl={group.image_url} title={group.title} />
+                <CommunityLogo imageUrl={group.image_url} name={group.title} size={{ base: 64, md: 96 }} alt={group.title} />
                 <Box minW={'0'} flex={'1'}>
                   <Heading as={'h1'} size={'lg'} color={'fg.default'} lineHeight={'short'}>
                     {group.title}
