@@ -449,7 +449,7 @@ export function NotificationButton() {
                           )}
                           <Text fontSize={'lg'} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1.1'} letterSpacing={'tight'}>
                             {month}
-                            <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+                            <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
                             {day}
                           </Text>
                           <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}>{dowTime}</Text>

@@ -17,6 +17,7 @@ const theme = extendTheme({
     voiceHeading: 'Nunito,"Zen Maru Gothic","Hiragino Maru Gothic ProN",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif',
     // イベントカードと、同じ組み方の通知一覧の大きい日付(月/日)だけに使う。
     // コミュニティの棚の日付には使わない。
+    // Nunito は太字しか読み込まないので、月と日の間の細い「/」は body(Roboto)のままにする。
     date: 'Nunito,Roboto,sans-serif',
   },
   colors: {
