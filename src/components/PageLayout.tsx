@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode } from 'react';
+import { Children, forwardRef, type ReactNode } from 'react';
 import { Box, HStack, Heading, Stack, StackDivider, Text, type BoxProps, type HeadingProps, type StackProps } from '@chakra-ui/react';
 import { STICKY_HEADING_TOP, STICKY_HEADING_STUCK_SHADOW } from './Site';
 import { ActiveFilterBadge } from './ActiveFilterBadge';
@@ -80,6 +80,10 @@ export function SurfaceCard({ children, ...rest }: BoxProps) {
 // 押せるカードを入れたまとまり(コミュニティの棚・アーカイブの年)を縦に並べる。
 // 枠は押せるものにだけ付ける決まりなので、まとまりはカードで囲まず、上下と間の線で区切る。
 export function DividedStack({ children, ...rest }: StackProps) {
+  // 絞り込みで中身がなくなったとき、上下の線だけが残らないようにする
+  if (Children.toArray(children).length === 0) {
+    return null;
+  }
   return (
     <Stack spacing={{ base: '5', md: '6' }}
            py={{ base: '5', md: '6' }}
