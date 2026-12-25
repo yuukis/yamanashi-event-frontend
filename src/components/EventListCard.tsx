@@ -505,23 +505,30 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                 </MoreKeywordsTag>
               )}
               {isFittingKeywords && (
-                // 幅を測るためだけに、候補と「+N」を見えないまま並べておく
-                <HStack ref={keywordMeasureRef}
-                        aria-hidden
-                        spacing={'0'}
-                        gap={'1.5'}
-                        position={'absolute'}
-                        top={'0'}
-                        left={'0'}
-                        w={'max-content'}
-                        visibility={'hidden'}
-                        pointerEvents={'none'}
-                        >
-                  {keywordCandidates.map((keyword) => (
-                    <KeywordTag key={keyword} keyword={keyword} isSelected={false} data-keyword />
-                  ))}
-                  <MoreKeywordsTag data-more>+{d.keywords.length}</MoreKeywordsTag>
-                </HStack>
+                // 幅を測るためだけに、候補と「+N」を見えないまま並べておく。
+                // 見えなくてもはみ出しはページの横スクロールに数えられるので、
+                // 幅0で切り取る入れ物に入れ、ページの幅に影響させない。
+                <Box aria-hidden
+                     position={'absolute'}
+                     top={'0'}
+                     left={'0'}
+                     w={'0'}
+                     h={'0'}
+                     overflow={'hidden'}
+                     visibility={'hidden'}
+                     pointerEvents={'none'}
+                     >
+                  <HStack ref={keywordMeasureRef}
+                          spacing={'0'}
+                          gap={'1.5'}
+                          w={'max-content'}
+                          >
+                    {keywordCandidates.map((keyword) => (
+                      <KeywordTag key={keyword} keyword={keyword} isSelected={false} data-keyword />
+                    ))}
+                    <MoreKeywordsTag data-more>+{d.keywords.length}</MoreKeywordsTag>
+                  </HStack>
+                </Box>
               )}
             </HStack>
           )}
