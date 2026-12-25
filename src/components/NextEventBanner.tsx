@@ -14,6 +14,7 @@ import { WidgetEventError } from './WidgetEventItem';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent, ApiGroupDetail } from '../types/events';
+import { DayOfWeek } from './DayOfWeek';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -144,21 +145,24 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
         <HStack spacing={'3'} align={'stretch'} h={'100%'}>
           <EventThumbnail nextEvent={nextEvent} />
           <Box minW={0} flex={'1'} py={'3'} pr={'3'} display={'flex'} flexDirection={'column'} justifyContent={'center'} overflow={'hidden'}>
+            {/* 日付の書き方はサイトのカードとそろえる */}
             {now_year !== start_year && (
-              <Text fontSize={'xs'} fontWeight={'light'} color={'fg.muted'}>{ start_year }</Text>
+              <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1.2'}>{ start_year }年</Text>
             )}
             <HStack spacing={'1'}
                     align={'baseline'}
                     overflow={'hidden'}
                     whiteSpace={'nowrap'}
-                    mt={now_year !== start_year ? '-1' : '0'}
+                    sx={{ fontVariantNumeric: 'tabular-nums' }}
                     >
-              <HStack spacing={'0'} align={'baseline'} flexShrink={0}>
-                <Text fontSize={'md'} fontWeight={'bold'} color={'fg.secondary'}>{ start_month }</Text>
-                <Text fontSize={'md'} fontWeight={'light'} color={'fg.secondary'}>/{ start_day }</Text>
-              </HStack>
+              <Text fontSize={'lg'} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1.1'} letterSpacing={'tight'} color={'fg.default'} flexShrink={0}>
+                { start_month }
+                <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+                { start_day }
+              </Text>
               <Text fontSize={'xs'} color={'fg.muted'} minW={0} overflow={'hidden'} textOverflow={'ellipsis'}>
-                ({ start_dow }) { start_time }-
+                {/* 曜日はサイトのカードと同じく括弧なしで、週末だけ色を付ける */}
+                <DayOfWeek dayOfWeek={start_dow} /> { start_time }〜
               </Text>
             </HStack>
             <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.primarySoft'} noOfLines={2}>

@@ -69,7 +69,7 @@ describe('NextEventBanner', () => {
                         />,
     );
 
-    expect(screen.getByText('(木) 19:00-', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('19:00〜', { exact: false })).toHaveTextContent('木 19:00〜');
     expect(screen.getByText('甲府もくもく会 #1')).toBeInTheDocument();
     const links = screen.getAllByRole('link', { name: '甲府もくもく会 #1' });
     expect(links).toHaveLength(1);
@@ -92,7 +92,7 @@ describe('NextEventBanner', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('shows the year as a bare number (no 年 suffix) when the event is in a different year', () => {
+  it('shows the year with 年 like the site cards when the event is in a different year', () => {
     renderWithChakra(
       <NextEventBanner isLoading={false}
                         errorMessage={''}
@@ -105,8 +105,7 @@ describe('NextEventBanner', () => {
                         />,
     );
 
-    expect(screen.getByText('2027')).toBeInTheDocument();
-    expect(screen.queryByText('2027年')).not.toBeInTheDocument();
+    expect(screen.getByText('2027年')).toBeInTheDocument();
   });
 
   it('omits the year when the event is in the current year', () => {

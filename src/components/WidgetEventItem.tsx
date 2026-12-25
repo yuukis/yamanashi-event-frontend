@@ -14,6 +14,7 @@ import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent } from '../types/events';
+import { DayOfWeek } from './DayOfWeek';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -42,15 +43,18 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
 
   return (
     <HStack p={'2'} align={'flex-start'} spacing={'3'} data-widget-event-item>
-      <Stack spacing={'0'} minW={'3.2rem'} flexShrink={0} color={'fg.muted'}>
+      {/* 日付の書き方はサイトの1行表示のカード(EventListRow)とそろえる */}
+      <Stack spacing={'0.5'} minW={'3.2rem'} flexShrink={0} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }}>
         {now_year !== start_year && (
-          <Text fontSize={'xs'} fontWeight={'light'}>{ start_year }</Text>
+          <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'}>{ start_year }年</Text>
         )}
-        <HStack spacing={'0'} mt={now_year !== start_year ? '-1' : '0'}>
-          <Text fontSize={'xl'} fontWeight={'bold'}>{ start_month }</Text>
-          <Text fontSize={'xl'} fontWeight={'light'}>/{ start_day }</Text>
-        </HStack>
-        <Text fontSize={'xs'} mt={'-1'}>({ start_dow }) { start_time }-</Text>
+        <Text fontSize={'xl'} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1.1'} letterSpacing={'tight'}>
+          { start_month }
+          <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+          { start_day }
+        </Text>
+        {/* 曜日はサイトのカードと同じく括弧なしで、週末だけ色を付ける */}
+        <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}><DayOfWeek dayOfWeek={start_dow} /> { start_time }〜</Text>
         {(is_today || is_ongoing) && !has_ended ? (
           <Badge bg={'bg.impactSubtle'}
                  color={'fg.impact'}
