@@ -25,6 +25,9 @@ export function WidgetPickerCard({
           type={'button'}
           onClick={onClick}
           variant={'outline'}
+          // 外側のカードで包まずにページの地へ直接置くので、ほかのカードと同じ地にする
+          // (Chakra の標準はダークでページの地と同じ gray.900 になり、枠線だけでしか見分けられない)
+          bg={'bg.surface'}
           borderRadius={'md'}
           textAlign={'left'}
           fontFamily={'inherit'}
