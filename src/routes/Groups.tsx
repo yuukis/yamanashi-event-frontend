@@ -144,7 +144,7 @@ function Groups() {
   const hasNoMatch = isLoaded && visibleShelves.length === 0 && visibleOtherGroups.length === 0;
 
   return (
-    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-groups'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'コミュニティ一覧', href: '/groups' }]} />
@@ -240,7 +240,7 @@ function Groups() {
                   <CommunityShelf key={shelf.group.key} shelf={shelf} now={data.now} />
                 ))}
                 {hasNoMatch && (
-                  <EmptyStateBox borderRadius={'xl'}>
+                  <EmptyStateBox mx={'0'}>
                     <Text fontSize={'sm'} color={'fg.muted'}>該当するコミュニティが見つかりませんでした。</Text>
                   </EmptyStateBox>
                 )}
