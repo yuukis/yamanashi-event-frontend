@@ -56,6 +56,13 @@ describe('WidgetEventItem', () => {
     expect(screen.getByText('テストグループ')).toBeInTheDocument();
   });
 
+  it('shows only the address when there is no venue name, without repeating the town name', () => {
+    renderWithChakra(<WidgetEventItem event={makeEvent({ address: '山梨県甲府市丸の内1-1', place: '' })} />);
+
+    expect(screen.getByText('山梨県甲府市丸の内1-1')).toBeInTheDocument();
+    expect(screen.queryByText(/甲府市 · /)).not.toBeInTheDocument();
+  });
+
   it('renders the owner name when there is no group', () => {
     renderWithChakra(
       <WidgetEventItem event={makeEvent({ owner_name: 'オーナー太郎', group_name: null })} />,
