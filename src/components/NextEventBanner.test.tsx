@@ -121,7 +121,7 @@ describe('NextEventBanner', () => {
                         />,
     );
 
-    expect(screen.queryByText('2026')).not.toBeInTheDocument();
+    expect(screen.queryByText('2026年')).not.toBeInTheDocument();
   });
 
   it('falls back to the decorative background pattern when the event has no image', () => {
