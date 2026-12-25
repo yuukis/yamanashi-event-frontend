@@ -19,6 +19,10 @@ type MiniEventCalendarProps<T extends MiniEventCalendarEvent> = {
   // 押した日を一覧で出す使い方(ヘッダーのふきだしのスマホ表示)で、選んでいる日。
   // 渡さない使い方では、日付は押すとすぐ移動するボタンのまま。
   selectedDayKey?: string | null;
+  // 淡い地の囲みに置く使い方(トップページのサイドバー)。押せないイベントのない日は
+  // 白い地と枠を出さず数字だけにし、白い地に枠は押せる日だけにする。イベントのある日は
+  // 淡い地にとけないよう、淡い地用の緑にする。
+  plainEmptyDays?: boolean;
 };
 
 const WEEK_DAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -34,6 +38,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
   fillHeight = false,
   suppressTooltips = false,
   selectedDayKey,
+  plainEmptyDays = false,
 }: MiniEventCalendarProps<T>) {
   const isSelectable = selectedDayKey !== undefined;
 
@@ -62,8 +67,13 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
           const isActivatable = hasEvent && !!onDayActivate;
           const isToday = day.key === todayKey;
           const isSelected = isSelectable && day.key === selectedDayKey;
-          const bg = hasEvent ? 'bg.secondaryMuted' : 'bg.surface';
-          const color = isToday ? 'fg.impact' : day.isCurrentMonth ? 'fg.default' : 'border.strong';
+          const isPlain = plainEmptyDays && !hasEvent;
+          const eventBg = plainEmptyDays ? 'bg.secondaryOnTint' : 'bg.secondaryMuted';
+          const bg = hasEvent ? eventBg : isPlain ? 'transparent' : 'bg.surface';
+          // 淡い地では前後の月の数字が地や緑にとけるので、今月より薄いまま一段・二段濃くする
+          const outsideColor = plainEmptyDays ? (hasEvent ? 'fg.subtle' : 'fg.faint') : 'border.strong';
+          const todayColor = plainEmptyDays && hasEvent ? 'fg.impactOnGreen' : 'fg.impact';
+          const color = isToday ? todayColor : day.isCurrentMonth ? 'fg.default' : outsideColor;
           const dayLabel = `${day.date.getMonth() + 1}月${day.date.getDate()}日`;
           const activateDay = () => {
             if (!isActivatable) {
@@ -76,7 +86,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
                     h={fillHeight ? '100%' : '9'}
                     borderRadius={'md'}
                     border={isToday || isSelected ? '2px solid' : '1px solid'}
-                    borderColor={isSelected ? 'bg.inverted' : isToday ? 'impact.500' : 'border.subtle'}
+                    borderColor={isSelected ? 'bg.inverted' : isToday ? 'impact.500' : isPlain ? 'transparent' : 'border.subtle'}
                     bg={bg}
                     color={color}
                     fontSize={isToday ? 'md' : 'sm'}

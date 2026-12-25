@@ -20,6 +20,11 @@ export function MonthStepButton({ direction, isDisabled, onStep, variant = 'outl
                 icon={direction === 'prev' ? <ChevronLeftIcon /> : <ChevronRightIcon />}
                 size={'xs'}
                 variant={variant}
+                // ghost は淡い地の囲みに置くので、地の上でも見える半透明の色にする
+                {...(variant === 'ghost' ? {
+                  _hover: { bg: 'bg.ghostHover', _disabled: { bg: 'transparent' } },
+                  _active: { bg: 'bg.ghostActive', _disabled: { bg: 'transparent' } },
+                } : {})}
                 onClick={isDisabled ? undefined : onStep}
                 />
   );

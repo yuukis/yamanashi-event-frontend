@@ -73,6 +73,10 @@ const theme = extendTheme({
         // ブログパーツの見本をのせる台紙。ブログパーツはいつもライト表示なので、ダークでも
         // 明るいままにして「明るいページに埋め込んだときの姿」として見せる(ライトの tint と同じ色)
         widgetStage: { default: '#efebe3', _dark: '#efebe3' },
+        // 白い面(surface)のボタンのホバー・押下。半透明だとボタンの地が消えて下の地が透けるので、
+        // 透けない色で surface から一段ずつ濃く(ダークは明るく)する
+        surfaceHover: { default: 'gray.100', _dark: '#323a4c' },
+        surfaceActive: { default: 'gray.200', _dark: '#3d475b' },
         // 面の中で少しだけ沈ませる部分
         subtle: { default: 'gray.50', _dark: '#252b38' },
         // チップ・ホバーなど、面の中でもう一段濃くする部分
@@ -98,6 +102,9 @@ const theme = extendTheme({
         primaryMuted: { default: 'primary.100', _dark: 'rgba(74, 191, 227, 0.24)' },
         secondarySubtle: { default: '#eefaea', _dark: 'rgba(165, 222, 140, 0.12)' },
         secondaryMuted: { default: 'secondary.100', _dark: 'rgba(165, 222, 140, 0.22)' },
+        // 淡い地(bg.tint)の上に置く secondaryMuted。ライトでは secondary.100 が淡い地と
+        // ほぼ同じ明るさになるので一段濃くする。ダークは差が残るので secondaryMuted と同じ。
+        secondaryOnTint: { default: 'secondary.400', _dark: 'rgba(165, 222, 140, 0.22)' },
         purpleSubtle: { default: '#f3e8fb', _dark: 'rgba(183, 148, 244, 0.16)' },
         purpleMuted: { default: 'purple.100', _dark: 'rgba(183, 148, 244, 0.24)' },
       },
@@ -113,6 +120,8 @@ const theme = extendTheme({
         primarySoft: { default: 'primary.800', _dark: 'primary.400' },
         impact: { default: 'impact.700', _dark: 'impact.300' },
         impactStrong: { default: 'impact.900', _dark: 'impact.200' },
+        // 淡い地用の緑(bg.secondaryOnTint)の上に置く今日の数字。impact.700 では緑との差が足りない
+        impactOnGreen: { default: 'impact.800', _dark: 'impact.300' },
         green: { default: 'secondary.900', _dark: 'secondary.300' },
         purple: { default: 'purple.700', _dark: 'purple.200' },
         teal: { default: 'teal.700', _dark: 'teal.200' },
@@ -221,10 +230,14 @@ const theme = extendTheme({
           _hover: { bg: 'bg.subtle' },
           _active: { bg: 'bg.muted' },
         },
-        // 道具ボタン: 登録・フォロー・コピーなどの小さな操作
+        // 道具ボタン: 登録・フォロー・コピーなどの小さな操作。枠線と白い地で押せるものと分かるようにし、
+        // 淡い地(tint)やページの地の上でもホバー・押下が見えるよう、透けない色で白い面から一段ずつ濃くする
         tool: (props: StyleFunctionProps) => ({
           ...chakraTheme.components.Button.variants?.outline(props),
           fontWeight: 'normal',
+          bg: 'bg.surface',
+          _hover: { bg: 'bg.surfaceHover', _disabled: { bg: 'bg.surface' } },
+          _active: { bg: 'bg.surfaceActive' },
         }),
       },
     },
