@@ -79,6 +79,20 @@ describe('NextEventBanner', () => {
     expect(screen.queryByText('開催中')).not.toBeInTheDocument();
   });
 
+  it('links the banner to the event page on this site, opened in a new tab', () => {
+    renderWithChakra(
+      <NextEventBanner isLoading={false}
+                        errorMessage={''}
+                        group={makeGroupDetail({ title: 'テック無尽' })}
+                        nextEvent={makeEvent({ uid: 'event_415940@connpass.com', title: '甲府もくもく会 #1', event_url: 'https://kofu.connpass.com/event/415940/' })}
+                        />,
+    );
+
+    const link = screen.getByRole('link', { name: '甲府もくもく会 #1' });
+    expect(link).toHaveAttribute('href', 'https://hub.yamanashi.dev/event/415940');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('shows the event without a link when it has no event page', () => {
     renderWithChakra(
       <NextEventBanner isLoading={false}

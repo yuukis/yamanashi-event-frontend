@@ -15,6 +15,7 @@ import { subscribeNow, getNow } from '../utils/nowTicker';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent, ApiGroupDetail } from '../types/events';
 import { DayOfWeek } from './DayOfWeek';
+import { buildEmbeddedEventLink } from '../utils/eventPage';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -31,7 +32,7 @@ const STATUS_BORDER_SHADOW = 'inset 0 0 0 2px #ff6e61';
 
 // バナー全体をイベントページへのリンクにする。リンク先が無い(不正なURLを
 // 取り除いた)イベントでは、リンクにせず中身だけを出す。
-function BannerLink({ url, label, children }: { url: string; label: string; children: ReactNode }) {
+function BannerLink({ url, label, children }: { url: string | null; label: string; children: ReactNode }) {
   if (!url) {
     return <Box h={'100%'}>{children}</Box>;
   }
@@ -141,7 +142,7 @@ export function NextEventBanner({ isLoading, group, nextEvent, errorMessage }: N
          borderRadius={'md'}
          overflow={'hidden'}
          >
-      <BannerLink url={nextEvent.event_url} label={nextEvent.title}>
+      <BannerLink url={buildEmbeddedEventLink(nextEvent)} label={nextEvent.title}>
         <HStack spacing={'3'} align={'stretch'} h={'100%'}>
           <EventThumbnail nextEvent={nextEvent} />
           <Box minW={0} flex={'1'} py={'3'} pr={'3'} display={'flex'} flexDirection={'column'} justifyContent={'center'} overflow={'hidden'}>

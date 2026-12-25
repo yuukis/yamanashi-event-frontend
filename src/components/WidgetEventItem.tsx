@@ -15,6 +15,7 @@ import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEven
 import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent } from '../types/events';
 import { DayOfWeek } from './DayOfWeek';
+import { buildEmbeddedEventLink } from '../utils/eventPage';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -40,6 +41,7 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
   const is_new = isEventNew(trackingData, event, now);
 
   const address_array = [event.address, event.place].filter(Boolean);
+  const eventLink = buildEmbeddedEventLink(event);
 
   return (
     <HStack p={'2'} align={'flex-start'} spacing={'3'} data-widget-event-item>
@@ -83,8 +85,8 @@ export function WidgetEventItem({ event }: WidgetEventItemProps) {
       </Stack>
       <Box minW={0} flex={'1'}>
         <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={2}>
-          {event.event_url ? (
-            <Link href={event.event_url} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
+          {eventLink ? (
+            <Link href={eventLink} color={'fg.primarySoft'} isExternal>{ event.title }</Link>
           ) : event.title}
         </Text>
         {address_array.length > 0 && (
