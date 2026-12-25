@@ -126,15 +126,14 @@ function Widgets() {
         <Box as={'main'} mt={'6'}>
           <WidgetPartsSection widgets={widgetDefinitions} heading={''} description={''} />
         </Box>
+        {/* 押せない案内なので、枠線なしの淡い地で囲む(押せるのは中のボタンだけ。はじめての方へのスライドモードの囲みと同じ形) */}
         <Stack as={'aside'}
                mt={'4'}
                direction={{ base: 'column', md: 'row' }}
                align={{ base: 'flex-start', md: 'center' }}
                justify={'space-between'}
                spacing={'3'}
-               bg={'bg.surface'}
-               border={'1px solid'}
-               borderColor={'border.default'}
+               bg={'bg.tint'}
                borderRadius={'xl'}
                p={{ base: '4', md: '5' }}
                >
