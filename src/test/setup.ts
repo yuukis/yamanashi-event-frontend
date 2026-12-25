@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { afterEach } from 'vitest';
+import { afterAll, afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
 // jsdom の requestAnimationFrame は、フレームを回すのにその時点のグローバルの
@@ -14,12 +14,31 @@ import { cleanup } from '@testing-library/react';
 // framer-motion を読み込むより前(この準備ファイル)で置き換える。
 const realSetTimeout = globalThis.setTimeout;
 const realClearTimeout = globalThis.clearTimeout;
-window.requestAnimationFrame = (callback: FrameRequestCallback) => (
-  realSetTimeout(() => callback(performance.now()), 1000 / 60) as unknown as number
-);
-window.cancelAnimationFrame = (handle: number) => {
-  realClearTimeout(handle);
+// 本物のタイマーは jsdom が片付けないので、頼まれたままのコマを覚えておき、ファイルの
+// 終わりに取り消す。残すと jsdom を片付けたあとに走り、requestAnimationFrame が
+// ないというエラーになる(テストは全部通っても、実行全体が失敗扱いになる)。
+// テストごと(afterEach)には取り消さない。framer-motion はコマを頼んだまま待つので、
+// 途中で取り消すと、直したかった「アニメーションが止まる」状態に戻る。
+const pendingFrames = new Set<ReturnType<typeof setTimeout>>();
+window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+  const handle = realSetTimeout(() => {
+    pendingFrames.delete(handle);
+    if (typeof window !== 'undefined') {
+      callback(performance.now());
+    }
+  }, 1000 / 60);
+  pendingFrames.add(handle);
+  return handle as unknown as number;
 };
+window.cancelAnimationFrame = (handle: number) => {
+  const timer = handle as unknown as ReturnType<typeof setTimeout>;
+  pendingFrames.delete(timer);
+  realClearTimeout(timer);
+};
+afterAll(() => {
+  pendingFrames.forEach((handle) => realClearTimeout(handle));
+  pendingFrames.clear();
+});
 
 // @testing-library/react only auto-registers cleanup when `afterEach` is a
 // global; this project doesn't enable vitest's `globals` option, so wire it

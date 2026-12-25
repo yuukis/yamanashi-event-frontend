@@ -238,7 +238,7 @@ describe('NotificationButton', () => {
     openPopover();
 
     await screen.findByText('Clearable Event');
-    fireEvent.click(screen.getByRole('button', { name: 'すべてクリア' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'すべてクリア' }));
 
     expect(screen.queryByText('Clearable Event')).not.toBeInTheDocument();
     expect(screen.getByText('新着イベントはありません')).toBeInTheDocument();
@@ -332,7 +332,7 @@ describe('NotificationButton', () => {
     await screen.findByText('新着イベント');
     expect(screen.queryByText('新着イベントはありません')).not.toBeInTheDocument();
     expect(screen.getByText(/新しくイベントが登録されたら通知します/)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Webプッシュ通知' })).toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: 'Webプッシュ通知' })).toBeInTheDocument();
 
     setItemSpy.mockRestore();
   });
