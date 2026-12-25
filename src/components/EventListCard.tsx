@@ -7,7 +7,6 @@ import {
   Grid,
   HStack,
   Heading,
-  Image,
   Link,
   Portal,
   Popover,
@@ -27,7 +26,7 @@ import { FiExternalLink, FiGlobe, FiMapPin, FiUsers } from 'react-icons/fi';
 import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
 import { getEventSourceLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
-import { useLogoBackground } from '../utils/logoBackground';
+import { CommunityLogo, type CommunityLogoSize } from './CommunityLogo';
 import { useLongPress } from '../utils/useLongPress';
 import { MarkButton } from './MarkButton';
 import { EventImage } from './EventImage';
@@ -86,24 +85,13 @@ function getLayout(hasImage: boolean) {
       };
 }
 
-function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string }) {
-  // ロゴの外周の色で枠を塗り伸ばし、正方形でないロゴでも枠いっぱいに見せる
-  const logoBackground = useLogoBackground(d.group_image_url);
-  if (!d.group_image_url) {
+function GroupLogo({ d, size }: { d: EventCardData; size: CommunityLogoSize }) {
+  // ロゴが無いときの頭文字の枠は、このサイトに登録しているコミュニティだけに出す。
+  // 登録していないコミュニティ(ページが無い)や名前の分からないイベントには何も出さない
+  if (!d.group_image_url && !(d.has_group_page && d.group_name)) {
     return null;
   }
-  const logo = (
-    <Box boxSize={boxSize}
-         bg={logoBackground}
-         border={'1px solid'}
-         borderColor={'border.default'}
-         borderRadius={'lg'}
-         overflow={'hidden'}
-         p={'0.5'}
-         >
-      <Image src={d.group_image_url} alt={''} w={'100%'} h={'100%'} fit={'contain'} />
-    </Box>
-  );
+  const logo = <CommunityLogo imageUrl={d.group_image_url} name={d.group_name ?? ''} size={size} />;
   const label = `${d.group_name ?? 'コミュニティ'}のページを見る`;
 
   if (d.has_group_page) {
@@ -113,6 +101,8 @@ function GroupLogo({ d, boxSize }: { d: EventCardData; boxSize: object | string 
              href={buildGroupPagePath(d.group_key!)}
              aria-label={label}
              display={'block'}
+             // ロゴが無いときの頭文字に、リンクの下線が引き継がれないようにする
+             textDecoration={'none'}
              position={'relative'}
              zIndex={1}
              _hover={{ opacity: 0.8 }}
@@ -446,12 +436,12 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
             </AspectRatio>
             {/* ロゴはコミュニティのページへの別のリンクなので、押せるように戻す */}
             <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'} pointerEvents={'auto'}>
-              <GroupLogo d={d} boxSize={{ base: '8', md: '10' }} />
+              <GroupLogo d={d} size={{ base: 32, md: 40 }} />
             </Box>
           </Box>
         ) : (
           <Box gridArea={'logo'} justifySelf={'end'}>
-            <GroupLogo d={d} boxSize={{ base: '10', md: '12' }} />
+            <GroupLogo d={d} size={{ base: 40, md: 48 }} />
           </Box>
         )}
 
@@ -652,7 +642,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
         </Box>
 
         <Box gridArea={'logo'} display={{ base: 'none', md: 'block' }}>
-          <GroupLogo d={d} boxSize={'9'} />
+          <GroupLogo d={d} size={36} />
         </Box>
 
         <CardActions d={d}

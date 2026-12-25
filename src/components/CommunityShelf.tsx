@@ -16,14 +16,13 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { ArrowForwardIcon } from '@chakra-ui/icons';
-import { People } from '@chakra-icons/bootstrap';
 import { FiGlobe, FiMapPin } from 'react-icons/fi';
 import { SurfaceCard } from './PageLayout';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { getEventArea, getEventLocality } from '../utils/eventAreas';
 import type { ActivityMonth, CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
 import type { ApiEvent, ApiGroup } from '../types/events';
-import { useLogoBackground } from '../utils/logoBackground';
+import { CommunityLogo } from './CommunityLogo';
 import { useMemo, useRef } from 'react';
 import { enrichEventsWithGroups } from '../utils/eventGroups';
 import { PRESS_TRANSITION, REDUCED_MOTION } from '../utils/animations';
@@ -38,30 +37,6 @@ function formatShortDate(startedAt: string, now: Date): string {
   const date = new Date(startedAt);
   const monthDay = `${date.getMonth() + 1}/${date.getDate()}(${DAY_OF_WEEK[date.getDay()]})`;
   return date.getFullYear() === now.getFullYear() ? monthDay : `${date.getFullYear()}/${monthDay}`;
-}
-
-function GroupLogo({ group, size }: { group: ApiGroup; size: string }) {
-  // ロゴの外周の色で枠を塗り伸ばす。ロゴが無いときは人のアイコンを面の色の上に出す
-  const logoBackground = useLogoBackground(group.image_url);
-  return (
-    <Box boxSize={size}
-         flexShrink={0}
-         bg={group.image_url ? logoBackground : 'bg.surface'}
-         border={'1px solid'}
-         borderColor={'border.default'}
-         borderRadius={'lg'}
-         overflow={'hidden'}
-         display={'flex'}
-         alignItems={'center'}
-         justifyContent={'center'}
-         >
-      {group.image_url ? (
-        <Image src={group.image_url} alt={''} boxSize={'100%'} fit={'contain'} loading={'lazy'} />
-      ) : (
-        <People boxSize={'50%'} color={'fg.faint'} />
-      )}
-    </Box>
-  );
 }
 
 function activityCellColor(month: ActivityMonth): string {
@@ -128,7 +103,7 @@ function EventThumbnail({ event, group }: { event: ApiEvent; group: ApiGroup }) 
         </Box>
       ) : (
         <Box display={'flex'} alignItems={'center'} justifyContent={'center'}>
-          <GroupLogo group={group} size={'40%'} />
+          <CommunityLogo imageUrl={group.image_url} name={group.title} size={{ base: 32, md: 56 }} isLazy />
         </Box>
       )}
     </AspectRatio>
@@ -225,7 +200,7 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' }} gap={{ base: '4', lg: '6' }}>
         <Stack spacing={'3'} minW={0}>
           <HStack spacing={'3'} align={'flex-start'}>
-            <GroupLogo group={group} size={'3rem'} />
+            <CommunityLogo imageUrl={group.image_url} name={group.title} size={48} isLazy />
             <Box minW={0}>
               <Heading as={'h3'} id={titleId} size={'sm'} lineHeight={'short'}>
                 <Link href={groupPath} color={'fg.default'} textDecoration={'none'} _hover={{ color: 'fg.primary', textDecoration: 'underline' }}>
@@ -335,7 +310,7 @@ export function OtherCommunityRow({ group }: { group: ApiGroup }) {
              transition={'border-color 150ms ease-out'}
              _hover={{ borderColor: 'border.emphasized' }}
              >
-      <GroupLogo group={group} size={'2.25rem'} />
+      <CommunityLogo imageUrl={group.image_url} name={group.title} size={36} isLazy />
       <Box minW={0}>
         <LinkOverlay href={buildGroupPagePath(group.key)} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
           {/* 「…CoderDojo韮崎」「…CoderDojo北杜」のように末尾で見分ける名前があるため、2行まで出す。 */}

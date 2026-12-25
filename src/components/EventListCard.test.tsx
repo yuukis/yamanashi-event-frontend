@@ -313,6 +313,27 @@ describe.each([
       expect(container.querySelector('img[src="https://example.com/logo.png"]')).not.toBeNull();
     });
 
+    it('ロゴの無い登録コミュニティは、頭文字の枠をコミュニティのページへのリンクにする', () => {
+      mockMatchMedia(true);
+      const { container } = renderWithChakra(<Component event={makeEvent({ group_key: 'houtoupm', group_name: 'Houtou.pm', group_image_url: null, is_registered_group: true })} />);
+      const link = container.querySelector('a[aria-label="Houtou.pmのページを見る"]');
+      expect(link).toHaveAttribute('href', '/groups/houtoupm');
+      expect(link).toHaveTextContent('H');
+    });
+
+    it('サイトに登録していないコミュニティでロゴが無いときは、頭文字の枠を出さない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={makeEvent({ group_key: 'foo', group_name: 'Foo勉強会', group_image_url: null, is_registered_group: false })} />);
+      expect(screen.queryByText('F')).toBeNull();
+    });
+
+    it('コミュニティ名の分からないイベントには、識別子から頭文字を作らない', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={makeEvent({ group_key: 'unknown', group_name: null, group_image_url: null })} />);
+      expect(screen.queryByText('u')).toBeNull();
+      expect(screen.queryByText('?')).toBeNull();
+    });
+
     it('詳細パネルからコミュニティのページへ行ける', async () => {
       mockMatchMedia(true);
       renderWithChakra(<Component event={makeEvent({ group_key: 'aibase', group_name: 'AI BASE', is_registered_group: true })} />);

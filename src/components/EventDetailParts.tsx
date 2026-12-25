@@ -7,7 +7,6 @@ import {
   HStack,
   Heading,
   IconButton,
-  Image,
   Link,
   Menu,
   MenuButton,
@@ -29,7 +28,7 @@ import { buildGoogleCalendarUrl, buildOutlookCalendarUrl } from '../utils/eventC
 import { buildEventCalendarPath } from '../utils/eventPage';
 import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
-import { useLogoBackground } from '../utils/logoBackground';
+import { CommunityLogo } from './CommunityLogo';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
 import { MarkButton } from './MarkButton';
 import { EventDescriptionExcerpt } from './EventDescriptionExcerpt';
@@ -154,29 +153,19 @@ function CalendarAddAction({ d }: { d: EventCardData }) {
 }
 
 function CommunityRow({ d }: { d: EventCardData }) {
-  const logoBackground = useLogoBackground(d.group_image_url);
   const action = d.has_group_page
     ? <ActionLink href={buildGroupPagePath(d.group_key!)}>コミュニティを見る</ActionLink>
     : undefined;
 
-  if (!d.group_image_url) {
+  // 頭文字の枠は、このサイトに登録しているコミュニティだけ(カードと同じ決まり)
+  if (!d.group_image_url && !(d.has_group_page && d.group_name)) {
     return <InfoRow icon={FiUsers} action={action}>{d.group_name}</InfoRow>;
   }
   return (
-    // ロゴはアイコンより大きいぶん左右にはみ出させ、文字の左端をほかの行とそろえる
+    // ロゴはアイコンより大きいぶん左右にはみ出させ、文字の左端をほかの行とそろえる。
+    // ロゴが無い登録コミュニティは、ほかの場所と同じく頭文字の枠にする
     <HStack spacing={'2'}>
-      <Box boxSize={'6'}
-           ml={'-1'}
-           flexShrink={0}
-           p={'0.5'}
-           bg={logoBackground}
-           border={'1px solid'}
-           borderColor={'border.default'}
-           borderRadius={'md'}
-           overflow={'hidden'}
-           >
-        <Image src={d.group_image_url} alt={''} w={'100%'} h={'100%'} fit={'contain'} />
-      </Box>
+      <CommunityLogo imageUrl={d.group_image_url} name={d.group_name ?? ''} size={24} ml={'-1'} />
       <Box flex={'1'} minW={0}>{d.group_name}</Box>
       {action}
     </HStack>

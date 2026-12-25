@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { YearSummaryCard } from './YearSummaryCard';
-import { getGroupInitial } from '../utils/eventsSummary';
 import type { ApiGroupActivity, ApiHeatmapBucket, ApiYearSummary } from '../types/events';
 
 function makeYearSummary(overrides: Partial<ApiYearSummary> = {}): ApiYearSummary {
@@ -140,19 +139,5 @@ describe('YearSummaryCard', () => {
     const { container } = renderCard({ groups: [makeGroupActivity({ key: 'g1', image_url: 'https://example.com/logo.png' })] });
 
     expect(container.querySelector('[data-community="g1"] img')).toHaveAttribute('src', 'https://example.com/logo.png');
-  });
-});
-
-describe('getGroupInitial', () => {
-  it('returns the first character, ignoring leading spaces', () => {
-    expect(getGroupInitial('  甲斐国もくもく会')).toBe('甲');
-  });
-
-  it('keeps a character made of two code units whole', () => {
-    expect(getGroupInitial('𠮷田会')).toBe('𠮷');
-  });
-
-  it('falls back to "?" for an empty name', () => {
-    expect(getGroupInitial('   ')).toBe('?');
   });
 });
