@@ -114,7 +114,7 @@ function Widgets() {
   ];
 
   return (
-    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'ブログパーツ', href: '/widgets' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>

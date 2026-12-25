@@ -24,7 +24,7 @@ function Reports() {
   }, []);
 
   return (
-    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-reports'} data={REPORTS_JSON_LD} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: '開催レポート', href: REPORTS_PATH }]} />

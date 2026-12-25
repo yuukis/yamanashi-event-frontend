@@ -55,6 +55,12 @@ const GROUP_EVENTS_PAGE_SIZE = 20;
 const DESCRIPTION_COLLAPSED_MAX_H = '8em';
 const BLOG_PARTS_ANCHOR_ID = 'blog-parts';
 const FEATURED_KEYWORDS_LIMIT = 5;
+const SOLID_LINK_PROPS = {
+  bg: 'primary.900',
+  color: 'white',
+  _hover: { bg: 'primary.800' },
+  _active: { bg: 'primary.900' },
+} as const;
 const UPCOMING_TITLE_ID = 'group-upcoming-title';
 const PAST_TITLE_ID = 'group-past-title';
 
@@ -240,7 +246,8 @@ function CollapsibleDescription({ html }: { html: string }) {
                left={'0'}
                right={'0'}
                h={'3em'}
-               bgGradient={'linear(to-t, white, transparent)'}
+               // 載っているカード(bg.surface)の色に溶かす。white 固定だとダークで白い帯になる
+               bgGradient={'linear(to-t, bg.surface, transparent)'}
                opacity={isExpanded ? 0 : 1}
                transition={prefersReducedMotion ? 'none' : 'opacity 180ms ease'}
                pointerEvents={'none'}
@@ -527,7 +534,7 @@ function Group() {
 
 
   return (
-    <Box bg={'bg.page'} w={'100vw'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <StructuredData id={'structured-data-group'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
@@ -545,7 +552,7 @@ function Group() {
         {data.isLoading ? (
           <GroupProfileSkeleton />
         ) : data.isNotFound ? (
-          <EmptyStateBox mx={{base: '4', md: '0'}} borderRadius={'xl'}>
+          <EmptyStateBox>
             <Stack alignItems={'center'} py={'4'} spacing={'4'}>
               <Text color={'fg.muted'}>コミュニティが見つかりませんでした</Text>
               <Button as={'a'} href={'/'} size={'sm'} colorScheme={'primary'} variant={'outline'}>
@@ -554,7 +561,7 @@ function Group() {
             </Stack>
           </EmptyStateBox>
         ) : data.errorMessage ? (
-          <EmptyStateBox mx={{base: '4', md: '0'}} borderRadius={'xl'}>
+          <EmptyStateBox>
             <ErrorEventBody message={data.errorMessage} />
           </EmptyStateBox>
         ) : group && (
@@ -648,6 +655,9 @@ function Group() {
                                   size={'sm'}
                                   variant={link.variant}
                                   colorScheme={'primary'}
+                                  // 塗りのボタンはイベントページの主ボタンと同じ濃い青緑にする
+                                  // (colorScheme の primary.500 に白文字ではコントラストが足りない)
+                                  {...(link.variant === 'solid' ? SOLID_LINK_PROPS : {})}
                                   fontWeight={link.fontWeight}
                                   justifyContent={'space-between'}
                                   rightIcon={<ExternalLinkIcon />}

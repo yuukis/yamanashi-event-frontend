@@ -77,12 +77,15 @@ export function SurfaceCard({ children, ...rest }: BoxProps) {
   );
 }
 
+// 隣に並ぶイベント一覧(EventListView)と同じく、スマホでは左右に余白を取る。
+// 既に左右の余白がある入れ物の中では mx={'0'} を渡す。
 export function EmptyStateBox({ children, ...rest }: BoxProps) {
   return (
     <Box bg={'bg.surface'}
          border={'1px dashed'}
          borderColor={'border.strong'}
-         borderRadius={{ base: 'none', md: 'xl' }}
+         borderRadius={'xl'}
+         mx={{ base: '4', md: '0' }}
          p={'6'}
          textAlign={'center'}
          {...VOICE_TEXT_PROPS}
