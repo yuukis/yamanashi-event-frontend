@@ -204,6 +204,19 @@ describe.each([
   });
 });
 
+// 詳細パネルのテストで開くイベント
+const UPCOMING_DETAIL_EVENT = makeEvent({
+  uid: 'up-1',
+  title: '甲府もくもく会 #2',
+  event_url: 'https://kofu.connpass.com/event/2/',
+  started_at: '2026-01-15T19:00:00+09:00',
+  ended_at: '2026-01-15T21:00:00+09:00',
+  place: 'サンプル会館',
+  address: '山梨県甲府市丸の内1-1-1',
+  accepted: 12,
+  limit: 20,
+});
+
 // 以下は、旧カード(EventBody)のテストから、今のカードと1行表示にも共通する動き
 // (useEventBodyData・EventDetailPanel を通るもの)を移したもの。
 const EMPTY_TRACKING_DATA: NewEventTrackingData = { version: 1, records: {}, dismissedUids: [], acknowledgedDotUids: [] };
@@ -437,152 +450,8 @@ describe.each([
     });
   });
 
-  describe('詳細パネル', () => {
-    const upcoming = makeEvent({
-      uid: 'up-1',
-      title: '甲府もくもく会 #2',
-      event_url: 'https://kofu.connpass.com/event/2/',
-      started_at: '2026-01-15T19:00:00+09:00',
-      ended_at: '2026-01-15T21:00:00+09:00',
-      place: 'サンプル会館',
-      address: '山梨県甲府市丸の内1-1-1',
-      accepted: 12,
-      limit: 20,
-    });
-
-    describe.each([['PC', true], ['スマホ', false]])('%s', (_device, isDesktop) => {
-      beforeEach(() => mockMatchMedia(isDesktop));
-      afterEach(() => {
-        Reflect.deleteProperty(navigator, 'share');
-      });
-
-      it('カードを押すと外部へ移らずにパネルを開き、参加の判断に必要な情報と元ページへのボタンを出す', async () => {
-        const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-        renderWithChakra(<Component event={upcoming} />);
-        const panel = await openDetail(upcoming.title);
-
-        expect(windowOpenSpy).not.toHaveBeenCalled();
-        expect(within(panel).getByRole('heading', { name: upcoming.title })).toBeInTheDocument();
-        expect(within(panel).getByText('開催まであと5日')).toBeInTheDocument();
-        expect(within(panel).getByText('サンプル会館')).toBeInTheDocument();
-        expect(within(panel).getByText('山梨県甲府市丸の内1-1-1')).toBeInTheDocument();
-        expect(within(panel).getByText('12人が参加予定 / 定員20人')).toBeInTheDocument();
-        expect(within(panel).getByText('説明の本文です。')).toBeInTheDocument();
-        const cta = within(panel).getByRole('link', { name: 'connpassで詳細・申し込み' });
-        expect(cta).toHaveAttribute('href', upcoming.event_url);
-        expect(cta).toHaveAttribute('target', '_blank');
-        windowOpenSpy.mockRestore();
-      });
-
-      it('終わったイベントでは「申し込み」ではなく「開催ページを見る」にする', async () => {
-        renderWithChakra(<Component event={pastEvent} />);
-        const panel = await openDetail(pastEvent.title);
-        expect(within(panel).getByRole('link', { name: '開催ページを見る' })).toHaveAttribute('href', pastEvent.event_url);
-        expect(within(panel).queryByText(/申し込み/)).not.toBeInTheDocument();
-      });
-
-      it('これから開催されるイベントは、パネルからカレンダーに登録できる', async () => {
-        renderWithChakra(<Component event={{ ...upcoming, uid: 'event_415940@connpass.com' }} />);
-        const panel = await openDetail(upcoming.title);
-        await act(async () => within(panel).getByRole('button', { name: 'カレンダーに登録' }).click());
-        expect(await within(panel).findByRole('menuitem', { name: 'Google カレンダー' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/calendar\.google\.com\//));
-        expect(within(panel).getByRole('menuitem', { name: 'Outlook' })).toBeInTheDocument();
-        expect(within(panel).getByRole('menuitem', { name: 'Apple カレンダー・その他(.ics)' })).toHaveAttribute('href', '/event/415940.ics');
-      });
-
-      it('終わったイベントのパネルには、カレンダーへの登録を出さない', async () => {
-        renderWithChakra(<Component event={pastEvent} />);
-        const panel = await openDetail(pastEvent.title);
-        expect(within(panel).queryByRole('button', { name: 'カレンダーに登録' })).not.toBeInTheDocument();
-      });
-
-      it('「詳細を閉じる」で閉じる', async () => {
-        renderWithChakra(<Component event={upcoming} />);
-        const panel = await openDetail(upcoming.title);
-        fireEvent.click(within(panel).getByRole('button', { name: '詳細を閉じる' }));
-        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
-      });
-
-      it('パネルの中で印を付けられ、パネルは閉じない', async () => {
-        renderWithChakra(<Component event={upcoming} />);
-        const panel = await openDetail(upcoming.title);
-        fireEvent.click(within(panel).getByRole('button', { name: '行きたいに追加' }));
-        expect(within(panel).getByRole('button', { name: '行きたいから外す' })).toBeInTheDocument();
-      });
-
-      it('アーカイブのイベントだけに「アーカイブ元を開く」を出す', async () => {
-        const archive = { archive_source: 'connpass', archive_url: 'https://example.com/archive' };
-        const { unmount } = renderWithChakra(<Component event={makeEvent({ ...archive, source: 'connpass' })} />);
-        expect(within(await openDetail('Sample Event')).queryByRole('link', { name: 'アーカイブ元を開く' })).not.toBeInTheDocument();
-        unmount();
-        act(() => closeEventDetail('event-1'));
-
-        renderWithChakra(<Component event={makeEvent({ ...archive, source: 'archive' })} />);
-        expect(within(await openDetail('Sample Event')).getByRole('link', { name: 'アーカイブ元を開く' })).toHaveAttribute('href', archive.archive_url);
-      });
-
-      it('X の検索は、終わったイベントだけ開催日に絞る', async () => {
-        const { unmount } = renderWithChakra(<Component event={pastEvent} />);
-        const since = Math.floor(new Date('2026-01-05T00:00:00+09:00').getTime() / 1000);
-        const until = Math.floor(new Date('2026-01-05T23:59:59+09:00').getTime() / 1000);
-        expect(within(await openDetail(pastEvent.title)).getByRole('link', { name: 'イベント当日の X(Twitter) 投稿を検索' }))
-          .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`since_time:${since} until_time:${until} "${pastEvent.title}"`)}&f=live`);
-        unmount();
-        act(() => closeEventDetail(pastEvent.uid));
-
-        renderWithChakra(<Component event={upcoming} />);
-        expect(within(await openDetail(upcoming.title)).getByRole('link', { name: 'イベントに関する X(Twitter) 投稿を検索' }))
-          .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`"${upcoming.title}"`)}&f=live`);
-      });
-
-      it('端末の共有機能がないときは、「シェア」から X とリンクのコピーを選べる', async () => {
-        const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-        const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-        renderWithChakra(<Component event={{ ...upcoming, hash_tag: 'kofu' }} />);
-        const panel = await openDetail(upcoming.title);
-
-        fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
-        fireEvent.click(await within(panel).findByRole('menuitem', { name: 'X(Twitter)でシェア' }));
-        expect(windowOpenSpy).toHaveBeenCalledWith(buildXShareUrl({ title: upcoming.title, url: buildEventShareUrl(upcoming.uid), hashTag: 'kofu' }));
-
-        fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
-        fireEvent.click(await within(panel).findByRole('menuitem', { name: 'リンクをコピー' }));
-        expect(writeTextSpy).toHaveBeenCalledWith(buildEventShareUrl(upcoming.uid));
-        await screen.findByText('リンクをコピーしました');
-        windowOpenSpy.mockRestore();
-        writeTextSpy.mockRestore();
-      });
-    });
-
-    it.each([
-      ['会場名がなければ、住所を一度だけ出す', '山梨県甲府市丸の内1-1-1', undefined, '山梨県甲府市丸の内1-1-1'],
-      ['県外でも、住所にある都道府県名は添えない', '東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', 'SUMIDA INNOVATION CORE'],
-    ])('会場: %s', async (_case, address, place, expected) => {
-      mockMatchMedia(true);
-      renderWithChakra(<Component event={{ ...upcoming, address, place }} />);
-      const panel = await openDetail(upcoming.title);
-      expect(within(panel).getByText(expected)).toBeInTheDocument();
-      if (address !== expected) {
-        expect(within(panel).getByText(address)).toBeInTheDocument();
-      }
-    });
-
-    it.each([['PC', true], ['スマホ', false]])('%s で、共有リンクで開かれたときの合図でパネルを開く', async (_device, isDesktop) => {
-      mockMatchMedia(isDesktop);
-      const { container } = renderWithChakra(<Component event={upcoming} />);
-      act(() => {
-        container.querySelector('[data-event-card]')!.dispatchEvent(new CustomEvent(EVENT_CARD_OPEN_EVENT));
-      });
-      expect(await screen.findByRole('dialog', { name: 'イベントの詳細' })).toBeInTheDocument();
-      await act(async () => {});
-    });
-
-    it('終わった connpass のイベントでは、ボタンにも行き先の名前を添える', async () => {
-      mockMatchMedia(true);
-      renderWithChakra(<Component event={{ ...pastEvent, event_url: 'https://kofu.connpass.com/event/1/' }} />);
-      const panel = await openDetail(pastEvent.title);
-      expect(within(panel).getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
-    });
+  describe('詳細パネルの開き方', () => {
+    const upcoming = UPCOMING_DETAIL_EVENT;
 
     it('PC では一覧を覆わず、別のカードを押すと中身が切り替わり、Esc で閉じるとカードへフォーカスを戻す', async () => {
       mockMatchMedia(true);
@@ -599,130 +468,15 @@ describe.each([
       expect(screen.getByRole('button', { name: `${pastEvent.title} の詳細を見る` })).toHaveFocus();
     });
 
-    describe('PC でパネルの外を押したとき', () => {
-      const press = (target: Element, releasedOn = target) => {
-        fireEvent.pointerDown(target);
-        fireEvent.click(releasedOn, { detail: 1 });
-      };
-      const isOpen = () => screen.queryByRole('dialog', { name: 'イベントの詳細' }) !== null;
-
-      beforeEach(async () => {
-        mockMatchMedia(true);
-        renderWithChakra(<><p>余白</p><button type={'button'}>絞り込み</button><Component event={upcoming} /></>);
-        await openDetail(upcoming.title);
-      });
-
-      it('余白なら閉じる', () => {
-        press(screen.getByText('余白'));
-        expect(isOpen()).toBe(false);
-      });
-
-      it('ボタンやカードの星なら閉じない', () => {
-        press(screen.getByRole('button', { name: '絞り込み' }));
-        press(document.querySelector('[data-event-card] button[aria-pressed]')!);
-        expect(isOpen()).toBe(true);
-      });
-
-      it('余白の右クリックのあとや、click のない押し方のあとに、キーボードでボタンを押しても閉じない', () => {
-        const button = screen.getByRole('button', { name: '絞り込み' });
-        fireEvent.pointerDown(screen.getByText('余白'), { button: 2 });
-        fireEvent.click(button, { detail: 0 });
-        fireEvent.pointerDown(screen.getByText('余白'));
-        fireEvent.click(button, { detail: 0 });
-        expect(isOpen()).toBe(true);
-      });
-
-      it('パネルの中から外へなぞったときや、文字を選択したときは閉じない', () => {
-        press(screen.getByRole('heading', { name: upcoming.title, level: 2 }), document.body);
-        expect(isOpen()).toBe(true);
-
-        const selectionSpy = vi.spyOn(window, 'getSelection').mockReturnValue({ isCollapsed: false } as Selection);
-        press(screen.getByText('余白'));
-        expect(isOpen()).toBe(true);
-        selectionSpy.mockRestore();
-      });
-    });
-
-    it('PC では絞り込みでカードが消えたらパネルも閉じ、カードが戻っても開き直さない', async () => {
-      mockMatchMedia(true);
-      const { rerender } = renderWithChakra(<Component event={upcoming} />);
-      await openDetail(upcoming.title);
-      rerender(<></>);
-      await waitFor(() => expect(getOpenEventDetailUid()).toBeNull());
-      rerender(<Component event={upcoming} />);
-      expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument();
-    });
-
-    it('タブレットなど一覧と並べられない幅では、背景を覆うシートで開く', async () => {
-      const original = window.matchMedia;
-      mockMatchMedia(true);
-      const matchAll = window.matchMedia;
-      window.matchMedia = ((query: string) => ({ ...matchAll(query), matches: !query.includes('1280px') })) as typeof window.matchMedia;
-      try {
-        renderWithChakra(<Component event={upcoming} />);
-        expect(await openDetail(upcoming.title)).toHaveAttribute('aria-modal', 'true');
-      } finally {
-        window.matchMedia = original;
-      }
-    });
-
-    it('画面の回転でパネルがシートに変わったあとも、「戻る」でシートだけを閉じる', async () => {
-      const original = window.matchMedia;
-      let isWide = true;
-      const changes = new Set<() => void>();
-      window.matchMedia = ((media: string) => ({
-        media,
-        get matches() { return isWide || !media.includes('1280px'); },
-        addListener: (fn: (e: unknown) => void) => changes.add(() => fn({ matches: isWide || !media.includes('1280px'), media })),
-        removeListener: () => {},
-        addEventListener: (_type: string, fn: (e: unknown) => void) => changes.add(() => fn({ matches: isWide || !media.includes('1280px'), media })),
-        removeEventListener: () => {},
-      })) as unknown as typeof window.matchMedia;
-      try {
-        renderWithChakra(<Component event={upcoming} />);
-        await openDetail(upcoming.title);
-        expect(window.history.state?.eventDetailUid).toBeUndefined();
-        act(() => {
-          isWide = false;
-          [...changes].forEach((notify) => notify());
-        });
-        expect(await screen.findByRole('dialog', { name: 'イベントの詳細' })).toHaveAttribute('aria-modal', 'true');
-        expect(window.history.state.eventDetailUid).toBe(upcoming.uid);
-        window.history.back();
-        await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
-      } finally {
-        window.matchMedia = original;
-      }
-    });
-
-    it('PC では最初の描画からシートにせず、履歴も積まない', async () => {
-      mockMatchMedia(true);
-      const pushSpy = vi.spyOn(window.history, 'pushState');
-      renderWithChakra(<Component event={upcoming} />);
-      expect(await openDetail(upcoming.title)).not.toHaveAttribute('aria-modal');
-      expect(pushSpy).not.toHaveBeenCalled();
-      pushSpy.mockRestore();
-    });
-
-    it('スマホでは端末の「戻る」でパネルだけを閉じる', async () => {
+    it('共有リンクで開かれたときの合図でパネルを開く', async () => {
+      // 共有リンクはおもにスマホで開かれる
       mockMatchMedia(false);
-      renderWithChakra(<Component event={upcoming} />);
-      const { pathname } = window.location;
-      await openDetail(upcoming.title);
-      window.history.back();
-      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
-      expect(window.location.pathname).toBe(pathname);
-    });
-
-    it('スマホでは「シェア」で端末の共有機能を直接呼ぶ', async () => {
-      mockMatchMedia(false);
-      const shareSpy = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'share', { value: shareSpy, configurable: true });
-      renderWithChakra(<Component event={{ ...upcoming, hash_tag: 'kofu' }} />);
-      const panel = await openDetail(upcoming.title);
-      fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
-      await waitFor(() => expect(shareSpy).toHaveBeenCalledWith({ title: upcoming.title, text: `${upcoming.title} #kofu`, url: buildEventShareUrl(upcoming.uid) }));
-      Reflect.deleteProperty(navigator, 'share');
+      const { container } = renderWithChakra(<Component event={upcoming} />);
+      act(() => {
+        container.querySelector('[data-event-card]')!.dispatchEvent(new CustomEvent(EVENT_CARD_OPEN_EVENT));
+      });
+      expect(await screen.findByRole('dialog', { name: 'イベントの詳細' })).toBeInTheDocument();
+      await act(async () => {});
     });
   });
 
@@ -879,6 +633,274 @@ function resolveCssColor(value: string): string {
   probe.remove();
   return color;
 }
+
+// 詳細パネルはカードと1行表示で同じ部品(OpenDetailButton・EventDetailPanel)を使うので、
+// カードで確かめる。2つで違いうる、開くボタンとパネルのつながりは「〜の共通の動き > 詳細パネルの開き方」で確かめる。
+describe('詳細パネル', () => {
+  const Component = EventListCard;
+  const upcoming = UPCOMING_DETAIL_EVENT;
+
+  beforeEach(() => {
+    updateTrackingData(() => EMPTY_TRACKING_DATA);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
+  });
+
+  describe('パネルの中身(端末で変わらないので PC で確かめる)', () => {
+    beforeEach(() => mockMatchMedia(true));
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'share');
+    });
+
+    it('カードを押すと外部へ移らずにパネルを開き、参加の判断に必要な情報と元ページへのボタンを出す', async () => {
+      const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      renderWithChakra(<Component event={upcoming} />);
+      const panel = await openDetail(upcoming.title);
+
+      expect(windowOpenSpy).not.toHaveBeenCalled();
+      expect(within(panel).getByRole('heading', { name: upcoming.title })).toBeInTheDocument();
+      expect(within(panel).getByText('開催まであと5日')).toBeInTheDocument();
+      expect(within(panel).getByText('サンプル会館')).toBeInTheDocument();
+      expect(within(panel).getByText('山梨県甲府市丸の内1-1-1')).toBeInTheDocument();
+      expect(within(panel).getByText('12人が参加予定 / 定員20人')).toBeInTheDocument();
+      expect(within(panel).getByText('説明の本文です。')).toBeInTheDocument();
+      const cta = within(panel).getByRole('link', { name: 'connpassで詳細・申し込み' });
+      expect(cta).toHaveAttribute('href', upcoming.event_url);
+      expect(cta).toHaveAttribute('target', '_blank');
+      windowOpenSpy.mockRestore();
+    });
+
+    it('終わったイベントでは「申し込み」ではなく「開催ページを見る」にする', async () => {
+      renderWithChakra(<Component event={pastEvent} />);
+      const panel = await openDetail(pastEvent.title);
+      expect(within(panel).getByRole('link', { name: '開催ページを見る' })).toHaveAttribute('href', pastEvent.event_url);
+      expect(within(panel).queryByText(/申し込み/)).not.toBeInTheDocument();
+    });
+
+    it('これから開催されるイベントは、パネルからカレンダーに登録できる', async () => {
+      renderWithChakra(<Component event={{ ...upcoming, uid: 'event_415940@connpass.com' }} />);
+      const panel = await openDetail(upcoming.title);
+      await act(async () => within(panel).getByRole('button', { name: 'カレンダーに登録' }).click());
+      expect(await within(panel).findByRole('menuitem', { name: 'Google カレンダー' })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/calendar\.google\.com\//));
+      expect(within(panel).getByRole('menuitem', { name: 'Outlook' })).toBeInTheDocument();
+      expect(within(panel).getByRole('menuitem', { name: 'Apple カレンダー・その他(.ics)' })).toHaveAttribute('href', '/event/415940.ics');
+    });
+
+    it('終わったイベントのパネルには、カレンダーへの登録を出さない', async () => {
+      renderWithChakra(<Component event={pastEvent} />);
+      const panel = await openDetail(pastEvent.title);
+      expect(within(panel).queryByRole('button', { name: 'カレンダーに登録' })).not.toBeInTheDocument();
+    });
+
+    it('アーカイブのイベントだけに「アーカイブ元を開く」を出す', async () => {
+      const archive = { archive_source: 'connpass', archive_url: 'https://example.com/archive' };
+      const { unmount } = renderWithChakra(<Component event={makeEvent({ ...archive, source: 'connpass' })} />);
+      expect(within(await openDetail('Sample Event')).queryByRole('link', { name: 'アーカイブ元を開く' })).not.toBeInTheDocument();
+      unmount();
+      act(() => closeEventDetail('event-1'));
+
+      renderWithChakra(<Component event={makeEvent({ ...archive, source: 'archive' })} />);
+      expect(within(await openDetail('Sample Event')).getByRole('link', { name: 'アーカイブ元を開く' })).toHaveAttribute('href', archive.archive_url);
+    });
+
+    it('X の検索は、終わったイベントだけ開催日に絞る', async () => {
+      const { unmount } = renderWithChakra(<Component event={pastEvent} />);
+      const since = Math.floor(new Date('2026-01-05T00:00:00+09:00').getTime() / 1000);
+      const until = Math.floor(new Date('2026-01-05T23:59:59+09:00').getTime() / 1000);
+      expect(within(await openDetail(pastEvent.title)).getByRole('link', { name: 'イベント当日の X(Twitter) 投稿を検索' }))
+        .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`since_time:${since} until_time:${until} "${pastEvent.title}"`)}&f=live`);
+      unmount();
+      act(() => closeEventDetail(pastEvent.uid));
+
+      renderWithChakra(<Component event={upcoming} />);
+      expect(within(await openDetail(upcoming.title)).getByRole('link', { name: 'イベントに関する X(Twitter) 投稿を検索' }))
+        .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`"${upcoming.title}"`)}&f=live`);
+    });
+
+    it('端末の共有機能がないときは、「シェア」から X とリンクのコピーを選べる', async () => {
+      const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+      const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+      renderWithChakra(<Component event={{ ...upcoming, hash_tag: 'kofu' }} />);
+      const panel = await openDetail(upcoming.title);
+
+      fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
+      fireEvent.click(await within(panel).findByRole('menuitem', { name: 'X(Twitter)でシェア' }));
+      expect(windowOpenSpy).toHaveBeenCalledWith(buildXShareUrl({ title: upcoming.title, url: buildEventShareUrl(upcoming.uid), hashTag: 'kofu' }));
+
+      fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
+      fireEvent.click(await within(panel).findByRole('menuitem', { name: 'リンクをコピー' }));
+      expect(writeTextSpy).toHaveBeenCalledWith(buildEventShareUrl(upcoming.uid));
+      await screen.findByText('リンクをコピーしました');
+      windowOpenSpy.mockRestore();
+      writeTextSpy.mockRestore();
+    });
+  });
+
+  // スマホのシートは閉じるときに履歴を戻すなど、閉じ方が端末で違うので両方で確かめる
+  describe.each([['PC', true], ['スマホ', false]])('%s での閉じ方', (_device, isDesktop) => {
+    beforeEach(() => mockMatchMedia(isDesktop));
+
+    it('「詳細を閉じる」で閉じる', async () => {
+      renderWithChakra(<Component event={upcoming} />);
+      const panel = await openDetail(upcoming.title);
+      fireEvent.click(within(panel).getByRole('button', { name: '詳細を閉じる' }));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
+    });
+
+    it('パネルの中で印を付けられ、パネルは閉じない', async () => {
+      renderWithChakra(<Component event={upcoming} />);
+      const panel = await openDetail(upcoming.title);
+      fireEvent.click(within(panel).getByRole('button', { name: '行きたいに追加' }));
+      expect(within(panel).getByRole('button', { name: '行きたいから外す' })).toBeInTheDocument();
+    });
+  });
+
+  it.each([
+    ['会場名がなければ、住所を一度だけ出す', '山梨県甲府市丸の内1-1-1', undefined, '山梨県甲府市丸の内1-1-1'],
+    ['県外でも、住所にある都道府県名は添えない', '東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', 'SUMIDA INNOVATION CORE'],
+  ])('会場: %s', async (_case, address, place, expected) => {
+    mockMatchMedia(true);
+    renderWithChakra(<Component event={{ ...upcoming, address, place }} />);
+    const panel = await openDetail(upcoming.title);
+    expect(within(panel).getByText(expected)).toBeInTheDocument();
+    if (address !== expected) {
+      expect(within(panel).getByText(address)).toBeInTheDocument();
+    }
+  });
+
+  it('終わった connpass のイベントでは、ボタンにも行き先の名前を添える', async () => {
+    mockMatchMedia(true);
+    renderWithChakra(<Component event={{ ...pastEvent, event_url: 'https://kofu.connpass.com/event/1/' }} />);
+    const panel = await openDetail(pastEvent.title);
+    expect(within(panel).getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
+  });
+
+  describe('PC でパネルの外を押したとき', () => {
+    const press = (target: Element, releasedOn = target) => {
+      fireEvent.pointerDown(target);
+      fireEvent.click(releasedOn, { detail: 1 });
+    };
+    const isOpen = () => screen.queryByRole('dialog', { name: 'イベントの詳細' }) !== null;
+
+    beforeEach(async () => {
+      mockMatchMedia(true);
+      renderWithChakra(<><p>余白</p><button type={'button'}>絞り込み</button><Component event={upcoming} /></>);
+      await openDetail(upcoming.title);
+    });
+
+    it('余白なら閉じる', () => {
+      press(screen.getByText('余白'));
+      expect(isOpen()).toBe(false);
+    });
+
+    it('ボタンやカードの星なら閉じない', () => {
+      press(screen.getByRole('button', { name: '絞り込み' }));
+      press(document.querySelector('[data-event-card] button[aria-pressed]')!);
+      expect(isOpen()).toBe(true);
+    });
+
+    it('余白の右クリックのあとや、click のない押し方のあとに、キーボードでボタンを押しても閉じない', () => {
+      const button = screen.getByRole('button', { name: '絞り込み' });
+      fireEvent.pointerDown(screen.getByText('余白'), { button: 2 });
+      fireEvent.click(button, { detail: 0 });
+      fireEvent.pointerDown(screen.getByText('余白'));
+      fireEvent.click(button, { detail: 0 });
+      expect(isOpen()).toBe(true);
+    });
+
+    it('パネルの中から外へなぞったときや、文字を選択したときは閉じない', () => {
+      press(screen.getByRole('heading', { name: upcoming.title, level: 2 }), document.body);
+      expect(isOpen()).toBe(true);
+
+      const selectionSpy = vi.spyOn(window, 'getSelection').mockReturnValue({ isCollapsed: false } as Selection);
+      press(screen.getByText('余白'));
+      expect(isOpen()).toBe(true);
+      selectionSpy.mockRestore();
+    });
+  });
+
+  it('PC では絞り込みでカードが消えたらパネルも閉じ、カードが戻っても開き直さない', async () => {
+    mockMatchMedia(true);
+    const { rerender } = renderWithChakra(<Component event={upcoming} />);
+    await openDetail(upcoming.title);
+    rerender(<></>);
+    await waitFor(() => expect(getOpenEventDetailUid()).toBeNull());
+    rerender(<Component event={upcoming} />);
+    expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument();
+  });
+
+  it('タブレットなど一覧と並べられない幅では、背景を覆うシートで開く', async () => {
+    const original = window.matchMedia;
+    mockMatchMedia(true);
+    const matchAll = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ ...matchAll(query), matches: !query.includes('1280px') })) as typeof window.matchMedia;
+    try {
+      renderWithChakra(<Component event={upcoming} />);
+      expect(await openDetail(upcoming.title)).toHaveAttribute('aria-modal', 'true');
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('画面の回転でパネルがシートに変わったあとも、「戻る」でシートだけを閉じる', async () => {
+    const original = window.matchMedia;
+    let isWide = true;
+    const changes = new Set<() => void>();
+    window.matchMedia = ((media: string) => ({
+      media,
+      get matches() { return isWide || !media.includes('1280px'); },
+      addListener: (fn: (e: unknown) => void) => changes.add(() => fn({ matches: isWide || !media.includes('1280px'), media })),
+      removeListener: () => {},
+      addEventListener: (_type: string, fn: (e: unknown) => void) => changes.add(() => fn({ matches: isWide || !media.includes('1280px'), media })),
+      removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderWithChakra(<Component event={upcoming} />);
+      await openDetail(upcoming.title);
+      expect(window.history.state?.eventDetailUid).toBeUndefined();
+      act(() => {
+        isWide = false;
+        [...changes].forEach((notify) => notify());
+      });
+      expect(await screen.findByRole('dialog', { name: 'イベントの詳細' })).toHaveAttribute('aria-modal', 'true');
+      expect(window.history.state.eventDetailUid).toBe(upcoming.uid);
+      window.history.back();
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  it('PC では最初の描画からシートにせず、履歴も積まない', async () => {
+    mockMatchMedia(true);
+    const pushSpy = vi.spyOn(window.history, 'pushState');
+    renderWithChakra(<Component event={upcoming} />);
+    expect(await openDetail(upcoming.title)).not.toHaveAttribute('aria-modal');
+    expect(pushSpy).not.toHaveBeenCalled();
+    pushSpy.mockRestore();
+  });
+
+  it('スマホでは端末の「戻る」でパネルだけを閉じる', async () => {
+    mockMatchMedia(false);
+    renderWithChakra(<Component event={upcoming} />);
+    const { pathname } = window.location;
+    await openDetail(upcoming.title);
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument());
+    expect(window.location.pathname).toBe(pathname);
+  });
+
+  it('スマホでは「シェア」で端末の共有機能を直接呼ぶ', async () => {
+    mockMatchMedia(false);
+    const shareSpy = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'share', { value: shareSpy, configurable: true });
+    renderWithChakra(<Component event={{ ...upcoming, hash_tag: 'kofu' }} />);
+    const panel = await openDetail(upcoming.title);
+    fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
+    await waitFor(() => expect(shareSpy).toHaveBeenCalledWith({ title: upcoming.title, text: `${upcoming.title} #kofu`, url: buildEventShareUrl(upcoming.uid) }));
+    Reflect.deleteProperty(navigator, 'share');
+  });
+});
 
 describe('元ページへの直行リンク', () => {
   const upcoming = { started_at: '2026-01-15T19:00:00+09:00', ended_at: '2026-01-15T21:00:00+09:00' };
