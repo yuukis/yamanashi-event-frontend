@@ -126,6 +126,9 @@ describe('Group', () => {
     expect(screen.getByText('AI BASE #10')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: '過去のイベント' })).toBeInTheDocument();
     expect(screen.getByText('AI BASE #9')).toBeInTheDocument();
+    // ブログパーツもほかの節と同じ見出しの並びで、「#blog-parts」の行き先の節に名前を付ける
+    expect(screen.getByRole('heading', { level: 2, name: 'ブログパーツ' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'ブログパーツ' })).toHaveAttribute('id', 'blog-parts');
     expect(document.title).toBe('AI BASE - 山梨のITコミュニティ | Yamanashi Developer Hub');
   });
 

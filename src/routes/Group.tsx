@@ -51,6 +51,7 @@ const GROUP_EVENTS_PAGE_SIZE = 20;
 // 折りたたみ時に見せる説明文の高さ(fontSize sm × lineHeight 1.8 の約5行分)
 const DESCRIPTION_COLLAPSED_MAX_H = '8em';
 const BLOG_PARTS_ANCHOR_ID = 'blog-parts';
+const BLOG_PARTS_TITLE_ID = 'group-blog-parts-title';
 const FEATURED_KEYWORDS_LIMIT = 5;
 const UPCOMING_TITLE_ID = 'group-upcoming-title';
 const PAST_TITLE_ID = 'group-past-title';
@@ -748,14 +749,23 @@ function Group() {
                   )}
                 </Box>
 
-                <SurfaceCard id={BLOG_PARTS_ANCHOR_ID}
-                             as={'section'}
-                             mx={{base: '4', md: '0'}}
-                             mt={'8'}
-                             scrollMarginTop={ANCHOR_SCROLL_MARGIN_TOP}
-                             >
-                  <WidgetPartsSection widgets={groupWidgetDefinitions} columns={{base: 1, sm: 2}} />
-                </SurfaceCard>
+                {/* 見出しはほかの節(今後の開催予定・過去のイベント)とそろえて外に出し、
+                    ウィジェットのカードは外側のカードで包まずに直接並べる */}
+                <Box id={BLOG_PARTS_ANCHOR_ID}
+                     as={'section'}
+                     aria-labelledby={BLOG_PARTS_TITLE_ID}
+                     px={{base: '4', md: '0'}}
+                     mt={'10'}
+                     scrollMarginTop={ANCHOR_SCROLL_MARGIN_TOP}
+                     >
+                  <SectionHeading id={BLOG_PARTS_TITLE_ID} size={'md'}>
+                    ブログパーツ
+                  </SectionHeading>
+                  <Text fontSize={'sm'} color={'fg.muted'} mt={'1'} mb={'3'}>
+                    イベント情報をブログやサイトに埋め込めます。ウィジェットを選ぶと、プレビューと埋め込み用スニペットを確認できます。
+                  </Text>
+                  <WidgetPartsSection widgets={groupWidgetDefinitions} heading={''} description={''} columns={{base: 1, sm: 2}} />
+                </Box>
               </Box>
             </Grid>
           </>

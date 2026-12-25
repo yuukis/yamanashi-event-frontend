@@ -122,7 +122,8 @@ function Widgets() {
                    description={'コミュニティのサイトやブログに、山梨のイベント情報を埋め込めます。ブログパーツを選ぶと、プレビューと埋め込み用のコードを確認できます。'}
                    />
         <Box ref={headerBoundaryRef} />
-        <Box as={'main'} mt={'6'} bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={{ base: '4', md: '6' }}>
+        {/* ブログパーツのカードは外側のカードで包まずに直接並べる(コミュニティのページと同じ) */}
+        <Box as={'main'} mt={'6'}>
           <WidgetPartsSection widgets={widgetDefinitions} heading={''} description={''} />
         </Box>
         <Stack as={'aside'}
