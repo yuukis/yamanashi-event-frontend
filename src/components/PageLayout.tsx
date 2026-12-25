@@ -99,10 +99,11 @@ export function DividedStack({ children, ...rest }: StackProps) {
 
 // 隣に並ぶイベント一覧(EventListView)と同じく、スマホでは左右に余白を取る。
 // 既に左右の余白がある入れ物の中では mx={'0'} を渡す。
+// ふだん白いカードが並ぶ場所が空いていることを表すので、白い地は敷かず点線の枠だけにする
+// (白い地があると押せるカードに見える。枠線と白い地は押せるものだけの約束)。
 export function EmptyStateBox({ children, ...rest }: BoxProps) {
   return (
-    <Box bg={'bg.surface'}
-         border={'1px dashed'}
+    <Box border={'1px dashed'}
          borderColor={'border.strong'}
          borderRadius={'xl'}
          mx={{ base: '4', md: '0' }}

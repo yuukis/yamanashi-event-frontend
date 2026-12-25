@@ -219,8 +219,9 @@ function EventSkeleton() {
 
 function NotFound() {
   return (
-    // 押せない案内なので、枠線なしの淡い地で囲む
-    <Box bg={'bg.tint'} borderRadius={'xl'} textAlign={'center'} py={'10'} px={'4'}>
+    // ふだんイベントの本文が出る場所が空いていることを表すので、EmptyStateBox と同じく
+    // 白い地を敷かない点線の枠で囲む
+    <Box border={'1px dashed'} borderColor={'border.strong'} borderRadius={'xl'} textAlign={'center'} py={'10'} px={'4'}>
       <Heading as={'h1'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベントが見つかりませんでした</Heading>
       <Text mt={'2'} fontSize={'sm'} color={'fg.muted'}>URLが間違っているか、掲載が取り下げられた可能性があります。</Text>
     </Box>
