@@ -447,7 +447,7 @@ export function NotificationButton() {
                           {year !== null && (
                             <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'}>{year}年</Text>
                           )}
-                          <Text fontSize={'lg'} fontWeight={'bold'} lineHeight={'1.1'} letterSpacing={'tight'}>
+                          <Text fontSize={'lg'} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1.1'} letterSpacing={'tight'}>
                             {month}
                             <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
                             {day}

@@ -2,6 +2,7 @@ import { Heading, HStack, Link } from '@chakra-ui/react';
 import { SurfaceCard } from './PageLayout';
 import { EventReportSummary } from './EventReportCard';
 import { getEventReports, REPORTS_PATH } from '../utils/eventReports';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // トップページから開催レポートの専用ページへの入口。最新の1件だけを見せる。
 export function LatestReportPanel({ layout }: { layout: 'stacked' | 'inline' }) {
@@ -12,7 +13,7 @@ export function LatestReportPanel({ layout }: { layout: 'stacked' | 'inline' }) 
   return (
     <SurfaceCard as={'section'} aria-label={'開催レポート'} p={'4'}>
       <HStack justify={'space-between'} spacing={'3'} mb={'3'}>
-        <Heading as={'h2'} size={'xs'} color={'fg.secondary'}>開催レポート</Heading>
+        <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>開催レポート</Heading>
         <Link href={REPORTS_PATH}
               fontSize={'sm'}
               fontWeight={'bold'}

@@ -36,6 +36,7 @@ import { EventDescriptionExcerpt } from './EventDescriptionExcerpt';
 import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary';
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import type { EventCardData } from './useEventBodyData';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 一覧から開く詳細パネルと、共有リンクで開くイベントのページで、共通して使う部品。
 
@@ -216,7 +217,7 @@ export function EventDetailAbout({ d, headingAs }: { d: EventCardData; headingAs
   return (
     <>
       <Flex align={'center'} justify={'space-between'} mb={'2'} minH={'8'}>
-        <Heading as={headingAs} fontSize={'md'} color={'fg.default'}>イベントについて</Heading>
+        <Heading as={headingAs} fontSize={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベントについて</Heading>
         {canSummarize && !isSummaryOpen && (
           <Button size={'sm'} variant={'outline'} fontWeight={'normal'} leftIcon={<SummaryIcon />} onClick={() => setIsSummaryOpen(true)}>
             AIで要約

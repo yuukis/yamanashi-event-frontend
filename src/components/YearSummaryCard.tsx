@@ -6,6 +6,7 @@ import type { ApiGroupActivity, ApiHeatmapBucket, ApiYearSummary } from '../type
 import { formatMonthCountTooltip, getBarHeightPercent, getGroupInitial } from '../utils/eventsSummary';
 import { useLogoBackground } from '../utils/logoBackground';
 import { buildYearArchivePath, buildYearGroupArchivePath } from '../utils/yearArchive';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // /groups の「活動中のコミュニティ」のカードと同じく、左に年とその年の様子、右にコミュニティを並べる
 const CARD_COLUMNS = { base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' };
@@ -30,13 +31,13 @@ function sortGroupsByEventCount(groups: ApiGroupActivity[]): ApiGroupActivity[] 
 }
 
 function YearHeading({ year, href }: { year: number; href?: string }) {
-  // イベントカードの日付と同じ文字の組み方にそろえる
+  // 年別一覧の大見出し「2026年のイベント」と同じく、英数字は Nunito・「年」は丸ゴシックにする
   return (
     <Heading as={'h2'}
              fontSize={{ base: '2xl', md: '3xl' }}
              fontWeight={'bold'}
              lineHeight={'1'}
-             letterSpacing={'tight'}
+             {...VOICE_HEADING_PROPS}
              color={'fg.default'}
              whiteSpace={'nowrap'}
              sx={{ fontVariantNumeric: 'tabular-nums' }}

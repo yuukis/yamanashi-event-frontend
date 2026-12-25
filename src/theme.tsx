@@ -10,6 +10,14 @@ const theme = extendTheme({
   fonts: {
     heading: 'Roboto,sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"',
     body: 'Roboto, sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol"',
+    // 丸ゴシック。直接指定せず、src/voiceText.ts の VOICE_TEXT_PROPS(案内文など)を通して使う。
+    voice: '"Zen Maru Gothic","Hiragino Maru Gothic ProN",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif',
+    // 見出し用。英数字は Nunito、日本語は Zen Maru Gothic で表示する。
+    // Zen Maru Gothic の数字は細く縦長で、見出しの字間を詰めると窮屈になり、カードの日付(Nunito)とも形が揃わないため。
+    voiceHeading: 'Nunito,"Zen Maru Gothic","Hiragino Maru Gothic ProN",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif',
+    // イベントカードと、同じ組み方の通知一覧の大きい日付(月/日)だけに使う。
+    // コミュニティの棚の日付には使わない。
+    date: 'Nunito,Roboto,sans-serif',
   },
   colors: {
     impact: {

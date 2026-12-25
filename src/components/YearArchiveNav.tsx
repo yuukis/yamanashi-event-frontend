@@ -2,6 +2,7 @@ import { Box, Button, Grid, Heading, Link, Text, Wrap, WrapItem, type BoxProps }
 import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
 import { SurfaceCard } from './PageLayout';
 import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 function listYears(startYear: number, selectedYear: number): number[] {
   const lastYear = Math.max(new Date().getFullYear(), selectedYear);
@@ -17,7 +18,7 @@ function listYears(startYear: number, selectedYear: number): number[] {
 export function YearArchiveNav({ startYear, selectedYear, yearFilter }: { startYear: number; selectedYear: number; yearFilter?: YearArchiveFilter }) {
   return (
     <SurfaceCard as={'nav'} aria-label={'年別アーカイブ'} p={'4'}>
-      <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>年別アーカイブ</Heading>
+      <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>年別アーカイブ</Heading>
       <Wrap spacing={'1.5'}>
         {listYears(startYear, selectedYear).map((year) => {
           const isSelected = year === selectedYear;

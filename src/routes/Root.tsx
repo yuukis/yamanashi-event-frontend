@@ -44,6 +44,7 @@ import { buildEventListJsonLd } from '../utils/structuredData';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import { buildCurrentYearArchivePath, buildYearArchivePath, getYearBeforeLoadedEvents } from '../utils/yearArchive';
 import type { ApiGroup, EventWithGroup } from '../types/events';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
 const PAST_EVENTS_TITLE_ID = 'past-events-title';
@@ -460,7 +461,7 @@ function Root() {
             <RecapBanner />
             <LatestReportPanel layout={'stacked'} />
             <Stack bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={'4'} spacing={'3'}>
-              <Heading as={'h2'} size={'xs'} color={'fg.secondary'}>新着イベントを受け取る</Heading>
+              <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>新着イベントを受け取る</Heading>
               <Button as={'a'}
                       href={X_ACCOUNT_URL}
                       target={'_blank'}

@@ -14,6 +14,7 @@ import { collectActiveGroupKeys, splitGroupsByActivity } from '../utils/groupAct
 import { CONTENT_MAX_W } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
 import type { ApiGroup } from '../types/events';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 function Widgets() {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
@@ -139,7 +140,7 @@ function Widgets() {
           <Stack spacing={'1'}>
             <HStack spacing={'2'} color={'fg.primary'}>
               <FiMonitor size={20} aria-hidden />
-              <Heading as={'h2'} size={'sm'} color={'fg.default'}>イベント会場で投影するなら</Heading>
+              <Heading as={'h2'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベント会場で投影するなら</Heading>
             </HStack>
             <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
               スライドモードでは、これからのイベントと参加申込の QR コードを、プロジェクター向けの大きな表示で自動的に切り替えます。

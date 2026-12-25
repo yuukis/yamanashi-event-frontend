@@ -16,6 +16,7 @@ import {
 import type { BoxProps, SimpleGridProps } from '@chakra-ui/react';
 import { WidgetPickerCard } from './WidgetPickerCard';
 import { WidgetPreviewCard } from './WidgetPreviewCard';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 export type WidgetDefinition = {
   key: string;
@@ -50,7 +51,7 @@ export function WidgetPartsSection({
   return (
     <Box {...boxProps}>
       {heading && (
-        <Heading className={'widget-parts-heading'} size={{base: 'sm', md: 'md'}} mb={'4'} color={'fg.muted'}>
+        <Heading className={'widget-parts-heading'} size={{base: 'sm', md: 'md'}} mb={'4'} {...VOICE_HEADING_PROPS} color={'fg.muted'}>
           { heading }
         </Heading>
       )}

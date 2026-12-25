@@ -10,6 +10,7 @@ import '../style.css';
 import { getEventReports, groupReportsByYear, REPORTS_PATH } from '../utils/eventReports';
 import { buildReportsJsonLd } from '../utils/structuredData';
 import { CONTENT_MAX_W } from '../utils/layout';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 const REPORTS = getEventReports();
 const REPORT_YEARS = groupReportsByYear(REPORTS);
@@ -35,7 +36,7 @@ function Reports() {
         <Box as={'main'}>
           {REPORT_YEARS.map(({ year, reports }) => (
             <Box key={year} as={'section'} aria-labelledby={`reports-${year}`} mt={{ base: '6', md: '7' }}>
-              <Heading as={'h2'} id={`reports-${year}`} size={'md'} color={'fg.default'} mb={'3'}>{year}年</Heading>
+              <Heading as={'h2'} id={`reports-${year}`} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'} mb={'3'}>{year}年</Heading>
               <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} spacing={{ base: '2.5', md: '4' }}>
                 {reports.map((report) => <EventReportCard key={report.url} report={report} />)}
               </SimpleGrid>

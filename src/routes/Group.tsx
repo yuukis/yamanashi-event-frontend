@@ -45,6 +45,7 @@ import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash, set
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
 import { useLogoBackground } from '../utils/logoBackground';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
 // 未来のイベントは通常この件数を大きく下回るため、1ページ目だけで
@@ -632,7 +633,7 @@ function Group() {
                                data-testid={'group-about'}
                                data-has-description={hasDescription}
                                >
-                    <Heading as={'h2'} id={'group-about-title'} size={'xs'} color={'fg.secondary'} mb={'3'}>
+                    <Heading as={'h2'} id={'group-about-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
                       {hasDescription ? 'コミュニティについて' : 'リンク'}
                     </Heading>
                     {hasDescription && <CollapsibleDescription html={descriptionHtml} />}
@@ -662,7 +663,7 @@ function Group() {
 
               <Box gridArea={'tools'} px={{base: '4', md: '0'}}>
                 <SurfaceCard as={'section'} aria-labelledby={'group-tools-title'}>
-                  <Heading as={'h2'} id={'group-tools-title'} size={'xs'} color={'fg.secondary'} mb={'3'}>
+                  <Heading as={'h2'} id={'group-tools-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
                     フォロー・共有
                   </Heading>
                   <Wrap spacing={'2'}>

@@ -34,6 +34,7 @@ import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
 import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 const CARD_PROPS = {
   bg: 'bg.surface',
@@ -71,7 +72,7 @@ const FAQS: Faq[] = [
 function GuideSection({ id, title, description, children }: { id: string; title: string; description?: string; children: ReactNode }) {
   return (
     <Box as={'section'} aria-labelledby={id} px={{ base: '4', md: '0' }}>
-      <Heading as={'h2'} id={id} size={{ base: 'md', md: 'lg' }} color={'fg.default'}>{title}</Heading>
+      <Heading as={'h2'} id={id} size={{ base: 'md', md: 'lg' }} {...VOICE_HEADING_PROPS} color={'fg.default'}>{title}</Heading>
       {description && <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>{description}</Text>}
       <Box mt={'4'}>{children}</Box>
     </Box>
@@ -110,7 +111,7 @@ function Step({ number, title, children, action }: { number: number; title: stri
         <Center boxSize={'7'} flexShrink={0} borderRadius={'full'} bg={'primary.900'} color={'white'} fontSize={'sm'} fontWeight={'bold'} aria-hidden>
           {number}
         </Center>
-        <Heading as={'h3'} size={'sm'} color={'fg.default'} lineHeight={'short'}>
+        <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'} lineHeight={'short'}>
           <Box as={'span'} position={'absolute'} w={'1px'} h={'1px'} overflow={'hidden'} clipPath={'inset(50%)'}>{`ステップ${number}: `}</Box>
           {title}
         </Heading>
@@ -145,7 +146,7 @@ function UsageRow({ id, icon, title, link, children, actions }: {
       </Center>
       <Box flex={'1'} minW={0}>
         <Flex wrap={'wrap'} align={'baseline'} justify={'space-between'} columnGap={'4'} rowGap={'0.5'}>
-          <Heading as={'h3'} size={'sm'} color={'fg.default'}>{title}</Heading>
+          <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>{title}</Heading>
           {link}
         </Flex>
         <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'} mt={'1'}>{children}</Text>
@@ -251,7 +252,7 @@ function Guide() {
               <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiMail size={20} aria-hidden />
-                  <Heading as={'h3'} size={'sm'} color={'fg.default'}>掲載・情報の修正について</Heading>
+                  <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>掲載・情報の修正について</Heading>
                 </HStack>
                 <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
                   コミュニティやイベントの掲載、情報の修正・削除の相談は、運営者まで個別にご連絡ください。
@@ -274,7 +275,7 @@ function Guide() {
               <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiGrid size={20} aria-hidden />
-                  <Heading as={'h3'} size={'sm'} color={'fg.default'}>ブログパーツ</Heading>
+                  <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>ブログパーツ</Heading>
                 </HStack>
                 <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
                   コミュニティのサイトやブログに、イベント一覧・カレンダー・次回の予定を埋め込めます。
@@ -295,7 +296,7 @@ function Guide() {
               <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiMonitor size={20} aria-hidden />
-                  <Heading as={'h3'} size={'sm'} color={'fg.default'}>スライドモード</Heading>
+                  <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>スライドモード</Heading>
                 </HStack>
                 <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
                   勉強会の休憩中や終了後に、これからの山梨のイベントをプロジェクターで流せます。参加申込の QR コードも表示します。
