@@ -19,6 +19,7 @@ import {
 import { FiCalendar } from 'react-icons/fi';
 import { SurfaceCard } from './PageLayout';
 import { buildMonthIndex } from '../utils/monthIndex';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 type MonthIndexProps = {
   year: number;
@@ -64,7 +65,7 @@ export function MonthIndexPanel({ header, ...props }: MonthIndexProps & { header
         </Box>
       )}
       <Box as={'nav'} aria-label={`${props.year}年の月別インデックス`} p={'4'}>
-        <Heading as={'h2'} size={'xs'} color={'fg.secondary'} mb={'3'}>月から探す</Heading>
+        <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>月から探す</Heading>
         <MonthIndexGrid {...props} />
       </Box>
     </SurfaceCard>

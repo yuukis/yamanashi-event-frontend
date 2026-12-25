@@ -4,6 +4,7 @@ import { Box, Card, CardBody, Heading, Stack, Text } from '@chakra-ui/react';
 import { CopySnippetBlock } from './CopySnippetBlock';
 import { useWidgetIframeAutoHeight, WIDGET_RESIZE_MESSAGE_TYPE } from '../utils/widgetResize';
 import { SITE_URL as SITE_ORIGIN } from '../utils/site';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 function escapeHtmlAttribute(value: string): string {
   return value
@@ -96,7 +97,7 @@ export function WidgetPreviewCard({
   const content = (
     <Stack spacing={'3'}>
       {showTitle && (
-        <Heading size={'sm'} color={'fg.secondary'}>{ title }</Heading>
+        <Heading size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>{ title }</Heading>
       )}
       <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'1.8'}>{ description }</Text>
       { controls }

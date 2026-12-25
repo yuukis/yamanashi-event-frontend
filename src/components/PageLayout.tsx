@@ -3,6 +3,7 @@ import { Box, HStack, Heading, Stack, Text, type BoxProps, type HeadingProps, ty
 import { STICKY_HEADING_TOP, STICKY_HEADING_STUCK_SHADOW } from './Site';
 import { ActiveFilterBadge } from './ActiveFilterBadge';
 import { ANCHOR_SCROLL_MARGIN_TOP } from '../utils/layout';
+import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 
 type SectionToolbarProps = StackProps & {
   isStuck: boolean;
@@ -49,7 +50,7 @@ type SectionHeadingProps = HeadingProps & {
 export function SectionHeading({ count, countUnit = '件', children, ...rest }: SectionHeadingProps) {
   return (
     <HStack spacing={'2'} align={'baseline'} flexShrink={0}>
-      <Heading as={'h2'} size={{ base: 'md', md: 'lg' }} color={'fg.default'} {...rest}>
+      <Heading as={'h2'} size={{ base: 'md', md: 'lg' }} {...VOICE_HEADING_PROPS} color={'fg.default'} {...rest}>
         {children}
       </Heading>
       {count !== undefined && count !== null && (
@@ -84,6 +85,8 @@ export function EmptyStateBox({ children, ...rest }: BoxProps) {
          borderRadius={{ base: 'none', md: 'xl' }}
          p={'6'}
          textAlign={'center'}
+         {...VOICE_TEXT_PROPS}
+         fontWeight={'medium'}
          {...rest}
          >
       {children}
@@ -116,11 +119,11 @@ export function PageIntro({ title, description, actions }: { title: ReactNode; d
            spacing={'3'}
            >
       <Box flex={'1'} minW={0}>
-        <Heading as={'h1'} size={{ base: 'lg', md: 'xl' }} color={'fg.default'} lineHeight={'short'}>
+        <Heading as={'h1'} size={{ base: 'xl', md: '2xl' }} {...VOICE_HEADING_PROPS} color={'fg.default'} lineHeight={'short'}>
           {title}
         </Heading>
         {description && (
-          <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>{description}</Text>
+          <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'fg.muted'} mt={{ base: '2', md: '3' }}>{description}</Text>
         )}
       </Box>
       {actions}

@@ -1,4 +1,5 @@
 import { Box, Card, CardBody, Heading, Stack, Text } from '@chakra-ui/react';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 const DEFAULT_PEEK_HEIGHT = '140px';
 
@@ -33,7 +34,7 @@ export function WidgetPickerCard({
           >
       <CardBody>
         <Stack spacing={'3'}>
-          <Heading size={'sm'} color={'fg.secondary'}>{ title }</Heading>
+          <Heading size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>{ title }</Heading>
           <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'1.8'} noOfLines={2}>{ description }</Text>
           <Box position={'relative'}
                h={peekHeight}

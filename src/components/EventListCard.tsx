@@ -361,9 +361,9 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
           {d.now_year !== d.start_year && (
             <Text fontSize={'xs'} color={'fg.muted'}>{d.start_year}年</Text>
           )}
-          <Text fontSize={{ base: '2xl', md: '3xl' }} fontWeight={'bold'} lineHeight={'1'} letterSpacing={'tight'}>
+          <Text fontSize={{ base: '2xl', md: '3xl' }} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1'} letterSpacing={'tight'}>
             {d.start_month}
-            <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+            <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
             {d.start_day}
           </Text>
           <Text fontSize={'sm'} color={'fg.muted'}>{d.start_dow} {d.start_time}〜</Text>
@@ -602,9 +602,9 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
           {d.now_year !== d.start_year && (
             <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'}>{d.start_year}年</Text>
           )}
-          <Text fontSize={{ base: 'lg', md: 'xl' }} fontWeight={'bold'} lineHeight={'1.1'} letterSpacing={'tight'}>
+          <Text fontSize={{ base: 'lg', md: 'xl' }} fontFamily={'date'} fontWeight={'extrabold'} lineHeight={'1.1'} letterSpacing={'tight'}>
             {d.start_month}
-            <Text as={'span'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+            <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
             {d.start_day}
           </Text>
           <Text fontSize={'xs'} color={'fg.muted'} whiteSpace={'nowrap'}>

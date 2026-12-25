@@ -21,6 +21,7 @@ import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 
 const SHELF_FETCH_PER_PAGE = 50;
 const SHELF_FETCH_MAX_PAGES = 3;
@@ -173,7 +174,7 @@ function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGr
   }
   return (
     <Box as={'section'} aria-labelledby={'host-community'}>
-      <Heading as={'h2'} id={'host-community'} size={'md'} color={'fg.default'} mb={'3'}>
+      <Heading as={'h2'} id={'host-community'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'} mb={'3'}>
         主催コミュニティ
       </Heading>
       {state.status === 'ready' && state.shelf ? (
@@ -198,7 +199,7 @@ function EventSkeleton() {
 function NotFound() {
   return (
     <SurfaceCard textAlign={'center'} py={'10'}>
-      <Heading as={'h1'} size={'md'} color={'fg.default'}>イベントが見つかりませんでした</Heading>
+      <Heading as={'h1'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベントが見つかりませんでした</Heading>
       <Text mt={'2'} fontSize={'sm'} color={'fg.muted'}>URLが間違っているか、掲載が取り下げられた可能性があります。</Text>
     </SurfaceCard>
   );
