@@ -36,10 +36,18 @@ import { SLIDES_PATH } from '../utils/slides';
 import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
+// 押せる行を並べた一覧(よくある質問・使い方)。行を押せるので、枠線のある白い面にする
 const CARD_PROPS = {
   bg: 'bg.surface',
   border: '1px solid',
   borderColor: 'border.default',
+  borderRadius: 'xl',
+} as const;
+
+// 押せない読むための囲み(ステップ・運営している方へ・このサイトについて)。
+// 枠は押せるものにだけ付ける決まりなので、枠線なしの淡い地にする
+const TINT_PROPS = {
+  bg: 'bg.tint',
   borderRadius: 'xl',
 } as const;
 
@@ -106,7 +114,7 @@ function ExternalTextLink({ href, children }: { href: string; children: ReactNod
 
 function Step({ number, title, children, action }: { number: number; title: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <ListItem {...CARD_PROPS} p={{ base: '4', md: '5' }} display={'flex'} flexDirection={'column'} gap={'2'}>
+    <ListItem {...TINT_PROPS} p={{ base: '4', md: '5' }} display={'flex'} flexDirection={'column'} gap={'2'}>
       <HStack spacing={'3'} align={'center'}>
         <Center boxSize={'7'} flexShrink={0} borderRadius={'full'} bg={'primary.900'} color={'white'} fontSize={'sm'} fontWeight={'bold'} aria-hidden>
           {number}
@@ -249,7 +257,7 @@ function Guide() {
 
           <GuideSection id={'guide-organizers'} title={'コミュニティを運営している方へ'}>
             <SimpleGrid columns={{ base: 1, md: 3 }} spacing={'3'}>
-              <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
+              <Stack {...TINT_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiMail size={20} aria-hidden />
                   <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>掲載・情報の修正について</Heading>
@@ -269,7 +277,7 @@ function Guide() {
                   運営者に連絡する
                 </Button>
               </Stack>
-              <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
+              <Stack {...TINT_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiGrid size={20} aria-hidden />
                   <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>ブログパーツ</Heading>
@@ -287,7 +295,7 @@ function Guide() {
                   ブログパーツを見る
                 </Button>
               </Stack>
-              <Stack {...CARD_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
+              <Stack {...TINT_PROPS} p={{ base: '4', md: '5' }} spacing={'2'}>
                 <HStack spacing={'2'} color={'fg.primary'}>
                   <FiMonitor size={20} aria-hidden />
                   <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>スライドモード</Heading>
@@ -312,7 +320,7 @@ function Guide() {
 
           <GuideSection id={'guide-about'} title={'このサイトについて'}>
             <Box as={'dl'}
-                 {...CARD_PROPS}
+                 {...TINT_PROPS}
                  p={{ base: '4', md: '5' }}
                  display={'grid'}
                  gridTemplateColumns={{ base: '1fr', md: '8em minmax(0, 1fr)' }}

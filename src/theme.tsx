@@ -67,6 +67,9 @@ const theme = extendTheme({
         page: { default: '#f7f5f0', _dark: 'gray.900' },
         // カード・パネルなど、地の上に載る面
         surface: { default: 'white', _dark: '#1f2430' },
+        // 押せない読むための囲み。枠線を付けず、ページの地より一段沈めた色で囲む
+        // (枠線と白い面は押せるカードだけに使う)。ダークも白い面より暗くして、カードと見分けられるようにする
+        tint: { default: '#efebe3', _dark: '#12141a' },
         // 面の中で少しだけ沈ませる部分
         subtle: { default: 'gray.50', _dark: '#252b38' },
         // チップ・ホバーなど、面の中でもう一段濃くする部分
