@@ -9,7 +9,7 @@ import { ShareContextIconRow } from '../components/ShareButtons';
 import { WidgetPartsSection } from '../components/WidgetPartsSection';
 import type { WidgetDefinition } from '../components/WidgetPartsSection';
 import { StructuredData } from '../components/StructuredData';
-import { EmptyStateBox, SectionHeading, SectionToolbar, SurfaceCard } from '../components/PageLayout';
+import { EmptyStateBox, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import '../style.css';
 import {
   Container,
@@ -96,10 +96,10 @@ const GROUP_GRID_AREAS = {
   lg: `"main about" "main tools"`,
 };
 
-function GroupProfileSkeleton() {
+// 帯にのせるプロフィールの、読み込み中の形
+function GroupHeaderSkeleton() {
   return (
-    <>
-      <SurfaceCard mx={{base: '4', md: '0'}} data-testid={'group-detail-skeleton'}>
+      <Box data-testid={'group-detail-skeleton'}>
         <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
           <Skeleton boxSize={{base: '16', md: '24'}} borderRadius={'xl'} flexShrink={0} />
           <Stack flex={'1'} minW={'0'} spacing={'3'} pt={'1'}>
@@ -120,16 +120,21 @@ function GroupProfileSkeleton() {
             </Stack>
           ))}
         </Wrap>
-      </SurfaceCard>
+      </Box>
+  );
+}
+
+function GroupProfileSkeleton() {
+  return (
       <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
             templateAreas={GROUP_GRID_AREAS}
             columnGap={'7'}
             rowGap={'4'}
             alignItems={'start'}
-            mt={'4'}
+            mt={{base: '5', md: '2'}}
             >
         <Box gridArea={'about'} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
-          <SurfaceCard data-testid={'group-detail-skeleton-about'}>
+          <Box bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} data-testid={'group-detail-skeleton-about'}>
             <Skeleton h={'0.9rem'} w={'40%'} mb={'4'} borderRadius={'full'} />
             <Stack spacing={'3'}>
               <Skeleton h={'0.9rem'} w={'96%'} borderRadius={'full'} />
@@ -137,14 +142,13 @@ function GroupProfileSkeleton() {
               <Skeleton h={'0.9rem'} w={'64%'} borderRadius={'full'} />
             </Stack>
             <Skeleton h={'2rem'} w={'100%'} mt={'5'} borderRadius={'md'} />
-          </SurfaceCard>
+          </Box>
         </Box>
         <Box gridArea={'main'} minW={0}>
           <Box h={'3.5rem'} />
           <SkeletonEventListView layout={'card'} />
         </Box>
       </Grid>
-    </>
   );
 }
 
@@ -216,8 +220,8 @@ function CollapsibleDescription({ html }: { html: string }) {
                left={'0'}
                right={'0'}
                h={'3em'}
-               // 載っているカード(bg.surface)の色に溶かす。white 固定だとダークで白い帯になる
-               bgGradient={'linear(to-t, bg.surface, transparent)'}
+               // 載っている囲み(淡い地 bg.tint)の色に溶かす。色がずれると四角が浮いて見える
+               bgGradient={'linear(to-t, bg.tint, transparent)'}
                opacity={isExpanded ? 0 : 1}
                transition={prefersReducedMotion ? 'none' : 'opacity 180ms ease'}
                pointerEvents={'none'}
@@ -503,11 +507,10 @@ function Group() {
     : null;
 
 
-  return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
-      <StructuredData id={'structured-data-group'} data={structuredData} />
-      <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <PageBreadcrumb maxW={CONTENT_MAX_W}
+  // 読み込み中とコミュニティがあるときは、プロフィールをページの主役の帯にのせる(見つからない・エラーのときは帯なし)
+  const hasBand = data.isLoading || (!data.isNotFound && !data.errorMessage && Boolean(group));
+  const breadcrumbEl = (
+    <PageBreadcrumb maxW={CONTENT_MAX_W}
                       items={
                         group
                           ? [
@@ -517,8 +520,83 @@ function Group() {
                           : [{ label: 'コミュニティ一覧', href: '/groups' }]
                       }
                       />
+  );
+  return (
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+      <StructuredData id={'structured-data-group'} data={structuredData} />
+      <SiteHeader contentMaxW={CONTENT_MAX_W} />
+      {!hasBand && breadcrumbEl}
+      <Box ref={headerBoundaryRef} />
+      {hasBand && (
+        // プロフィールは押せないのでカードで囲まず、イベントのページと同じく画面の端から端まで白い帯を敷く。
+        // 白いヘッダーとのあいだに地の色の細い段が残らないよう、パンくずも帯の中に入れる
+        <Box bg={'bg.surface'} borderBottom={'1px solid'} borderColor={'border.default'}>
+          {breadcrumbEl}
+          <Container as={'header'} maxW={CONTENT_MAX_W} px={'4'} pt={{base: '4', md: '5'}} pb={{base: '5', md: '7'}}>
+            {data.isLoading || !group ? <GroupHeaderSkeleton /> : (
+            <>
+            <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
+              <CommunityLogo imageUrl={group.image_url} name={group.title} size={{ base: 64, md: 96 }} alt={group.title} />
+              <Box minW={'0'} flex={'1'}>
+                <Heading as={'h1'} size={'lg'} color={'fg.default'} lineHeight={'short'}>
+                  {group.title}
+                </Heading>
+                {group.sub_title && (
+                  <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>
+                    {group.sub_title}
+                  </Text>
+                )}
+                {featuredKeywords.length > 0 && (
+                  <Wrap data-testid={'group-featured-keywords'} spacing={'1.5'} mt={'3'} aria-label={'よく使われるキーワード'}>
+                    {featuredKeywords.map((keyword) => (
+                      <WrapItem key={keyword}>
+                        <Tag size={'sm'}
+                             borderRadius={'full'}
+                             fontWeight={'normal'}
+                             variant={'outline'}
+                             color={'fg.secondary'}
+                             // 押せない札なので、枠線なしの淡い地にする
+                             bg={'bg.tint'}
+                             boxShadow={'none'}
+                             border={'none'}
+                             >
+                          {keyword}
+                        </Tag>
+                      </WrapItem>
+                    ))}
+                  </Wrap>
+                )}
+              </Box>
+            </Stack>
+            {(eventCount > 0 || firstEventYear || isFirstEventYearLoading || (group.member_users_count ?? 0) > 0) && (
+              <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'border.subtle'} spacing={{base: '5', md: '8'}}>
+                {eventCount > 0 && (
+                  <WrapItem>
+                    <GroupStat label={'開催イベント'} value={eventCount} unit={eventCountUnit} testId={'group-stat-events'} />
+                  </WrapItem>
+                )}
+                {firstEventYear ? (
+                  <WrapItem>
+                    <GroupStat label={'活動開始'} value={firstEventYear} unit={'年'} testId={'group-stat-since'} />
+                  </WrapItem>
+                ) : isFirstEventYearLoading ? (
+                  <WrapItem>
+                    <GroupStatSkeleton label={'活動開始'} testId={'group-stat-since-loading'} />
+                  </WrapItem>
+                ) : null}
+                {(group.member_users_count ?? 0) > 0 && (
+                  <WrapItem>
+                    <GroupStat label={'メンバー'} value={group.member_users_count!} unit={'人'} testId={'group-stat-members'} />
+                  </WrapItem>
+                )}
+              </Wrap>
+            )}
+            </>
+            )}
+          </Container>
+        </Box>
+      )}
       <Container maxW={CONTENT_MAX_W} w={'100%'} p={{base: '0', md: '4'}} pt={{base: '3', md: '4'}}>
-        <Box ref={headerBoundaryRef} />
         {data.isLoading ? (
           <GroupProfileSkeleton />
         ) : data.isNotFound ? (
@@ -536,76 +614,18 @@ function Group() {
           </EmptyStateBox>
         ) : group && (
           <>
-            <SurfaceCard as={'header'} mx={{base: '4', md: '0'}}>
-              <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
-                <CommunityLogo imageUrl={group.image_url} name={group.title} size={{ base: 64, md: 96 }} alt={group.title} />
-                <Box minW={'0'} flex={'1'}>
-                  <Heading as={'h1'} size={'lg'} color={'fg.default'} lineHeight={'short'}>
-                    {group.title}
-                  </Heading>
-                  {group.sub_title && (
-                    <Text fontSize={'sm'} color={'fg.muted'} mt={'1'}>
-                      {group.sub_title}
-                    </Text>
-                  )}
-                  {featuredKeywords.length > 0 && (
-                    <Wrap data-testid={'group-featured-keywords'} spacing={'1.5'} mt={'3'} aria-label={'よく使われるキーワード'}>
-                      {featuredKeywords.map((keyword) => (
-                        <WrapItem key={keyword}>
-                          <Tag size={'sm'}
-                               borderRadius={'full'}
-                               fontWeight={'normal'}
-                               variant={'outline'}
-                               color={'fg.secondary'}
-                               bg={'bg.surface'}
-                               boxShadow={'none'}
-                               border={'1px solid'}
-                               borderColor={'border.default'}
-                               >
-                            {keyword}
-                          </Tag>
-                        </WrapItem>
-                      ))}
-                    </Wrap>
-                  )}
-                </Box>
-              </Stack>
-              {(eventCount > 0 || firstEventYear || isFirstEventYearLoading || (group.member_users_count ?? 0) > 0) && (
-                <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'border.subtle'} spacing={{base: '5', md: '8'}}>
-                  {eventCount > 0 && (
-                    <WrapItem>
-                      <GroupStat label={'開催イベント'} value={eventCount} unit={eventCountUnit} testId={'group-stat-events'} />
-                    </WrapItem>
-                  )}
-                  {firstEventYear ? (
-                    <WrapItem>
-                      <GroupStat label={'活動開始'} value={firstEventYear} unit={'年'} testId={'group-stat-since'} />
-                    </WrapItem>
-                  ) : isFirstEventYearLoading ? (
-                    <WrapItem>
-                      <GroupStatSkeleton label={'活動開始'} testId={'group-stat-since-loading'} />
-                    </WrapItem>
-                  ) : null}
-                  {(group.member_users_count ?? 0) > 0 && (
-                    <WrapItem>
-                      <GroupStat label={'メンバー'} value={group.member_users_count!} unit={'人'} testId={'group-stat-members'} />
-                    </WrapItem>
-                  )}
-                </Wrap>
-              )}
-            </SurfaceCard>
-
             <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
                   templateAreas={GROUP_GRID_AREAS}
                   templateRows={{lg: 'auto 1fr'}}
                   columnGap={'7'}
                   rowGap={'4'}
                   alignItems={'start'}
-                  mt={'4'}
+                  mt={{base: '5', md: '2'}}
                   >
               {hasAboutContent && (
                 <Box gridArea={'about'} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
-                  <SurfaceCard as={'section'}
+                  {/* 押せない囲みなので、枠線なしの淡い地にする(中のボタンだけが押せる) */}
+                  <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}}
                                aria-labelledby={'group-about-title'}
                                data-testid={'group-about'}
                                data-has-description={hasDescription}
@@ -633,12 +653,12 @@ function Group() {
                         ))}
                       </Stack>
                     )}
-                  </SurfaceCard>
+                  </Box>
                 </Box>
               )}
 
               <Box gridArea={'tools'} px={{base: '4', md: '0'}}>
-                <SurfaceCard as={'section'} aria-labelledby={'group-tools-title'}>
+                <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} aria-labelledby={'group-tools-title'}>
                   <Heading as={'h2'} id={'group-tools-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
                     フォロー・共有
                   </Heading>
@@ -676,7 +696,7 @@ function Group() {
                                          nativeShareLabel={'このページを共有'}
                                          />
                   </HStack>
-                </SurfaceCard>
+                </Box>
               </Box>
 
               <Box as={'main'} gridArea={'main'} minW={0}>
