@@ -58,9 +58,8 @@ export function EventCalendarPanel({
   return (
     <Box as={'section'}
          aria-label={'イベントカレンダー'}
-         bg={'bg.surface'}
-         border={'1px solid'}
-         borderColor={'border.default'}
+         // 押せない囲みなので枠線のない淡い地にする(押せるのは中の日付と月送りだけ)
+         bg={'bg.tint'}
          borderRadius={'xl'}
          p={'4'}
          >
@@ -85,6 +84,7 @@ export function EventCalendarPanel({
                            isLoading={isLoading}
                            errorMessage={errorMessage}
                            onDayActivate={(_dayEvents, dayKey) => jumpToAnchor(getEventDateAnchorId(dayKey))}
+                           plainEmptyDays
                            />
         {isAtEarliestMonth && !isLoading && !errorMessage && (
           <Link href={buildYearArchivePath(archiveYear, archiveFilter)}

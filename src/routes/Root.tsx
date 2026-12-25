@@ -457,7 +457,7 @@ function Root() {
                                 />
             <RecapBanner />
             <LatestReportPanel layout={'stacked'} />
-            <Stack bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} p={'4'} spacing={'3'}>
+            <Stack bg={'bg.tint'} borderRadius={'xl'} p={'4'} spacing={'3'}>
               <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>新着イベントを受け取る</Heading>
               <Button as={'a'}
                       href={X_ACCOUNT_URL}

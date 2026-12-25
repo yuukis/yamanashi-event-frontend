@@ -98,6 +98,9 @@ const theme = extendTheme({
         primaryMuted: { default: 'primary.100', _dark: 'rgba(74, 191, 227, 0.24)' },
         secondarySubtle: { default: '#eefaea', _dark: 'rgba(165, 222, 140, 0.12)' },
         secondaryMuted: { default: 'secondary.100', _dark: 'rgba(165, 222, 140, 0.22)' },
+        // 淡い地(bg.tint)の上に置く secondaryMuted。ライトでは secondary.100 が淡い地と
+        // ほぼ同じ明るさになるので一段濃くする。ダークは差が残るので secondaryMuted と同じ。
+        secondaryOnTint: { default: 'secondary.400', _dark: 'rgba(165, 222, 140, 0.22)' },
         purpleSubtle: { default: '#f3e8fb', _dark: 'rgba(183, 148, 244, 0.16)' },
         purpleMuted: { default: 'purple.100', _dark: 'rgba(183, 148, 244, 0.24)' },
       },
