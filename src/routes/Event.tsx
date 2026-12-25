@@ -39,8 +39,9 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   );
 
   return (
-    // 本文はカードで囲まず、ページの主役の帯(EventBand)にのせる
-    <Box as={'article'}>
+    // 本文はカードで囲まず、ページの主役の帯(EventBand)にのせる。
+    // スマホでは下に固定する申し込み欄が帯の終わりになるので、下の余白はその有無と同じ判定で決める
+    <Box as={'article'} pb={d.isDesktopScreenSize ? '8' : '0'}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }}
             templateRows={{ md: 'auto 1fr' }}
             templateAreas={{
@@ -193,7 +194,8 @@ function EventBand({ breadcrumb, children }: { breadcrumb: ReactNode; children: 
   return (
     <Box bg={'bg.surface'} borderBottom={'1px solid'} borderColor={'border.default'}>
       {breadcrumb}
-      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }} pb={{ base: '0', md: '8' }}>
+      {/* 下の余白は中身の側で取る(スマホで下に固定する申し込み欄があるかどうかで変わるため) */}
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }}>
         {children}
       </Container>
     </Box>
@@ -202,7 +204,7 @@ function EventBand({ breadcrumb, children }: { breadcrumb: ReactNode; children: 
 
 function EventSkeleton() {
   return (
-    <Box aria-label={'イベントを読み込んでいます'} role={'status'} pb={{ base: '5', md: '0' }}>
+    <Box aria-label={'イベントを読み込んでいます'} role={'status'} pb={{ base: '5', md: '8' }}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }} columnGap={{ md: '7', lg: '9' }} rowGap={'5'}>
         <Skeleton sx={{ aspectRatio: '16 / 9' }} borderRadius={'lg'} />
         <Box>
