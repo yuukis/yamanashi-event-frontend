@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { SurfaceCard } from '../components/PageLayout';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventImage } from '../components/EventImage';
 import { CommunityShelf, CommunityShelfSkeleton } from '../components/CommunityShelf';
@@ -40,8 +39,9 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   );
 
   return (
-    // overflow: hidden にすると、下に固定したボタンが効かなくなる。画像の角は画像の側で丸める
-    <SurfaceCard as={'article'} p={'0'}>
+    // 本文はカードで囲まず、ページの主役の帯(EventBand)にのせる。
+    // スマホでは下に固定する申し込み欄が帯の終わりになるので、下の余白はその有無と同じ判定で決める
+    <Box as={'article'} pb={d.isDesktopScreenSize ? '8' : '0'}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }}
             templateRows={{ md: 'auto 1fr' }}
             templateAreas={{
@@ -50,7 +50,6 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             }}
             columnGap={{ md: '7', lg: '9' }}
             rowGap={{ base: '5', md: '6' }}
-            p={{ base: '0', md: '6', lg: '8' }}
             >
         {hasImage && (
           <Box gridArea={'image'}
@@ -58,38 +57,37 @@ function EventArticle({ event }: { event: EventWithGroup }) {
                w={'100%'}
                sx={{ aspectRatio: '16 / 9' }}
                overflow={'hidden'}
-               borderTopRadius={{ base: 'xl', md: 'lg' }}
-               borderBottomRadius={{ base: '0', md: 'lg' }}
+               borderRadius={'lg'}
                bg={'bg.muted'}
                >
             <EventImage src={event.image_url!} onError={() => setIsImageFailed(true)} />
           </Box>
         )}
-        <Box gridArea={'main'} px={{ base: '5', md: '0' }} pt={{ base: hasImage ? '0' : '4', md: '0' }}>
+        <Box gridArea={'main'}>
           <Flex align={'center'} justify={'space-between'} mr={'-2'}>
             <Text fontSize={'sm'} color={d.is_cancelled ? 'fg.impact' : 'fg.muted'} fontWeight={d.is_cancelled ? 'bold' : undefined}>
               {getEventStatusText(d)}
             </Text>
             <EventShareAction d={d} />
           </Flex>
-          <Heading as={'h1'} fontSize={'2xl'} lineHeight={'1.4'} color={'fg.default'} wordBreak={'keep-all'} overflowWrap={'anywhere'}>
+          {/* 淡い地の囲みに目を取られないよう、題名とキャッチフレーズの塊は上下を広めに空けて目立たせる */}
+          <Heading as={'h1'} mt={{ base: '2', md: '3' }} fontSize={'2xl'} lineHeight={'1.4'} color={'fg.default'} wordBreak={'keep-all'} overflowWrap={'anywhere'}>
             {splitTitlePhrases(d.title).map((phrase, index) => <Fragment key={index}>{phrase}<wbr /></Fragment>)}
           </Heading>
           {d.sub_title && <Text mt={'1'} fontSize={'15px'} color={'fg.muted'}>{d.sub_title}</Text>}
-          <Box mt={'5'}>
+          {/* 申し込みに要る情報(日時・場所・主催・人数)と申し込みボタンを、淡い地でひとまとめにする */}
+          <Box mt={{ base: '6', md: '8' }} bg={'bg.tint'} borderRadius={'xl'} px={{ base: '4', md: '5' }} py={{ base: '4', md: '5' }}>
             <EventDetailInfo d={d} />
+            {d.isDesktopScreenSize && (
+              <Box mt={'5'}>
+                <EventDetailActions d={d} />
+              </Box>
+            )}
           </Box>
-          {d.isDesktopScreenSize && (
-            <Box mt={'6'}>
-              <EventDetailActions d={d} />
-            </Box>
-          )}
           {isLinksInMain && links}
         </Box>
         <Box gridArea={'about'}
-             mx={{ base: '5', md: '0' }}
              pt={{ base: '4', md: '0' }}
-             pb={{ base: '4', md: '0' }}
              borderTop={{ base: '1px solid', md: 'none' }}
              borderColor={{ base: 'border.default' }}
              >
@@ -98,22 +96,24 @@ function EventArticle({ event }: { event: EventWithGroup }) {
         </Box>
       </Grid>
       {!d.isDesktopScreenSize && (
-        // スマホでは、開いてすぐ主催者のページへ行けるよう、イベントの内容を見ている間は画面の下に固定する
+        // スマホでは、開いてすぐ主催者のページへ行けるよう、イベントの内容を見ている間は画面の下に固定する。
+        // 帯と同じ白で、画面の端から端まで敷く
         <Box position={'sticky'}
              bottom={'0'}
              zIndex={'docked'}
-             px={'5'}
+             mt={'4'}
+             mx={'-4'}
+             px={'4'}
              pt={'3'}
              pb={'calc(0.75rem + env(safe-area-inset-bottom))'}
              bg={'bg.surface'}
              borderTop={'1px solid'}
              borderColor={'border.default'}
-             borderBottomRadius={'xl'}
              >
           <EventDetailActions d={d} />
         </Box>
       )}
-    </SurfaceCard>
+    </Box>
   );
 }
 
@@ -187,21 +187,43 @@ function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGr
   );
 }
 
+// イベントのページの主役(本文)をのせる帯。カードではなく、画面の端から端まで白い面を敷いて
+// ページを上下に分ける(角を丸めず端まで敷くので、押せるカードとは見た目で区別がつく)。
+// 帯の中がこのイベントの話、帯の下(主催コミュニティ)がまわりの話になる。
+// 白いヘッダーとのあいだに地の色の細い段が残らないよう、パンくずも帯の中に入れる
+function EventBand({ breadcrumb, children }: { breadcrumb: ReactNode; children: ReactNode }) {
+  return (
+    <Box bg={'bg.surface'} borderBottom={'1px solid'} borderColor={'border.default'}>
+      {breadcrumb}
+      {/* 下の余白は中身の側で取る(スマホで下に固定する申し込み欄があるかどうかで変わるため) */}
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '4', md: '5' }}>
+        {children}
+      </Container>
+    </Box>
+  );
+}
+
 function EventSkeleton() {
   return (
-    <SurfaceCard aria-label={'イベントを読み込んでいます'} role={'status'}>
-      <Skeleton h={'12rem'} borderRadius={'lg'} />
-      <SkeletonText mt={'6'} noOfLines={6} spacing={'4'} skeletonHeight={'4'} />
-    </SurfaceCard>
+    <Box aria-label={'イベントを読み込んでいます'} role={'status'} pb={{ base: '5', md: '8' }}>
+      <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }} columnGap={{ md: '7', lg: '9' }} rowGap={'5'}>
+        <Skeleton sx={{ aspectRatio: '16 / 9' }} borderRadius={'lg'} />
+        <Box>
+          <SkeletonText noOfLines={2} spacing={'3'} skeletonHeight={'6'} />
+          <Skeleton mt={'5'} h={'12rem'} borderRadius={'xl'} />
+        </Box>
+      </Grid>
+    </Box>
   );
 }
 
 function NotFound() {
   return (
-    <SurfaceCard textAlign={'center'} py={'10'}>
+    // 押せない案内なので、枠線なしの淡い地で囲む
+    <Box bg={'bg.tint'} borderRadius={'xl'} textAlign={'center'} py={'10'} px={'4'}>
       <Heading as={'h1'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベントが見つかりませんでした</Heading>
       <Text mt={'2'} fontSize={'sm'} color={'fg.muted'}>URLが間違っているか、掲載が取り下げられた可能性があります。</Text>
-    </SurfaceCard>
+    </Box>
   );
 }
 
@@ -267,22 +289,23 @@ function Event() {
     document.title = title ? `${title} - Yamanashi Developer Hub` : 'Yamanashi Developer Hub';
   }, [title]);
 
+  // 読み込み中とイベントがあるときは、本文を帯にのせる(見つからない・エラーのときは帯なし)
+  const hasBand = state.status === 'loading' || Boolean(event);
+  const breadcrumb = <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: title ?? 'イベント', href: `/event/${eventKey}` }]} />;
+
   return (
     <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: title ?? 'イベント', href: `/event/${eventKey}` }]} />
-      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
-        <Box ref={headerBoundaryRef} />
-        <Stack as={'main'} spacing={'8'}>
-          {state.status === 'loading' && <EventSkeleton />}
+      {!hasBand && breadcrumb}
+      <Box ref={headerBoundaryRef} />
+      <Box as={'main'} mt={hasBand ? '0' : { base: '3', md: '4' }}>
+        {state.status === 'loading' && <EventBand breadcrumb={breadcrumb}><EventSkeleton /></EventBand>}
+        {event && <EventBand breadcrumb={breadcrumb}><EventArticle key={event.uid} event={event} /></EventBand>}
+        <Container maxW={CONTENT_MAX_W} px={'4'} pt={hasBand ? '8' : '0'}>
+        <Stack spacing={'8'}>
           {state.status === 'not-found' && <NotFound />}
           {state.status === 'error' && <ErrorEventBody message={state.message} />}
-          {event && (
-            <>
-              <EventArticle key={event.uid} event={event} />
-              <HostCommunity event={event} groups={groups} />
-            </>
-          )}
+          {event && <HostCommunity event={event} groups={groups} />}
           {state.status !== 'loading' && (
             <Button as={'a'} href={'/'} variant={'guide'} h={'12'} px={'10'} alignSelf={{ md: 'center' }} textDecoration={'none'}>
               山梨のこれからのイベントを見る
@@ -292,6 +315,9 @@ function Event() {
             <FooterLastModified lastModified={state.lastModified} />
           )}
         </Stack>
+        </Container>
+      </Box>
+      <Container maxW={CONTENT_MAX_W} px={'4'}>
         <SiteFooter />
       </Container>
     </Box>
