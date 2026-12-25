@@ -116,6 +116,8 @@ const theme = extendTheme({
         primarySoft: { default: 'primary.800', _dark: 'primary.400' },
         impact: { default: 'impact.700', _dark: 'impact.300' },
         impactStrong: { default: 'impact.900', _dark: 'impact.200' },
+        // 淡い地用の緑(bg.secondaryOnTint)の上に置く今日の数字。impact.700 では緑との差が足りない
+        impactOnGreen: { default: 'impact.800', _dark: 'impact.300' },
         green: { default: 'secondary.900', _dark: 'secondary.300' },
         purple: { default: 'purple.700', _dark: 'purple.200' },
         teal: { default: 'teal.700', _dark: 'teal.200' },
@@ -224,10 +226,14 @@ const theme = extendTheme({
           _hover: { bg: 'bg.subtle' },
           _active: { bg: 'bg.muted' },
         },
-        // 道具ボタン: 登録・フォロー・コピーなどの小さな操作
+        // 道具ボタン: 登録・フォロー・コピーなどの小さな操作。枠線と白い地で押せるものと分かるようにし、
+        // 淡い地(tint)やページの地の上でもホバー・押下が見えるよう、透明ではなく白い面から一段ずつ濃くする
         tool: (props: StyleFunctionProps) => ({
           ...chakraTheme.components.Button.variants?.outline(props),
           fontWeight: 'normal',
+          bg: 'bg.surface',
+          _hover: { bg: 'bg.muted', _disabled: { bg: 'bg.surface' } },
+          _active: { bg: 'bg.emphasized' },
         }),
       },
     },

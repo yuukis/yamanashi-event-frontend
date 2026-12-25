@@ -57,6 +57,32 @@ describe('MiniEventCalendar', () => {
     expect(getComputedStyle(screen.getByLabelText('1月10日 今日')).borderTopColor).not.toBe(TRANSPARENT);
   });
 
+  it('plainEmptyDays darkens the digits that would blend into the tint or the green', () => {
+    const calendarDays = buildCalendarDays(MONTH_START);
+    const events = [
+      { uid: 'e1', title: '前月のイベント', started_at: '2025-12-29T19:00:00+09:00' },
+      { uid: 'e2', title: '今日のイベント', started_at: '2026-01-10T19:00:00+09:00' },
+    ];
+    const eventsByDate = buildEventsByDate(events, calendarDays);
+
+    renderWithChakra(
+      <MiniEventCalendar calendarDays={calendarDays}
+                          todayKey={TODAY_KEY}
+                          eventsByDate={eventsByDate}
+                          isLoading={false}
+                          errorMessage={''}
+                          onDayActivate={vi.fn()}
+                          plainEmptyDays
+                          />,
+    );
+
+    // 前後の月の日: イベントなしは fg.faint(gray.400)、イベントありは fg.subtle(gray.500)
+    expect(getComputedStyle(screen.getByLabelText('12月28日')).color).toBe('rgb(160, 174, 192)');
+    expect(getComputedStyle(screen.getByLabelText('12月29日 イベントあり')).color).toBe('rgb(113, 128, 150)');
+    // イベントのある今日は、緑の上でも読めるよう一段濃い赤(impact.800)
+    expect(getComputedStyle(screen.getByLabelText('1月10日 今日 イベントあり')).color).toBe('rgb(170, 54, 44)');
+  });
+
   it('marks today with the "今日" accessible label', () => {
     const calendarDays = buildCalendarDays(MONTH_START);
     const eventsByDate = buildEventsByDate([], calendarDays);

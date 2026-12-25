@@ -70,7 +70,10 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
           const isPlain = plainEmptyDays && !hasEvent;
           const eventBg = plainEmptyDays ? 'bg.secondaryOnTint' : 'bg.secondaryMuted';
           const bg = hasEvent ? eventBg : isPlain ? 'transparent' : 'bg.surface';
-          const color = isToday ? 'fg.impact' : day.isCurrentMonth ? 'fg.default' : 'border.strong';
+          // 淡い地では前後の月の数字が地や緑にとけるので、今月より薄いまま一段・二段濃くする
+          const outsideColor = plainEmptyDays ? (hasEvent ? 'fg.subtle' : 'fg.faint') : 'border.strong';
+          const todayColor = plainEmptyDays && hasEvent ? 'fg.impactOnGreen' : 'fg.impact';
+          const color = isToday ? todayColor : day.isCurrentMonth ? 'fg.default' : outsideColor;
           const dayLabel = `${day.date.getMonth() + 1}月${day.date.getDate()}日`;
           const activateDay = () => {
             if (!isActivatable) {
