@@ -18,6 +18,7 @@ import {
   Stack,
   type StackProps,
   Tag,
+  type TagProps,
   Text,
   Tooltip,
   chakra,
@@ -27,6 +28,7 @@ import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
 import { getEventSourceLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { CommunityLogo, type CommunityLogoSize } from './CommunityLogo';
+import { useFittingKeywordCount } from './useFittingKeywordCount';
 import { useLongPress } from '../utils/useLongPress';
 import { MarkButton } from './MarkButton';
 import { EventImage } from './EventImage';
@@ -205,6 +207,8 @@ export function OpenDetailButton({ d, triggerRef, borderRadius }: {
 // 1行に詰めるコンパクト表示(行)には出さない(元ページへはパネルから行ける)。
 // イベントが終わったかどうかでは切り替えない。
 // タイトルより目立たないよう色をおさえ、星と押し間違えないよう間を空ける。
+// スマホでは幅を取らないよう、行き先の名前は隠してアイコンだけにする(キーワードを広く並べるため)。
+// 名前は読み上げ(aria-label)とツールチップ代わりの title に残す。
 function SourceLink({ d }: { d: EventCardData }) {
   if (!d.event_url) {
     return null;
@@ -214,12 +218,14 @@ function SourceLink({ d }: { d: EventCardData }) {
     <Link href={d.event_url}
           isExternal
           aria-label={`${label}で ${d.title} を開く（新しいタブ）`}
+          title={`${label}で開く`}
           display={'inline-flex'}
           alignItems={'center'}
           justifyContent={'center'}
           gap={'1'}
           h={{ base: '2.75rem', md: '8' }}
-          px={'2'}
+          minW={{ base: '2.75rem', md: 'auto' }}
+          px={{ base: '0', md: '2' }}
           borderRadius={'md'}
           fontSize={'sm'}
           fontWeight={'medium'}
@@ -228,7 +234,7 @@ function SourceLink({ d }: { d: EventCardData }) {
           textDecoration={'none'}
           _hover={{ bg: 'bg.muted', color: 'fg.primary' }}
           >
-      {label}
+      <Box as={'span'} display={{ base: 'none', md: 'inline' }}>{label}</Box>
       <Box as={FiExternalLink} aria-hidden />
     </Link>
   );
@@ -237,7 +243,8 @@ function SourceLink({ d }: { d: EventCardData }) {
 function CardActions({ d, showSourceLink, ...rest }: { d: EventCardData; showSourceLink: boolean } & StackProps) {
   return (
     // スマホでは押せる範囲を 44px に広げ、見た目の位置と行の高さは余白を打ち消して保つ
-    <HStack spacing={'3'} position={'relative'} zIndex={1} flexShrink={0} mr={{ base: '-1.5', md: '0' }} my={{ base: '-1.5', md: '0' }} {...rest}>
+    // スマホでは両方とも 44px の押せる範囲があり、それだけで間が空くので詰める
+    <HStack spacing={{ base: '0', md: '3' }} position={'relative'} zIndex={1} flexShrink={0} mr={{ base: '-1.5', md: '0' }} my={{ base: '-1.5', md: '0' }} {...rest}>
       {showSourceLink && <SourceLink d={d} />}
       <Popover isOpen={d.isMarkPopoverOpen} onClose={d.onMarkPopoverClose} placement={'top-end'} isLazy>
         <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
@@ -286,7 +293,19 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
   const isSelected = d.isDetailOpen && d.isSidePanel;
   const ringShadow = isSelected ? SELECTED_RING_SHADOW : d.is_ongoing ? ONGOING_RING_SHADOW : null;
   const dayLabel = getDayLabel(d);
-  const visibleKeywords = isKeywordsExpanded ? d.keywords : d.keywords.slice(0, VISIBLE_KEYWORD_COUNT);
+  const keywordRowRef = useRef<HTMLDivElement>(null);
+  const keywordMeasureRef = useRef<HTMLDivElement>(null);
+  const keywordCandidates = isKeywordsExpanded ? d.keywords : d.keywords.slice(0, VISIBLE_KEYWORD_COUNT);
+  // スマホでは、候補のうち丸ごと入る分だけを出す(PC は折り返すので候補を全部出す)
+  const isFittingKeywords = !d.isDesktopScreenSize && !isKeywordsExpanded && d.keywords.length > 0;
+  const fittingKeywordCount = useFittingKeywordCount({
+    enabled: isFittingKeywords,
+    candidates: keywordCandidates,
+    total: d.keywords.length,
+    rowRef: keywordRowRef,
+    measureRef: keywordMeasureRef,
+  });
+  const visibleKeywords = fittingKeywordCount === null ? keywordCandidates : keywordCandidates.slice(0, fittingKeywordCount);
   const hiddenKeywordCount = d.keywords.length - visibleKeywords.length;
 
   return (
@@ -450,65 +469,66 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
         <HStack gridArea={'foot'} mt={'3'} spacing={'2'} align={'center'} minW={0}>
           {d.keywords.length > 0 && (
             // 押せないタグとすき間は、奥のボタンへクリックを通す(pointerEvents)。
-            // スマホではタグを1行に収め、はみ出しをフェードで隠す。「+N」は
-            // その外側に置き、フェードに巻き込まれず常に押せるようにする。
-            <HStack spacing={'1.5'} minW={0} position={'relative'} zIndex={1} pointerEvents={'none'}>
+            // スマホではタグを1行に並べ、文字の途中で切れないよう丸ごと入る分だけを出す。
+            // 入りきらない分は「+N」にまとめ、押すと全部を折り返して出す。
+            // スマホでは空いている幅いっぱいに広げ、その幅を測る(useFittingKeywordCount)。
+            <HStack ref={keywordRowRef}
+                    spacing={'1.5'}
+                    minW={0}
+                    flex={{ base: '1', md: '0 1 auto' }}
+                    position={'relative'}
+                    zIndex={1}
+                    pointerEvents={'none'}
+                    >
               <HStack spacing={'1.5'}
                       flexWrap={isKeywordsExpanded ? 'wrap' : { base: 'nowrap', md: 'wrap' }}
                       overflow={isKeywordsExpanded ? undefined : { base: 'hidden', md: 'visible' }}
-                      sx={isKeywordsExpanded ? undefined : {
-                        '@media screen and (max-width: 47.99em)': {
-                          maskImage: 'linear-gradient(to right, black calc(100% - 1.5rem), transparent)',
-                        },
-                      }}
                       rowGap={'1.5'}
                       minW={0}
                       >
-                {visibleKeywords.map((keyword) => {
-                  const isSelected = d.selectedKeyword === keyword;
-                  const isClickable = d.isDesktopScreenSize && Boolean(d.onKeywordClick);
-                  return (
-                    <Tag key={keyword}
-                         size={'sm'}
-                         flexShrink={0}
-                         borderRadius={'full'}
-                         fontWeight={'normal'}
-                         variant={'outline'}
-                         color={isSelected ? 'fg.inverted' : 'fg.secondary'}
-                         bg={isSelected ? 'bg.invertedHover' : 'bg.surface'}
-                         boxShadow={'none'}
-                         border={'1px solid'}
-                         borderColor={isSelected ? 'bg.invertedHover' : 'border.default'}
-                         {...(isClickable && {
-                           as: 'button' as const,
-                           cursor: 'pointer',
-                           pointerEvents: 'auto',
-                           _hover: { borderColor: 'border.emphasized' },
-                           onClick: () => d.onKeywordClick?.(keyword),
-                         })}
-                         >
-                      {keyword}
-                    </Tag>
-                  );
-                })}
+                {visibleKeywords.map((keyword) => (
+                  <KeywordTag key={keyword}
+                              keyword={keyword}
+                              isSelected={d.selectedKeyword === keyword}
+                              onKeywordClick={d.isDesktopScreenSize ? d.onKeywordClick : undefined}
+                              />
+                ))}
               </HStack>
               {hiddenKeywordCount > 0 && (
-                <Tag as={'button'}
-                     size={'sm'}
-                     flexShrink={0}
-                     borderRadius={'full'}
-                     variant={'outline'}
-                     boxShadow={'none'}
-                     border={'1px dashed'}
-                     borderColor={'border.strong'}
-                     color={'fg.muted'}
-                     cursor={'pointer'}
-                     aria-label={`キーワードをあと${hiddenKeywordCount}件表示`}
-                     pointerEvents={'auto'}
-                     onClick={() => setIsKeywordsExpanded(true)}
-                     >
+                <MoreKeywordsTag as={'button'}
+                                 aria-label={`キーワードをあと${hiddenKeywordCount}件表示`}
+                                 cursor={'pointer'}
+                                 pointerEvents={'auto'}
+                                 onClick={() => setIsKeywordsExpanded(true)}
+                                 >
                   +{hiddenKeywordCount}
-                </Tag>
+                </MoreKeywordsTag>
+              )}
+              {isFittingKeywords && (
+                // 幅を測るためだけに、候補と「+N」を見えないまま並べておく。
+                // 見えなくてもはみ出しはページの横スクロールに数えられるので、
+                // 幅0で切り取る入れ物に入れ、ページの幅に影響させない。
+                <Box aria-hidden
+                     position={'absolute'}
+                     top={'0'}
+                     left={'0'}
+                     w={'0'}
+                     h={'0'}
+                     overflow={'hidden'}
+                     visibility={'hidden'}
+                     pointerEvents={'none'}
+                     >
+                  <HStack ref={keywordMeasureRef}
+                          spacing={'0'}
+                          gap={'1.5'}
+                          w={'max-content'}
+                          >
+                    {keywordCandidates.map((keyword) => (
+                      <KeywordTag key={keyword} keyword={keyword} isSelected={false} data-keyword />
+                    ))}
+                    <MoreKeywordsTag data-more>+{d.keywords.length}</MoreKeywordsTag>
+                  </HStack>
+                </Box>
               )}
             </HStack>
           )}
@@ -521,6 +541,52 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
 
       <EventDetailPanel d={d} triggerRef={triggerRef} />
     </>
+  );
+}
+
+function KeywordTag({ keyword, isSelected, onKeywordClick, ...rest }: {
+  keyword: string;
+  isSelected: boolean;
+  // 渡したときだけ押せるタグ(PC で、そのキーワードで絞り込む)にする
+  onKeywordClick?: (keyword: string) => void;
+} & TagProps) {
+  return (
+    <Tag size={'sm'}
+         flexShrink={0}
+         borderRadius={'full'}
+         fontWeight={'normal'}
+         variant={'outline'}
+         color={isSelected ? 'fg.inverted' : 'fg.secondary'}
+         bg={isSelected ? 'bg.invertedHover' : 'bg.surface'}
+         boxShadow={'none'}
+         border={'1px solid'}
+         borderColor={isSelected ? 'bg.invertedHover' : 'border.default'}
+         {...(onKeywordClick && {
+           as: 'button' as const,
+           cursor: 'pointer',
+           pointerEvents: 'auto',
+           _hover: { borderColor: 'border.emphasized' },
+           onClick: () => onKeywordClick(keyword),
+         })}
+         {...rest}
+         >
+      {keyword}
+    </Tag>
+  );
+}
+
+function MoreKeywordsTag(props: TagProps) {
+  return (
+    <Tag size={'sm'}
+         flexShrink={0}
+         borderRadius={'full'}
+         variant={'outline'}
+         boxShadow={'none'}
+         border={'1px dashed'}
+         borderColor={'border.strong'}
+         color={'fg.muted'}
+         {...props}
+         />
   );
 }
 
