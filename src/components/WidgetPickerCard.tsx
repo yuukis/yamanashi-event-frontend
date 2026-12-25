@@ -39,11 +39,15 @@ export function WidgetPickerCard({
         <Stack spacing={'3'}>
           <Heading size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>{ title }</Heading>
           <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'1.8'} noOfLines={2}>{ description }</Text>
+          {/* ブログパーツはいつもライト表示なので、明るい台紙にのせて「埋め込んだときの姿」として見せる
+              (ダークで白い箱だけが浮かないようにする。WidgetPreviewCard と同じ) */}
+          <Box bg={'bg.widgetStage'} p={'2.5'} borderRadius={'md'}>
           <Box position={'relative'}
                h={peekHeight}
                overflow={'hidden'}
                borderRadius={'md'}
-               bg={'bg.surface'}
+               bg={'white'}
+               shadow={'xs'}
                >
             <iframe src={previewPath}
                     title={`${title}のプレビュー`}
@@ -62,6 +66,7 @@ export function WidgetPickerCard({
                    aria-hidden
                    />
             )}
+          </Box>
           </Box>
         </Stack>
       </CardBody>

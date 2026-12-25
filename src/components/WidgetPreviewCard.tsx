@@ -105,16 +105,22 @@ export function WidgetPreviewCard({
              spacing={isSideBySide ? '4' : '3'}
              align={'flex-start'}
              >
-        <Box bg={'bg.surface'}
+        {/* ブログパーツはいつもライト表示なので、明るい台紙にのせて「埋め込んだときの姿」として見せる
+            (ダークで白い一覧が幅いっぱいの板にならないようにする) */}
+        <Box bg={'bg.widgetStage'}
+             p={'3'}
+             borderRadius={'lg'}
              w={isSideBySide ? {base: '100%', md: SIDE_BY_SIDE_PREVIEW_WIDTH} : '100%'}
              flexShrink={0}
              >
-          <iframe ref={iframeRef}
-                  src={previewPath}
-                  title={iframeTitle}
-                  loading={'lazy'}
-                  style={{ width: '100%', height: fixedHeight, border: 0, display: 'block' }}
-                  />
+          <Box bg={'white'} borderRadius={'md'} overflow={'hidden'} shadow={'xs'}>
+            <iframe ref={iframeRef}
+                    src={previewPath}
+                    title={iframeTitle}
+                    loading={'lazy'}
+                    style={{ width: '100%', height: fixedHeight, border: 0, display: 'block' }}
+                    />
+          </Box>
         </Box>
         <Box w={'100%'} minW={'0'} flex={isSideBySide ? '1' : undefined}>
           <CopySnippetBlock code={buildSnippet(embedPath, iframeTitle, elementId, fixedHeight)}
