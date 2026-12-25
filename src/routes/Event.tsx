@@ -3,7 +3,6 @@ import { useParams } from 'react-router-dom';
 import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
-import { SurfaceCard } from '../components/PageLayout';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventImage } from '../components/EventImage';
 import { CommunityShelf, CommunityShelfSkeleton } from '../components/CommunityShelf';
@@ -40,8 +39,8 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   );
 
   return (
-    // overflow: hidden にすると、下に固定したボタンが効かなくなる。画像の角は画像の側で丸める
-    <SurfaceCard as={'article'} p={'0'}>
+    // 本文は押せないので、カードで囲まずページの地に直接置く(枠は押せるものにだけ付ける)
+    <Box as={'article'}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }}
             templateRows={{ md: 'auto 1fr' }}
             templateAreas={{
@@ -50,7 +49,6 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             }}
             columnGap={{ md: '7', lg: '9' }}
             rowGap={{ base: '5', md: '6' }}
-            p={{ base: '0', md: '6', lg: '8' }}
             >
         {hasImage && (
           <Box gridArea={'image'}
@@ -58,14 +56,13 @@ function EventArticle({ event }: { event: EventWithGroup }) {
                w={'100%'}
                sx={{ aspectRatio: '16 / 9' }}
                overflow={'hidden'}
-               borderTopRadius={{ base: 'xl', md: 'lg' }}
-               borderBottomRadius={{ base: '0', md: 'lg' }}
+               borderRadius={'lg'}
                bg={'bg.muted'}
                >
             <EventImage src={event.image_url!} onError={() => setIsImageFailed(true)} />
           </Box>
         )}
-        <Box gridArea={'main'} px={{ base: '5', md: '0' }} pt={{ base: hasImage ? '0' : '4', md: '0' }}>
+        <Box gridArea={'main'}>
           <Flex align={'center'} justify={'space-between'} mr={'-2'}>
             <Text fontSize={'sm'} color={d.is_cancelled ? 'fg.impact' : 'fg.muted'} fontWeight={d.is_cancelled ? 'bold' : undefined}>
               {getEventStatusText(d)}
@@ -87,9 +84,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
           {isLinksInMain && links}
         </Box>
         <Box gridArea={'about'}
-             mx={{ base: '5', md: '0' }}
              pt={{ base: '4', md: '0' }}
-             pb={{ base: '4', md: '0' }}
              borderTop={{ base: '1px solid', md: 'none' }}
              borderColor={{ base: 'border.default' }}
              >
@@ -98,22 +93,24 @@ function EventArticle({ event }: { event: EventWithGroup }) {
         </Box>
       </Grid>
       {!d.isDesktopScreenSize && (
-        // スマホでは、開いてすぐ主催者のページへ行けるよう、イベントの内容を見ている間は画面の下に固定する
+        // スマホでは、開いてすぐ主催者のページへ行けるよう、イベントの内容を見ている間は画面の下に固定する。
+        // 囲むカードがないので、画面の端から端まで地の色で敷く
         <Box position={'sticky'}
              bottom={'0'}
              zIndex={'docked'}
-             px={'5'}
+             mt={'4'}
+             mx={'-4'}
+             px={'4'}
              pt={'3'}
              pb={'calc(0.75rem + env(safe-area-inset-bottom))'}
-             bg={'bg.surface'}
+             bg={'bg.page'}
              borderTop={'1px solid'}
              borderColor={'border.default'}
-             borderBottomRadius={'xl'}
              >
           <EventDetailActions d={d} />
         </Box>
       )}
-    </SurfaceCard>
+    </Box>
   );
 }
 
@@ -173,7 +170,8 @@ function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGr
     return null;
   }
   return (
-    <Box as={'section'} aria-labelledby={'host-community'}>
+    // 本文との間を区切り線で分ける
+    <Box as={'section'} aria-labelledby={'host-community'} pt={'8'} borderTop={'1px solid'} borderColor={'border.strong'}>
       <Heading as={'h2'} id={'host-community'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'} mb={'3'}>
         主催コミュニティ
       </Heading>
@@ -189,19 +187,20 @@ function HostCommunity({ event, groups }: { event: EventWithGroup; groups: ApiGr
 
 function EventSkeleton() {
   return (
-    <SurfaceCard aria-label={'イベントを読み込んでいます'} role={'status'}>
+    <Box aria-label={'イベントを読み込んでいます'} role={'status'}>
       <Skeleton h={'12rem'} borderRadius={'lg'} />
       <SkeletonText mt={'6'} noOfLines={6} spacing={'4'} skeletonHeight={'4'} />
-    </SurfaceCard>
+    </Box>
   );
 }
 
 function NotFound() {
   return (
-    <SurfaceCard textAlign={'center'} py={'10'}>
+    // 押せない案内なので、枠線なしの淡い地で囲む
+    <Box bg={'bg.tint'} borderRadius={'xl'} textAlign={'center'} py={'10'} px={'4'}>
       <Heading as={'h1'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベントが見つかりませんでした</Heading>
       <Text mt={'2'} fontSize={'sm'} color={'fg.muted'}>URLが間違っているか、掲載が取り下げられた可能性があります。</Text>
-    </SurfaceCard>
+    </Box>
   );
 }
 
