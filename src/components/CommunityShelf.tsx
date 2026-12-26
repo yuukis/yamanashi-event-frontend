@@ -199,7 +199,7 @@ export function CommunityShelf({ shelf, now, eventsLabel }: { shelf: CommunitySh
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: '16rem minmax(0, 1fr)' }} gap={{ base: '4', lg: '6' }}>
         <Stack spacing={'3'} minW={0}>
           <HStack spacing={'3'} align={'flex-start'}>
-            <CommunityLogo imageUrl={group.image_url} name={group.title} size={48} isLazy />
+            <CommunityLogo imageUrl={group.image_url} name={group.title} size={48} isLazy linkTo={groupPath} />
             <Box minW={0}>
               <Heading as={'h3'} id={titleId} size={'sm'} lineHeight={'short'}>
                 <Link href={groupPath} color={'fg.default'} textDecoration={'none'} _hover={{ color: 'fg.primary', textDecoration: 'underline' }}>

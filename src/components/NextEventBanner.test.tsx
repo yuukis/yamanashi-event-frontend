@@ -40,7 +40,12 @@ describe('NextEventBanner', () => {
     );
 
     expect(screen.getByText('現在予定されているイベントはありません。')).toBeInTheDocument();
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    // 予定が無いときは、ロゴだけがコミュニティのページへのリンクになる
+    const links = screen.getAllByRole('link');
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName('テック無尽のページを見る');
+    expect(links[0]).toHaveAttribute('href', expect.stringMatching(/\/groups\/[^/]+$/));
+    expect(links[0]).toHaveAttribute('target', '_blank');
   });
 
   it('renders the community logo image when the group has one', () => {

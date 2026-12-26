@@ -453,8 +453,9 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                 <EventImage src={imageUrl!} isLazy onError={() => setIsImageFailed(true)} />
               </Box>
             </AspectRatio>
-            {/* ロゴはコミュニティのページへの別のリンクなので、押せるように戻す */}
-            <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'} pointerEvents={'auto'}>
+            {/* ロゴはコミュニティのページへの別のリンクなので、押せるように戻す。
+                ページが無いコミュニティのロゴはリンクにならないため、写真と同じく奥のボタンへ通す */}
+            <Box position={'absolute'} left={'2'} bottom={'2'} zIndex={1} boxShadow={'md'} borderRadius={'lg'} pointerEvents={d.has_group_page ? 'auto' : 'none'}>
               <GroupLogo d={d} size={{ base: 32, md: 40 }} />
             </Box>
           </Box>

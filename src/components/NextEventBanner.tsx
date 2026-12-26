@@ -16,6 +16,7 @@ import { formatEventDateKey } from '../utils/eventAnchors';
 import type { ApiEvent, ApiGroupDetail } from '../types/events';
 import { DayOfWeek } from './DayOfWeek';
 import { buildEmbeddedEventLink } from '../utils/eventPage';
+import { buildGroupPageUrl } from '../utils/groupPage';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -62,8 +63,9 @@ function EventThumbnail({ nextEvent }: { nextEvent: ApiEvent }) {
   );
 }
 
+// 予定が無いときも、過去の開催が見られるコミュニティのページへ行けるようにする(新しいタブ)
 function GroupLogo({ group }: { group: ApiGroupDetail | null }) {
-  return (
+  const logo = (
     <Box boxSize={'12'}
          bg={'bg.subtle'}
          borderRadius={'md'}
@@ -81,6 +83,19 @@ function GroupLogo({ group }: { group: ApiGroupDetail | null }) {
         <People boxSize={'5'} color={'fg.faint'} />
       )}
     </Box>
+  );
+  if (!group) {
+    return logo;
+  }
+  return (
+    <Link href={buildGroupPageUrl(group.key)}
+          isExternal
+          aria-label={`${group.title}のページを見る`}
+          flexShrink={0}
+          _hover={{ opacity: 0.8 }}
+          >
+      {logo}
+    </Link>
   );
 }
 
