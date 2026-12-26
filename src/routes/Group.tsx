@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
@@ -24,9 +24,8 @@ import {
   Button,
   Skeleton,
   Tag,
-  usePrefersReducedMotion,
 } from '@chakra-ui/react';
-import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from '@chakra-ui/icons';
+import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FiCode, FiRss } from 'react-icons/fi';
 import { useEventsByTiming } from '../utils/eventTiming';
 import { enrichEventsWithGroups, isVisibleEvent } from '../utils/eventGroups';
@@ -36,12 +35,13 @@ import type { GroupEventsPage } from '../utils/api';
 import { buildGroupPageUrl, buildGroupPagePath, buildGroupExternalLinks, buildGroupFeedUrl, buildGroupFeedTitle } from '../utils/groupPage';
 import { buildGroupPageJsonLd } from '../utils/structuredData';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
-import { sanitizeDescriptionHtml } from '../utils/descriptionHtml';
 import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash, settleAfterListRendered } from '../utils/hashScroll';
 import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
+import { htmlToText } from '../utils/htmlText';
 import { CommunityLogo } from '../components/CommunityLogo';
+import { GroupDescriptionExcerpt } from '../components/GroupDescriptionExcerpt';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
@@ -49,7 +49,6 @@ import { VOICE_HEADING_PROPS } from '../voiceText';
 // 「今後の開催予定」を取りこぼす心配はない。
 const GROUP_EVENTS_PAGE_SIZE = 20;
 // 折りたたみ時に見せる説明文の高さ(fontSize sm × lineHeight 1.8 の約5行分)
-const DESCRIPTION_COLLAPSED_MAX_H = '8em';
 const BLOG_PARTS_ANCHOR_ID = 'blog-parts';
 const BLOG_PARTS_TITLE_ID = 'group-blog-parts-title';
 const FEATURED_KEYWORDS_LIMIT = 5;
@@ -89,18 +88,21 @@ function GroupStatSkeleton({ label, testId }: { label: string; testId: string })
   );
 }
 
-// lg 以上は本文の右に「コミュニティについて」と「フォロー・共有」を縦に
-// 並べる。モバイルは説明を一覧より前に、フォロー・共有を最後に置く。
+// lg 以上は本文の右の列(side)に「リンク」と「フォロー・共有」をまとめ、トップページと同じく
+// スクロールしても上に残す。モバイルはリンクを一覧より前に、フォロー・共有を最後に置く。
 const GROUP_GRID_AREAS = {
   base: `"about" "main" "tools"`,
-  lg: `"main about" "main tools"`,
+  lg: `"main side"`,
 };
+// 固定したヘッダーの下に右の列を止める位置。トップページの右の列と同じ
+const SIDEBAR_STICKY_TOP = '5rem';
 
 // 帯にのせるプロフィールの、読み込み中の形
 function GroupHeaderSkeleton() {
   return (
       <Box data-testid={'group-detail-skeleton'}>
-        <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
+        <Stack direction={{base: 'column', lg: 'row'}} spacing={{base: '4', lg: '10'}} align={{base: 'stretch', lg: 'flex-start'}}>
+        <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'} flex={'1'} minW={'0'}>
           <Skeleton boxSize={{base: '16', md: '24'}} borderRadius={'xl'} flexShrink={0} />
           <Stack flex={'1'} minW={'0'} spacing={'3'} pt={'1'}>
             <Skeleton h={{base: '1.5rem', md: '2rem'}} w={'70%'} borderRadius={'md'} />
@@ -111,6 +113,25 @@ function GroupHeaderSkeleton() {
               <Skeleton h={'1.25rem'} w={'5rem'} borderRadius={'full'} />
             </Wrap>
           </Stack>
+        </Stack>
+        <Stack data-testid={'group-detail-skeleton-about'}
+               flex={{lg: '0 0 27.5rem'}}
+               spacing={'3'}
+               pt={{base: '4', lg: '0'}}
+               pl={{lg: '8'}}
+               // 線の向きだけを切り替える。'1px solid' のような一括指定は色まで上書きしてしまう
+               borderStyle={'solid'}
+               borderColor={'border.subtle'}
+               borderTopWidth={{base: '1px', lg: '0'}}
+               borderLeftWidth={{base: '0', lg: '1px'}}
+               borderRightWidth={'0'}
+               borderBottomWidth={'0'}
+               >
+          <Skeleton h={'0.9rem'} w={'40%'} borderRadius={'full'} />
+          <Skeleton h={'0.9rem'} w={'96%'} borderRadius={'full'} />
+          <Skeleton h={'0.9rem'} w={'88%'} borderRadius={'full'} />
+          <Skeleton h={'0.9rem'} w={'64%'} borderRadius={'full'} />
+        </Stack>
         </Stack>
         <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'border.subtle'} spacing={{base: '5', md: '8'}}>
           {['開催イベント', '活動開始', 'メンバー'].map((label) => (
@@ -133,15 +154,13 @@ function GroupProfileSkeleton() {
             alignItems={'start'}
             mt={{base: '5', md: '2'}}
             >
-        <Box gridArea={'about'} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
-          <Box bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} data-testid={'group-detail-skeleton-about'}>
-            <Skeleton h={'0.9rem'} w={'40%'} mb={'4'} borderRadius={'full'} />
-            <Stack spacing={'3'}>
-              <Skeleton h={'0.9rem'} w={'96%'} borderRadius={'full'} />
-              <Skeleton h={'0.9rem'} w={'88%'} borderRadius={'full'} />
-              <Skeleton h={'0.9rem'} w={'64%'} borderRadius={'full'} />
+        <Box gridArea={{base: 'about', lg: 'side'}} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
+          <Box bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} data-testid={'group-detail-skeleton-links'}>
+            <Skeleton h={'0.9rem'} w={'30%'} mb={'4'} borderRadius={'full'} />
+            <Stack spacing={'2'}>
+              <Skeleton h={'2rem'} w={'100%'} borderRadius={'full'} />
+              <Skeleton h={'2rem'} w={'100%'} borderRadius={'full'} />
             </Stack>
-            <Skeleton h={'2rem'} w={'100%'} mt={'5'} borderRadius={'md'} />
           </Box>
         </Box>
         <Box gridArea={'main'} minW={0}>
@@ -149,100 +168,6 @@ function GroupProfileSkeleton() {
           <SkeletonEventListView layout={'card'} />
         </Box>
       </Grid>
-  );
-}
-
-// sanitizeDescriptionHtml が出力する許可タグと desc-hN(見出し由来の
-// 段落)に対するスタイル。見出しは文字の大きさ・太さを変えるだけで、
-// 文書のアウトラインには参加させない。
-const DESCRIPTION_STYLES = {
-  fontSize: 'sm',
-  color: 'fg.secondary',
-  lineHeight: '1.8',
-  '& > :first-of-type': { marginTop: '0' },
-  '& p': { marginBottom: '0.6em' },
-  '& .desc-h1, & .desc-h2': { fontSize: 'md', fontWeight: 'bold', marginTop: '1em', marginBottom: '0.4em' },
-  '& .desc-h3, & .desc-h4, & .desc-h5, & .desc-h6': { fontWeight: 'bold', marginTop: '1em', marginBottom: '0.4em' },
-  '& a': { color: 'fg.primarySoft', textDecoration: 'underline' },
-  '& ul, & ol': { paddingLeft: '1.6em', marginBottom: '0.6em' },
-  '& table': { display: 'block', overflowX: 'auto', maxWidth: '100%', borderCollapse: 'collapse', marginBottom: '0.6em' },
-  '& th, & td': { border: '1px solid', borderColor: 'border.default', padding: '0.25em 0.6em' },
-  '& th': { bg: 'bg.subtle' },
-  '& blockquote': { borderLeft: '3px solid', borderLeftColor: 'border.default', paddingLeft: '0.75em', color: 'fg.muted', marginBottom: '0.6em' },
-  '& pre': { bg: 'bg.subtle', padding: '0.5em 0.75em', borderRadius: 'md', overflowX: 'auto', fontSize: 'xs', marginBottom: '0.6em' },
-  '& code': { fontFamily: 'mono', fontSize: '0.9em', bg: 'bg.subtle', paddingX: '0.3em', borderRadius: 'sm' },
-  '& hr': { marginY: '0.75em', borderColor: 'border.default' },
-};
-
-function CollapsibleDescription({ html }: { html: string }) {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [hasOverflow, setHasOverflow] = useState(false);
-  const [contentHeight, setContentHeight] = useState<number | null>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const prefersReducedMotion = usePrefersReducedMotion();
-
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!el) {
-      return;
-    }
-    const check = () => {
-      const fontSize = Number.parseFloat(window.getComputedStyle(el).fontSize) || 14;
-      const collapsedHeight = fontSize * Number.parseFloat(DESCRIPTION_COLLAPSED_MAX_H);
-      setContentHeight(el.scrollHeight);
-      setHasOverflow(el.scrollHeight > collapsedHeight + 1);
-    };
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, [html]);
-
-  if (!html) {
-    return null;
-  }
-
-  return (
-    <Box>
-      <Box position={'relative'}>
-        <Box ref={bodyRef}
-             data-testid={'group-description'}
-             maxH={isExpanded && contentHeight !== null ? `${contentHeight}px` : DESCRIPTION_COLLAPSED_MAX_H}
-             overflow={'hidden'}
-             transition={prefersReducedMotion ? 'none' : 'max-height 360ms cubic-bezier(0.22, 1, 0.36, 1)'}
-             willChange={!prefersReducedMotion && hasOverflow ? 'max-height' : undefined}
-             sx={DESCRIPTION_STYLES}
-             dangerouslySetInnerHTML={{ __html: html }}
-             />
-        {hasOverflow && (
-          <Box data-testid={'group-description-fade'}
-               position={'absolute'}
-               bottom={'0'}
-               left={'0'}
-               right={'0'}
-               h={'3em'}
-               // 載っている囲み(淡い地 bg.tint)の色に溶かす。色がずれると四角が浮いて見える
-               bgGradient={'linear(to-t, bg.tint, transparent)'}
-               opacity={isExpanded ? 0 : 1}
-               transition={prefersReducedMotion ? 'none' : 'opacity 180ms ease'}
-               pointerEvents={'none'}
-               aria-hidden
-               />
-        )}
-      </Box>
-      {(hasOverflow || isExpanded) && (
-        <Button variant={'link'}
-                size={'sm'}
-                mt={'2'}
-                fontWeight={'normal'}
-                color={'fg.primarySoft'}
-                rightIcon={isExpanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
-                aria-expanded={isExpanded}
-                onClick={() => setIsExpanded(!isExpanded)}
-                >
-          {isExpanded ? '閉じる' : '続きを読む'}
-        </Button>
-      )}
-    </Box>
   );
 }
 
@@ -488,10 +413,10 @@ function Group() {
     ? Math.min(...data.events.map((event) => new Date(event.started_at).getFullYear()))
     : startYearSummary.year;
   const isFirstEventYearLoading = firstEventYear === null && startYearSummary.isLoading;
-  const descriptionHtml = group?.description ? sanitizeDescriptionHtml(group.description) : '';
   const externalLinks = group ? buildGroupExternalLinks(group) : [];
-  const hasDescription = descriptionHtml.length > 0;
-  const hasAboutContent = hasDescription || externalLinks.length > 0;
+  const hasDescription = Boolean(group?.description && htmlToText(group.description));
+  // 説明文の「続きを…で読む」の行き先。「イベントに参加する」と同じ主催者のページ
+  const descriptionSourceUrl = externalLinks.find((link) => link.id === 'group-url')?.url ?? '';
   const featuredKeywords = countKeywords(data.initialEvents)
     .slice(0, FEATURED_KEYWORDS_LIMIT)
     .map(([keyword]) => keyword);
@@ -535,7 +460,8 @@ function Group() {
           <Container as={'header'} maxW={CONTENT_MAX_W} px={'4'} pt={{base: '4', md: '5'}} pb={{base: '5', md: '7'}}>
             {data.isLoading || !group ? <GroupHeaderSkeleton /> : (
             <>
-            <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'}>
+            <Stack direction={{base: 'column', lg: 'row'}} spacing={{base: '4', lg: '10'}} align={{base: 'stretch', lg: 'flex-start'}}>
+            <Stack direction={'row'} spacing={{base: '4', md: '5'}} align={'flex-start'} flex={'1'} minW={'0'}>
               <CommunityLogo imageUrl={group.image_url} name={group.title} size={{ base: 64, md: 96 }} alt={group.title} />
               <Box minW={'0'} flex={'1'}>
                 <Heading as={'h1'} size={'lg'} color={'fg.default'} lineHeight={'short'}>
@@ -567,6 +493,34 @@ function Group() {
                   </Wrap>
                 )}
               </Box>
+            </Stack>
+            {hasDescription && (
+              // PCでは名前の右の空いている場所に、スマホでは名前の下に、説明の頭だけを置く。
+              // 押せないまとまりなので枠は付けず、区切り線で名前と分ける
+              <Box as={'section'}
+                   aria-labelledby={'group-about-title'}
+                   data-testid={'group-about-excerpt'}
+                   flex={{lg: '0 0 27.5rem'}}
+                   minW={'0'}
+                   pt={{base: '4', lg: '0'}}
+                   pl={{lg: '8'}}
+                   // 線の向きだけを切り替える。'1px solid' のような一括指定は色まで上書きしてしまう
+                   borderStyle={'solid'}
+                   borderColor={'border.subtle'}
+                   borderTopWidth={{base: '1px', lg: '0'}}
+                   borderLeftWidth={{base: '0', lg: '1px'}}
+                   borderRightWidth={'0'}
+                   borderBottomWidth={'0'}
+                   >
+                <Heading as={'h2'} id={'group-about-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'2'}>
+                  コミュニティについて
+                </Heading>
+                <GroupDescriptionExcerpt description={group.description ?? ''}
+                                         sourceUrl={descriptionSourceUrl}
+                                         shownTexts={[group.title, group.sub_title ?? '']}
+                                         />
+              </Box>
+            )}
             </Stack>
             {(eventCount > 0 || firstEventYear || isFirstEventYearLoading || (group.member_users_count ?? 0) > 0) && (
               <Wrap mt={'4'} pt={'4'} borderTop={'1px solid'} borderColor={'border.subtle'} spacing={{base: '5', md: '8'}}>
@@ -616,48 +570,55 @@ function Group() {
           <>
             <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
                   templateAreas={GROUP_GRID_AREAS}
-                  templateRows={{lg: 'auto 1fr'}}
                   columnGap={'7'}
                   rowGap={'4'}
                   alignItems={'start'}
                   mt={{base: '5', md: '2'}}
                   >
-              {hasAboutContent && (
-                <Box gridArea={'about'} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
-                  {/* 押せない囲みなので、枠線なしの淡い地にする(中のボタンだけが押せる) */}
+              {/* PC では右の列として1つにまとめて上に固定する。モバイルでは箱を消して(contents)、
+                  中の2つを一覧の前と後ろの場所にそれぞれ置く */}
+              <Box data-testid={'group-sidebar'}
+                   display={{base: 'contents', lg: 'flex'}}
+                   flexDirection={'column'}
+                   gap={'4'}
+                   gridArea={{lg: 'side'}}
+                   position={{lg: 'sticky'}}
+                   top={{lg: SIDEBAR_STICKY_TOP}}
+                   pt={{lg: '3'}}
+                   >
+              {externalLinks.length > 0 && (
+                <Box gridArea={{base: 'about', lg: 'auto'}} px={{base: '4', md: '0'}}>
+                  {/* 押せない囲みなので、枠線なしの淡い地にする(中のボタンだけが押せる)。
+                      説明文はプロフィールの帯に移したので、ここはリンクだけにして位置を動かさない */}
                   <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}}
-                               aria-labelledby={'group-about-title'}
+                               aria-labelledby={'group-links-title'}
                                data-testid={'group-about'}
-                               data-has-description={hasDescription}
                                >
-                    <Heading as={'h2'} id={'group-about-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
-                      {hasDescription ? 'コミュニティについて' : 'リンク'}
+                    <Heading as={'h2'} id={'group-links-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
+                      リンク
                     </Heading>
-                    {hasDescription && <CollapsibleDescription html={descriptionHtml} />}
-                    {externalLinks.length > 0 && (
-                      <Stack spacing={'2'} mt={hasDescription ? '4' : '0'}>
-                        {externalLinks.map((link) => (
-                          <Button key={link.id}
-                                  as={'a'}
-                                  href={link.url}
-                                  target={'_blank'}
-                                  rel={'noopener'}
-                                  size={'sm'}
-                                  variant={link.variant}
-                                  fontWeight={link.fontWeight}
-                                  justifyContent={'space-between'}
-                                  rightIcon={<ExternalLinkIcon />}
-                                  >
-                            {link.label}
-                          </Button>
-                        ))}
-                      </Stack>
-                    )}
+                    <Stack spacing={'2'}>
+                      {externalLinks.map((link) => (
+                        <Button key={link.id}
+                                as={'a'}
+                                href={link.url}
+                                target={'_blank'}
+                                rel={'noopener'}
+                                size={'sm'}
+                                variant={link.variant}
+                                fontWeight={link.fontWeight}
+                                justifyContent={'space-between'}
+                                rightIcon={<ExternalLinkIcon />}
+                                >
+                          {link.label}
+                        </Button>
+                      ))}
+                    </Stack>
                   </Box>
                 </Box>
               )}
 
-              <Box gridArea={'tools'} px={{base: '4', md: '0'}}>
+              <Box gridArea={{base: 'tools', lg: 'auto'}} px={{base: '4', md: '0'}}>
                 <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} aria-labelledby={'group-tools-title'}>
                   <Heading as={'h2'} id={'group-tools-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
                     フォロー・共有
@@ -697,6 +658,7 @@ function Group() {
                                          />
                   </HStack>
                 </Box>
+              </Box>
               </Box>
 
               <Box as={'main'} gridArea={'main'} minW={0}>

@@ -3,41 +3,13 @@ import { Box, Link, SkeletonText, Stack, Text } from '@chakra-ui/react';
 import { FiExternalLink } from 'react-icons/fi';
 import { fetchEventDescription } from '../utils/api';
 import { getEventSourceLabel } from '../utils/eventDetail';
-import { htmlToTextBlocks, type TextBlock } from '../utils/htmlText';
+import { takeDescriptionExcerpt } from '../utils/descriptionExcerpt';
+import { subscribeTextLayoutChange } from '../utils/textLayoutChange';
 
 // およそ6行ぶん。全部は見せず、続きは主催者のページで読んでもらう。
 const EXCERPT_MAX_H = 160;
 // 隠れている部分まで読み上げられないよう、描画する量もおさえる
 const EXCERPT_MAX_CHARS = 600;
-
-// 全角・半角や空白の違いは、同じ文言とみなす
-function normalize(text: string): string {
-  return text.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
-}
-
-// 説明文の冒頭がタイトルやキャッチコピーの繰り返しなら省く。すぐ上に出ているので、
-// 限られた行数を本文に使う。それしか書かれていないときは、そのまま出す。
-function dropRepeatedLead(blocks: TextBlock[], shownTexts: string[]): TextBlock[] {
-  const shown = new Set(shownTexts.map(normalize));
-  const start = blocks.findIndex(({ text }) => !shown.has(normalize(text)));
-  return start > 0 ? blocks.slice(start) : blocks;
-}
-
-function takeExcerpt(html: string, shownTexts: string[]): { blocks: TextBlock[]; isCut: boolean } {
-  const blocks: TextBlock[] = [];
-  let rest = EXCERPT_MAX_CHARS;
-  for (const block of dropRepeatedLead(htmlToTextBlocks(html), shownTexts)) {
-    if (rest <= 0) {
-      return { blocks, isCut: true };
-    }
-    blocks.push({ ...block, text: block.text.slice(0, rest) });
-    if (block.text.length > rest) {
-      return { blocks, isCut: true };
-    }
-    rest -= block.text.length;
-  }
-  return { blocks, isCut: false };
-}
 
 type EventDescriptionExcerptProps = {
   eventUid: string;
@@ -86,8 +58,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, d
     }
     const check = () => setIsOverflowing(el.scrollHeight > EXCERPT_MAX_H + 1);
     check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
+    return subscribeTextLayoutChange(check);
   }, [html]);
 
   if (isFailed) {
@@ -102,7 +73,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, d
     );
   }
 
-  const { blocks, isCut } = takeExcerpt(html, shownTexts);
+  const { blocks, isCut } = takeDescriptionExcerpt(html, shownTexts, EXCERPT_MAX_CHARS);
   if (blocks.length === 0) {
     return <Text fontSize={'sm'} color={'fg.muted'}>説明文はありません。</Text>;
   }

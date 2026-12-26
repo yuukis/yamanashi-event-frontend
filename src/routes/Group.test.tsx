@@ -56,6 +56,7 @@ describe('Group', () => {
 
     expect(screen.getByTestId('group-detail-skeleton')).toBeInTheDocument();
     expect(screen.getByTestId('group-detail-skeleton-about')).toBeInTheDocument();
+    expect(screen.getByTestId('group-detail-skeleton-links')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
@@ -84,31 +85,26 @@ describe('Group', () => {
     renderGroupPage();
 
     expect(await screen.findByRole('heading', { name: 'AI BASE', level: 1 })).toBeInTheDocument();
-    expect(screen.getByTestId('group-about')).toHaveAttribute('data-has-description', 'true');
     expect(screen.getByRole('heading', { name: 'コミュニティについて', level: 2 })).toBeInTheDocument();
     expect(fetchGroupEvents).toHaveBeenCalledWith('aibase', { perPage: 20, order: 'desc' });
     expect(screen.getByText('山梨の生成AIコミュニティ')).toBeInTheDocument();
-    const description = screen.getByTestId('group-description');
-    expect(description).toHaveTextContent('『AI BASE』は生成AIに興味がある山梨のコミュニティです。');
-    expect(screen.getByText('『AI BASE』').tagName).toBe('STRONG');
-    expect(description.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
-    expect(description.querySelector('p.desc-h2')).toHaveTextContent('紹介');
-    const descriptionLink = description.querySelector('a');
-    expect(descriptionLink).toHaveAttribute('href', 'https://discord.gg/example');
-    expect(descriptionLink).toHaveAttribute('target', '_blank');
+    // 説明はプロフィールの帯に、見出しも本文も同じ大きさの一続きの文として抜粋する
+    const excerpt = screen.getByTestId('group-about-excerpt');
+    const description = within(excerpt).getByTestId('group-description');
+    expect(description).toHaveTextContent('紹介 『AI BASE』は生成AIに興味がある山梨のコミュニティです。Discord');
+    expect(description.querySelector('a, strong, h1, h2, h3, h4, h5, h6')).toBeNull();
+    // 4行に収まっているあいだは、続きへのリンクを出さない
+    expect(within(excerpt).queryByRole('link')).not.toBeInTheDocument();
     Object.defineProperty(description, 'scrollHeight', { configurable: true, value: 240 });
+    Object.defineProperty(description, 'clientHeight', { configurable: true, value: 100 });
     fireEvent(window, new Event('resize'));
-    const readMoreButton = await screen.findByRole('button', { name: '続きを読む' });
-    expect(readMoreButton).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(readMoreButton);
-    expect(readMoreButton).toHaveAttribute('aria-expanded', 'true');
-    expect(description).toHaveStyle({ maxHeight: '240px' });
-    // 色モードを当てる間、Chakra が一時的に全要素の transition を止める(disableTransitionOnChange)。
-    // その指定が外れるのを待ってから確かめる。計算後の値は、ブラウザと同じく
-    // 360ms ではなく 0.36s と表される。
-    await waitFor(() => {
-      expect(description).toHaveStyle({ transition: 'max-height 0.36s cubic-bezier(0.22, 1, 0.36, 1)' });
-    });
+    const readMoreLink = await within(excerpt).findByRole('link', { name: /続きをconnpassで読む/ });
+    expect(readMoreLink).toHaveAttribute('href', 'https://aibase.connpass.com/');
+    expect(readMoreLink).toHaveAttribute('target', '_blank');
+    // サイドバーはリンクだけになる
+    const links = screen.getByTestId('group-about');
+    expect(within(links).getByRole('heading', { name: 'リンク', level: 2 })).toBeInTheDocument();
+    expect(within(links).queryByTestId('group-description')).not.toBeInTheDocument();
     expect(screen.getByTestId('group-stat-events')).toHaveTextContent('開催イベント2件');
     expect(screen.getByTestId('group-stat-since')).toHaveTextContent('活動開始2025年');
     expect(screen.getByTestId('group-stat-members')).toHaveTextContent('メンバー44人');
@@ -130,33 +126,6 @@ describe('Group', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'ブログパーツ' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'ブログパーツ' })).toHaveAttribute('id', 'blog-parts');
     expect(document.title).toBe('AI BASE - 山梨のITコミュニティ | Yamanashi Developer Hub');
-  });
-
-  it('disables description transitions when reduced motion is preferred', async () => {
-    vi.mocked(fetchGroup).mockResolvedValue(makeGroupDetail({
-      key: 'reduced-motion-group',
-      title: 'Reduced Motion Group',
-      description: '<p>長いコミュニティ紹介文です。</p>',
-    }));
-    vi.mocked(fetchGroupEvents).mockResolvedValue({
-      events: [],
-      lastModified: null,
-      page: 1,
-      perPage: 20,
-      totalCount: 0,
-      totalPages: 0,
-    });
-
-    renderGroupPage('reduced-motion-group');
-
-    const description = await screen.findByTestId('group-description');
-    Object.defineProperty(description, 'scrollHeight', { configurable: true, value: 240 });
-    fireEvent(window, new Event('resize'));
-    await screen.findByRole('button', { name: '続きを読む' });
-
-    expect(description).toHaveStyle({ transition: 'none' });
-    expect(description).not.toHaveStyle({ willChange: 'max-height' });
-    expect(screen.getByTestId('group-description-fade')).toHaveStyle({ transition: 'none' });
   });
 
   it('omits the about area when neither a description nor external links exist', async () => {
@@ -201,9 +170,9 @@ describe('Group', () => {
     renderGroupPage('links-only-group');
 
     expect(await screen.findByRole('heading', { name: 'Links Only Group', level: 1 })).toBeInTheDocument();
-    expect(screen.getByTestId('group-about')).toHaveAttribute('data-has-description', 'false');
     expect(screen.getByRole('heading', { name: 'リンク', level: 2 })).toBeInTheDocument();
-    expect(screen.queryByTestId('group-description')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('group-about-excerpt')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'コミュニティについて' })).not.toBeInTheDocument();
   });
 
   it('shows a not-found message when the group does not exist', async () => {
