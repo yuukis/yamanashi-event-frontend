@@ -88,12 +88,14 @@ function GroupStatSkeleton({ label, testId }: { label: string; testId: string })
   );
 }
 
-// lg 以上は本文の右に「コミュニティについて」と「フォロー・共有」を縦に
-// 並べる。モバイルは説明を一覧より前に、フォロー・共有を最後に置く。
+// lg 以上は本文の右の列(side)に「リンク」と「フォロー・共有」をまとめ、トップページと同じく
+// スクロールしても上に残す。モバイルはリンクを一覧より前に、フォロー・共有を最後に置く。
 const GROUP_GRID_AREAS = {
   base: `"about" "main" "tools"`,
-  lg: `"main about" "main tools"`,
+  lg: `"main side"`,
 };
+// 固定したヘッダーの下に右の列を止める位置。トップページの右の列と同じ
+const SIDEBAR_STICKY_TOP = '5rem';
 
 // 帯にのせるプロフィールの、読み込み中の形
 function GroupHeaderSkeleton() {
@@ -152,7 +154,7 @@ function GroupProfileSkeleton() {
             alignItems={'start'}
             mt={{base: '5', md: '2'}}
             >
-        <Box gridArea={'about'} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
+        <Box gridArea={{base: 'about', lg: 'side'}} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
           <Box bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} data-testid={'group-detail-skeleton-links'}>
             <Skeleton h={'0.9rem'} w={'30%'} mb={'4'} borderRadius={'full'} />
             <Stack spacing={'2'}>
@@ -568,14 +570,24 @@ function Group() {
           <>
             <Grid templateColumns={SIDEBAR_GRID_COLUMNS}
                   templateAreas={GROUP_GRID_AREAS}
-                  templateRows={{lg: 'auto 1fr'}}
                   columnGap={'7'}
                   rowGap={'4'}
                   alignItems={'start'}
                   mt={{base: '5', md: '2'}}
                   >
+              {/* PC では右の列として1つにまとめて上に固定する。モバイルでは箱を消して(contents)、
+                  中の2つを一覧の前と後ろの場所にそれぞれ置く */}
+              <Box data-testid={'group-sidebar'}
+                   display={{base: 'contents', lg: 'flex'}}
+                   flexDirection={'column'}
+                   gap={'4'}
+                   gridArea={{lg: 'side'}}
+                   position={{lg: 'sticky'}}
+                   top={{lg: SIDEBAR_STICKY_TOP}}
+                   pt={{lg: '3'}}
+                   >
               {externalLinks.length > 0 && (
-                <Box gridArea={'about'} px={{base: '4', md: '0'}} pt={{lg: '3'}}>
+                <Box gridArea={{base: 'about', lg: 'auto'}} px={{base: '4', md: '0'}}>
                   {/* 押せない囲みなので、枠線なしの淡い地にする(中のボタンだけが押せる)。
                       説明文はプロフィールの帯に移したので、ここはリンクだけにして位置を動かさない */}
                   <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}}
@@ -606,7 +618,7 @@ function Group() {
                 </Box>
               )}
 
-              <Box gridArea={'tools'} px={{base: '4', md: '0'}}>
+              <Box gridArea={{base: 'tools', lg: 'auto'}} px={{base: '4', md: '0'}}>
                 <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} aria-labelledby={'group-tools-title'}>
                   <Heading as={'h2'} id={'group-tools-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
                     フォロー・共有
@@ -646,6 +658,7 @@ function Group() {
                                          />
                   </HStack>
                 </Box>
+              </Box>
               </Box>
 
               <Box as={'main'} gridArea={'main'} minW={0}>
