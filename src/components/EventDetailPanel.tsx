@@ -5,8 +5,7 @@ import { FiX } from 'react-icons/fi';
 import { REDUCED_MOTION, panelSlideIn, panelSwitch } from '../utils/animations';
 import { isEventDetailSwitched } from '../utils/eventDetailStore';
 import { EventImage, EventImageFrame } from './EventImage';
-import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from './EventDetailParts';
-import { getEventStatusText } from '../utils/eventDetail';
+import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventKeywords, EventShareAction, EventStatusBadge } from './EventDetailParts';
 import type { EventCardData } from './useEventBodyData';
 import { useSwipeDownToClose } from './useSwipeDownToClose';
 
@@ -37,7 +36,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
               borderBottom={{ md: '1px solid' }}
               borderColor={{ md: 'border.subtle' }}
               >
-          <Text fontSize={'sm'} color={'fg.muted'}>{getEventStatusText(d)}</Text>
+          <EventStatusBadge d={d} />
           <HStack spacing={'0'}>
             <EventShareAction d={d} />
             <IconButton aria-label={'詳細を閉じる'} icon={<FiX />} variant={'ghost'} color={'fg.muted'} fontSize={'xl'} onClick={onClose} />
@@ -56,7 +55,14 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
           {d.title}
         </Heading>
         {d.sub_title && <Text mt={'1'} fontSize={'15px'} color={'fg.muted'}>{d.sub_title}</Text>}
-        <Box mt={'4'}>
+        {d.keywords.length > 0 && (
+          <Box mt={'3'}>
+            <EventKeywords d={d} />
+          </Box>
+        )}
+        {/* イベントのページと同じく、申し込みに要る情報(日時・場所・主催・人数)を淡い地でひとまとめにし、
+            題名・情報・説明文の塊の違いが一目で分かるようにする */}
+        <Box mt={'5'} bg={'bg.tint'} borderRadius={'xl'} px={'4'} py={'4'}>
           <EventDetailInfo d={d} />
         </Box>
         <Box mt={'5'} pt={'4'} borderTop={'1px solid'} borderColor={'border.default'}>

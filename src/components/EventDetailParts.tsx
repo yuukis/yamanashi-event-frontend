@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import {
+  Badge,
   Box,
   Button,
   Flex,
@@ -14,6 +15,8 @@ import {
   MenuList,
   Stack,
   Text,
+  Wrap,
+  WrapItem,
   useToast,
 } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
@@ -26,7 +29,7 @@ import { getEventSummary, subscribeEventSummaries, updateEventSummary } from '..
 import { copyEventLink } from '../utils/copyEventLink';
 import { buildGoogleCalendarUrl, buildOutlookCalendarUrl } from '../utils/eventCalendar';
 import { buildEventCalendarPath } from '../utils/eventPage';
-import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel } from '../utils/eventDetail';
+import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel, getEventStatusText } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { CommunityLogo } from './CommunityLogo';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
@@ -56,7 +59,6 @@ function ActionLink({ href, isExternal = false, children }: { href: string; isEx
           flexShrink={0}
           fontSize={'sm'}
           lineHeight={'6'}
-          fontWeight={'medium'}
           color={'fg.primary'}
           textDecoration={'none'}
           _hover={{ textDecoration: 'underline' }}
@@ -86,6 +88,46 @@ function SubLink({ href, icon, children }: { href: string; icon: IconType; child
       <Box as={'span'} flex={'1'}>{children}</Box>
       <Box as={FiExternalLink} color={'fg.muted'} aria-hidden />
     </Link>
+  );
+}
+
+// 開催まで・終了・中止を、一覧のカードの「明日」と同じ丸いバッジで出す。
+// 近い日は強い色、中止は赤みの地、それ以外(終了・まだ先)は灰色の地にする
+export function EventStatusBadge({ d }: { d: EventCardData }) {
+  const isSoon = !d.is_closed && (d.is_ongoing || d.is_today || d.days_until === 1);
+  const colors = d.is_cancelled
+    ? { bg: 'bg.impactMuted', color: 'fg.impactStrong' }
+    : isSoon
+      ? { bg: 'impact.700', color: 'white' }
+      : { bg: 'bg.muted', color: 'fg.secondary' };
+  return (
+    <Badge borderRadius={'full'} px={'2.5'} py={'0.5'} fontSize={'xs'} fontWeight={'bold'} textTransform={'none'} {...colors}>
+      {getEventStatusText(d)}
+    </Badge>
+  );
+}
+
+// 自分向けかの手がかり(初心者歓迎・オンラインなど)。押せないので枠線を付けず淡い地にする
+export function EventKeywords({ d }: { d: EventCardData }) {
+  if (d.keywords.length === 0) {
+    return null;
+  }
+  return (
+    <Wrap as={'ul'} spacing={'1.5'} listStyleType={'none'} aria-label={'キーワード'}>
+      {d.keywords.map((keyword) => (
+        <WrapItem as={'li'} key={keyword}
+                  px={'2.5'}
+                  py={'0.5'}
+                  borderRadius={'full'}
+                  bg={'bg.tint'}
+                  fontSize={'xs'}
+                  lineHeight={'5'}
+                  color={'fg.secondary'}
+                  >
+          {keyword}
+        </WrapItem>
+      ))}
+    </Wrap>
   );
 }
 
@@ -126,7 +168,7 @@ function CalendarAddAction({ d }: { d: EventCardData }) {
       <MenuButton flexShrink={0}
                   fontSize={'sm'}
                   lineHeight={'6'}
-                  fontWeight={'medium'}
+                  fontWeight={'normal'}
                   color={'fg.primary'}
                   _hover={{ textDecoration: 'underline' }}
                   // 見た目の行の高さは変えずに、指で押せる範囲だけを 44px に広げる
@@ -180,8 +222,9 @@ export function EventDetailInfo({ d }: { d: EventCardData }) {
   return (
     <Stack spacing={'3'} fontSize={'15px'} color={'fg.default'}>
       <InfoRow icon={FiCalendar} action={<CalendarAddAction d={d} />}>
-        {/* 会場の名前と住所と同じ組み方にして、大きさ・色・行間をそろえる */}
-        {periodFirstLine}
+        {/* 会場の名前と住所と同じ組み方にして、大きさ・色・行間をそろえる。
+            いちばん知りたい日付だけ太くし、右のリンクより先に目に入るようにする */}
+        <Text fontWeight={'semibold'}>{periodFirstLine}</Text>
         <Text fontSize={'sm'} color={'fg.muted'}>{periodSecondLine}</Text>
       </InfoRow>
       {d.venueText && (
