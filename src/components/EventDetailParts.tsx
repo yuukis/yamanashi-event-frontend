@@ -15,8 +15,6 @@ import {
   MenuList,
   Stack,
   Text,
-  Wrap,
-  WrapItem,
   useToast,
 } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
@@ -113,21 +111,21 @@ export function EventKeywords({ d }: { d: EventCardData }) {
     return null;
   }
   return (
-    <Wrap as={'ul'} spacing={'1.5'} listStyleType={'none'} aria-label={'キーワード'}>
+    <Flex as={'ul'} wrap={'wrap'} gap={'1.5'} listStyleType={'none'} aria-label={'キーワード'}>
       {d.keywords.map((keyword) => (
-        <WrapItem as={'li'} key={keyword}
-                  px={'2.5'}
-                  py={'0.5'}
-                  borderRadius={'full'}
-                  bg={'bg.tint'}
-                  fontSize={'xs'}
-                  lineHeight={'5'}
-                  color={'fg.secondary'}
-                  >
+        <Box as={'li'} key={keyword}
+             px={'2.5'}
+             py={'0.5'}
+             borderRadius={'full'}
+             bg={'bg.tint'}
+             fontSize={'xs'}
+             lineHeight={'5'}
+             color={'fg.secondary'}
+             >
           {keyword}
-        </WrapItem>
+        </Box>
       ))}
-    </Wrap>
+    </Flex>
   );
 }
 

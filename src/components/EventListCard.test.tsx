@@ -717,6 +717,20 @@ describe('詳細パネル', () => {
         .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`"${upcoming.title}"`)}&f=live`);
     });
 
+    it('中止のイベントは、日付が過ぎても X の検索を開催日に絞らず、「当日の様子」とも書かない', async () => {
+      const cancelled = { ...pastEvent, open_status: 'cancelled' };
+      renderWithChakra(<Component event={cancelled} />);
+      expect(within(await openDetail(cancelled.title)).getByRole('link', { name: 'X でイベントの話題を見る' }))
+        .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`"${cancelled.title}"`)}&f=live`);
+    });
+
+    it('キーワードを、ラベル付きの1つのリストとして出す', async () => {
+      renderWithChakra(<Component event={{ ...upcoming, keywords: ['初心者歓迎', 'オンライン'] }} />);
+      const list = within(await openDetail(upcoming.title)).getByRole('list', { name: 'キーワード' });
+      expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['初心者歓迎', 'オンライン']);
+      expect(list.querySelector('ul')).toBeNull();
+    });
+
     it('端末の共有機能がないときは、「シェア」から X とリンクのコピーを選べる', async () => {
       const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
       const writeTextSpy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();

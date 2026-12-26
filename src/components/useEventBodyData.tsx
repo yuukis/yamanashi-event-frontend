@@ -68,8 +68,10 @@ export function useEventBodyData(data: EventBodyProps) {
   const has_group_page = Boolean(group_key) && is_registered_group !== false;
   const is_archive_event = isArchiveEvent(event);
   const keywords = event.keywords ?? [];
-  const event_x_search_url = buildEventXSearchUrl(event, start_date, has_ended);
-  const x_search_label = getEventXSearchLabel(has_ended);
+  // 中止のイベントには「当日」がないので、開催前と同じく日付で絞らない検索にする
+  const was_held = has_ended && !is_cancelled;
+  const event_x_search_url = buildEventXSearchUrl(event, start_date, was_held);
+  const x_search_label = getEventXSearchLabel(was_held);
 
   const event_map_url = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(event.address || event.place || '');
 
