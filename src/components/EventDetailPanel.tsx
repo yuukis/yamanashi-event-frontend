@@ -65,7 +65,8 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
         <Box mt={'5'} bg={'bg.tint'} borderRadius={'xl'} px={'4'} py={'4'}>
           <EventDetailInfo d={d} />
         </Box>
-        <Box mt={'5'} pt={'4'} borderTop={'1px solid'} borderColor={'border.default'}>
+        {/* 囲みの端がそのまま区切りになるので、線は引かず余白だけで分ける */}
+        <Box mt={'8'}>
           <EventDetailAbout d={d} headingAs={'h3'} />
         </Box>
         <Box mt={'3'} pt={'1'} borderTop={'1px solid'} borderColor={'border.default'}>

@@ -86,11 +86,8 @@ function EventArticle({ event }: { event: EventWithGroup }) {
           </Box>
           {isLinksInMain && links}
         </Box>
-        <Box gridArea={'about'}
-             pt={{ base: '4', md: '0' }}
-             borderTop={{ base: '1px solid', md: 'none' }}
-             borderColor={{ base: 'border.default' }}
-             >
+        {/* スマホで上に来る要点の囲みの端がそのまま区切りになるので、線は引かず余白だけで分ける */}
+        <Box gridArea={'about'} pt={{ base: '3', md: '0' }}>
           <EventDetailAbout d={d} headingAs={'h2'} />
           {!isLinksInMain && links}
         </Box>
