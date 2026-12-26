@@ -5,6 +5,8 @@ const CLOSE_DISTANCE = 120;
 // 短くても、これより速く払い下げたら閉じる(px/ms)
 const CLOSE_VELOCITY = 0.5;
 const FLICK_MIN_DISTANCE = 24;
+// 離す直前にこれより長く止まっていたら、払ったとは見なさない(ms)
+const FLICK_MAX_PAUSE = 100;
 const SNAP_BACK_MS = 200;
 // パネルの中に開くメニュー。ここでなぞったときはパネルを動かさない
 const IGNORE_SELECTOR = '[role="menu"], .chakra-portal';
@@ -26,7 +28,8 @@ function findScroller(target: Element | null, panel: HTMLElement): HTMLElement |
 // 押した場所からパネルまでの間に、スクロールして下がっている部分があるか
 function hasScrolledAncestor(target: Element | null, panel: HTMLElement): boolean {
   for (let el = target; el && el !== panel; el = el.parentElement) {
-    if (el.scrollTop > 0) {
+    // 一番上へ戻しても、画面の細かさによっては 0.33 などの端数が残る
+    if (el.scrollTop > 1) {
       return true;
     }
   }
@@ -61,7 +64,10 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
     let touchId = -1;
     let startX = 0;
     let startY = 0;
-    let startTime = 0;
+    // 離す直前の指の速さ(下向きが正、px/ms)。払い下げたかどうかに使う
+    let lastY = 0;
+    let lastTime = 0;
+    let velocity = 0;
     let scroller: HTMLElement | null = null;
     let state: 'idle' | 'pending' | 'dragging' = 'idle';
     let offset = 0;
@@ -102,7 +108,9 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       touchId = e.touches[0].identifier;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
-      startTime = e.timeStamp;
+      lastY = startY;
+      lastTime = e.timeStamp;
+      velocity = 0;
       scroller = findScroller(target, panel);
       state = 'pending';
     };
@@ -119,13 +127,20 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
           return;
         }
         // iOS は最初の動きを止めたかどうかで、このなぞりをスクロールにするか決めてしまい、
-        // あとからは止められない。そのため最初の動きで向きを決める
-        if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !e.cancelable) {
-          // 上や横へのなぞりは、スクロールなどに任せる
+        // あとからは止められない。そのため最初の動きで決める。
+        // 上へは読み進めるふつうのスクロールなので、慣性の付くブラウザに任せる。それ以外
+        // (指がわずかに横へぶれただけのときも)はこちらで受け持つ。パネルに横のスクロールはない
+        if (dy < 0 || !e.cancelable) {
           state = 'idle';
           return;
         }
         state = 'dragging';
+      }
+      const elapsed = e.timeStamp - lastTime;
+      if (elapsed > 0) {
+        velocity = (touch.clientY - lastY) / elapsed;
+        lastY = touch.clientY;
+        lastTime = e.timeStamp;
       }
       // 中身が引っぱられて伸びる動き(iOS)の代わりに、パネルを下げる
       e.preventDefault();
@@ -147,9 +162,9 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
         return;
       }
       state = 'idle';
-      const elapsed = Math.max(1, e.timeStamp - startTime);
       const isFar = offset > Math.min(CLOSE_DISTANCE, panel.offsetHeight / 4);
-      const isFlick = offset > FLICK_MIN_DISTANCE && offset / elapsed > CLOSE_VELOCITY;
+      // 下げてから戻しかけて離したときは閉じない。離す直前に下へ速く動いていたときだけ
+      const isFlick = offset > FLICK_MIN_DISTANCE && velocity > CLOSE_VELOCITY && e.timeStamp - lastTime < FLICK_MAX_PAUSE;
       if (e.type === 'touchend' && (isFar || isFlick)) {
         // 下げた位置のまま、そこから閉じる動きにつなげる
         onClose();

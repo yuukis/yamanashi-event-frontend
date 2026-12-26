@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useSwipeDownToClose } from './useSwipeDownToClose';
 
@@ -127,6 +127,56 @@ describe('useSwipeDownToClose', () => {
     expect(screen.getByTestId('mover').style.transform).toBe('');
   });
 
+  it('still takes the drag when the first move is a sideways jitter', () => {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+
+    drag(screen.getByTestId('text'), [[100, 100], [100, 101], [300, 101]]);
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('flick', () => {
+    let clock = 0;
+    const tick = (ms: number) => { clock += ms; };
+    const header = () => screen.getByTestId('header');
+
+    beforeEach(() => {
+      clock = 0;
+      vi.spyOn(Event.prototype, 'timeStamp', 'get').mockImplementation(() => clock);
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600);
+    });
+
+    it('closes on a quick downward flick at release, even after a slow start', () => {
+      const onClose = vi.fn();
+      render(<Sheet onClose={onClose} />);
+
+      fireEvent.touchStart(header(), at(100));
+      tick(16); fireEvent.touchMove(header(), at(101));
+      tick(500); fireEvent.touchMove(header(), at(110));
+      tick(16); fireEvent.touchMove(header(), at(140));
+      tick(5); fireEvent.touchEnd(header(), at(140));
+
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not close when pulled back up, or held still, before release', () => {
+      const onClose = vi.fn();
+      render(<Sheet onClose={onClose} />);
+
+      fireEvent.touchStart(header(), at(100));
+      tick(15); fireEvent.touchMove(header(), at(140));
+      tick(15); fireEvent.touchMove(header(), at(130));
+      tick(5); fireEvent.touchEnd(header(), at(130));
+
+      fireEvent.touchStart(header(), at(100));
+      tick(15); fireEvent.touchMove(header(), at(150));
+      tick(300); fireEvent.touchEnd(header(), at(150));
+
+      expect(onClose).not.toHaveBeenCalled();
+    });
+  });
+
   it('opens at its place when reopened during the closing animation', () => {
     const onClose = vi.fn();
     const { rerender } = render(<Sheet onClose={onClose} />);
@@ -140,14 +190,22 @@ describe('useSwipeDownToClose', () => {
     expect(screen.getByTestId('mover').style.transform).toBe('');
   });
 
-  it('leaves upward, sideways and mid-scroll drags alone', () => {
+  it('leaves upward, on-menu and mid-scroll drags alone', () => {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
     const body = screen.getByTestId('body');
 
     drag(body, [[300], [290], [100]]);
-    drag(body, [[100, 100], [110, 150], [300, 150]]);
     drag(screen.getByTestId('menuitem'), [[100], [110], [400]]);
+    body.scrollTop = 50;
+    drag(screen.getByTestId('text'), [[100], [110], [400]]);
+    // 端数が残っただけなら、一番上と見なす
+    body.scrollTop = 0.33;
+    expect(onClose).not.toHaveBeenCalled();
+    drag(screen.getByTestId('text'), [[100], [110], [400]]);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    onClose.mockClear();
+    screen.getByTestId('mover').style.transform = '';
     body.scrollTop = 50;
     drag(screen.getByTestId('text'), [[100], [110], [400]]);
 
