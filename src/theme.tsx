@@ -73,6 +73,8 @@ const theme = extendTheme({
         // ブログパーツの見本をのせる台紙。ブログパーツはいつもライト表示なので、ダークでも
         // 明るいままにして「明るいページに埋め込んだときの姿」として見せる(ライトの tint と同じ色)
         widgetStage: { default: '#efebe3', _dark: '#efebe3' },
+        // 色を変えられない他社のロゴをのせる台紙。ダークでだけ敷き、ロゴの色が沈まないようにする
+        logoStage: { default: 'transparent', _dark: '#f7f5f0' },
         // 白い面(surface)のボタンのホバー・押下。半透明だとボタンの地が消えて下の地が透けるので、
         // 透けない色で surface から一段ずつ濃く(ダークは明るく)する
         surfaceHover: { default: 'gray.100', _dark: '#323a4c' },

@@ -2,26 +2,19 @@ import type { ApiEvent } from '../types/events';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
-const OTHER_SOURCE_LABEL = '開催ページ';
-
-// 元ページへのリンクに出す行き先の名前。知られているサービス名だけを出し、
-// それ以外はドメインを見せても伝わらないため「開催ページ」とする。
-export function getEventSourceLabel(eventUrl: string): string {
+export function isConnpassUrl(url: string): boolean {
   try {
-    const { hostname } = new URL(eventUrl);
-    return hostname === 'connpass.com' || hostname.endsWith('.connpass.com') ? 'connpass' : OTHER_SOURCE_LABEL;
+    const { hostname } = new URL(url);
+    return hostname === 'connpass.com' || hostname.endsWith('.connpass.com');
   } catch {
-    return OTHER_SOURCE_LABEL;
+    return false;
   }
 }
 
-// 元ページへ行くボタンの文言。「続きを…で読む」と同じ行き先だと分かるよう、サービス名があれば添える。
-export function getEventCtaLabel(eventUrl: string, hasEnded: boolean): string {
-  const label = getEventSourceLabel(eventUrl);
-  if (!hasEnded) {
-    return `${label}で詳細・申し込み`;
-  }
-  return label === OTHER_SOURCE_LABEL ? '開催ページを見る' : `${label}で開催ページを見る`;
+// 元ページへ行くボタンの文言。開催前は「〜へ」と外へ出る印で行き先が別にあると伝わるので、
+// ページの名前は書かない。終了後は「見る」だけでは何を見るのか分からないため書く。
+export function getEventCtaLabel(hasEnded: boolean): string {
+  return hasEnded ? 'イベントページを見る' : '詳細・申し込みへ';
 }
 
 function formatTime(date: Date): string {

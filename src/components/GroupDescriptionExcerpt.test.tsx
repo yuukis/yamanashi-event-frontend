@@ -26,7 +26,7 @@ describe('GroupDescriptionExcerpt', () => {
 
     // 描画するのは抜粋の分だけで、切ったところに「…」を付ける
     expect(screen.getByTestId('group-description').textContent).toBe(`${'あ'.repeat(300)}…`);
-    expect(screen.getByRole('link', { name: /続きを開催ページで読む/ })).toHaveAttribute('href', 'https://example.com/group');
+    expect(screen.getByRole('link', { name: '続きを読む' })).toHaveAttribute('href', 'https://example.com/group');
   });
 
   it('re-measures the clamp after web fonts finish loading', async () => {
@@ -54,7 +54,7 @@ describe('GroupDescriptionExcerpt', () => {
         await ready;
       });
 
-      expect(screen.getByRole('link', { name: /続きをconnpassで読む/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '続きを読む' })).toBeInTheDocument();
     } finally {
       delete (document as { fonts?: unknown }).fonts;
     }

@@ -394,7 +394,7 @@ describe.each([
       fireEvent.click(button, { detail: 1 });
       const menu = screen.getByRole('dialog');
       expect(menu).not.toHaveAccessibleName('イベントの詳細');
-      expect(within(menu).getByRole('button', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
+      expect(within(menu).getByRole('button', { name: 'イベントページを見る' })).toBeInTheDocument();
       expect(within(menu).getByRole('button', { name: 'リンクをコピー' })).toBeInTheDocument();
       fireEvent.click(within(menu).getByRole('button', { name: '気になる' }));
       expect(document.querySelector('[data-event-card] button[aria-pressed="true"]')).not.toBeNull();
@@ -664,16 +664,16 @@ describe('詳細パネル', () => {
       expect(within(panel).getByText('山梨県甲府市丸の内1-1-1')).toBeInTheDocument();
       expect(within(panel).getByText('12人が参加予定 / 定員20人')).toBeInTheDocument();
       expect(within(panel).getByText('説明の本文です。')).toBeInTheDocument();
-      const cta = within(panel).getByRole('link', { name: 'connpassで詳細・申し込み' });
+      const cta = within(panel).getByRole('link', { name: '詳細・申し込みへ' });
       expect(cta).toHaveAttribute('href', upcoming.event_url);
       expect(cta).toHaveAttribute('target', '_blank');
       windowOpenSpy.mockRestore();
     });
 
-    it('終わったイベントでは「申し込み」ではなく「開催ページを見る」にする', async () => {
+    it('終わったイベントでは「申し込み」ではなく「イベントページを見る」にする', async () => {
       renderWithChakra(<Component event={pastEvent} />);
       const panel = await openDetail(pastEvent.title);
-      expect(within(panel).getByRole('link', { name: '開催ページを見る' })).toHaveAttribute('href', pastEvent.event_url);
+      expect(within(panel).getByRole('link', { name: 'イベントページを見る' })).toHaveAttribute('href', pastEvent.event_url);
       expect(within(panel).queryByText(/申し込み/)).not.toBeInTheDocument();
     });
 
@@ -782,11 +782,23 @@ describe('詳細パネル', () => {
     }
   });
 
-  it('終わった connpass のイベントでは、ボタンにも行き先の名前を添える', async () => {
+  it('connpass のイベントでは、情報元としてロゴを出し、押すとイベントページを開く', async () => {
     mockMatchMedia(true);
     renderWithChakra(<Component event={{ ...pastEvent, event_url: 'https://kofu.connpass.com/event/1/' }} />);
     const panel = await openDetail(pastEvent.title);
-    expect(within(panel).getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
+    expect(within(panel).getByText('情報元:')).toBeInTheDocument();
+    const logoLink = within(panel).getByRole('link', { name: 'connpass' });
+    expect(logoLink).toHaveAttribute('href', 'https://kofu.connpass.com/event/1/');
+    expect(logoLink).toHaveAttribute('target', '_blank');
+  });
+
+  it('connpass 以外のイベントでは、情報元を出さない', async () => {
+    mockMatchMedia(true);
+    renderWithChakra(<Component event={{ ...pastEvent, event_url: 'https://example.com/event/1' }} />);
+    const panel = await openDetail(pastEvent.title);
+    expect(within(panel).getByRole('link', { name: 'イベントページを見る' })).toBeInTheDocument();
+    expect(within(panel).queryByText('情報元:')).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('img', { name: 'connpass' })).not.toBeInTheDocument();
   });
 
   describe('PC でパネルの外を押したとき', () => {
@@ -922,14 +934,14 @@ describe('元ページへの直行リンク', () => {
   const ended = { started_at: pastEvent.started_at, ended_at: pastEvent.ended_at };
 
   it.each([
-    ['開催前・connpass', { ...upcoming, event_url: 'https://kofu.connpass.com/event/1/' }, 'connpass'],
-    ['開催中・それ以外', { ...ongoing, event_url: 'https://example.com/event/1' }, '開催ページ'],
-    ['終了後・connpass', { ...ended, event_url: 'https://kofu.connpass.com/event/1/' }, 'connpass'],
-  ])('標準表示では、%s のイベントに行き先を示して新しいタブで開くリンクを出す', (_label, overrides, label) => {
+    ['開催前・connpass', { ...upcoming, event_url: 'https://kofu.connpass.com/event/1/' }],
+    ['開催中・それ以外', { ...ongoing, event_url: 'https://example.com/event/1' }],
+    ['終了後・connpass', { ...ended, event_url: 'https://kofu.connpass.com/event/1/' }],
+  ])('標準表示では、%s のイベントに新しいタブで開く「イベントページ」のリンクを出す', (_label, overrides) => {
     mockMatchMedia(true);
     renderWithChakra(<EventListCard event={makeEvent(overrides)} />);
-    const link = screen.getByRole('link', { name: `${label}で Sample Event を開く（新しいタブ）` });
-    expect(link).toHaveTextContent(label);
+    const link = screen.getByRole('link', { name: 'Sample Event のイベントページを開く（新しいタブ）' });
+    expect(link).toHaveTextContent('イベントページ');
     expect(link).toHaveAttribute('href', overrides.event_url);
     expect(link).toHaveAttribute('target', '_blank');
 

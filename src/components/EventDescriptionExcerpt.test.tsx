@@ -43,7 +43,7 @@ describe('EventDescriptionExcerpt', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(400);
     vi.mocked(fetchEventDescription).mockResolvedValue('<p>勉強会です。</p>');
     renderWithChakra(<EventDescriptionExcerpt eventUid={'a'} eventUrl={URL} />);
-    const link = await screen.findByRole('link', { name: '続きをconnpassで読む' });
+    const link = await screen.findByRole('link', { name: '続きを読む' });
     expect(link).toHaveAttribute('href', URL);
     expect(link).toHaveAttribute('target', '_blank');
   });
@@ -55,7 +55,7 @@ describe('EventDescriptionExcerpt', () => {
     expect(body).toHaveTextContent('あ'.repeat(600));
     expect(screen.queryByText('最後の段落')).not.toBeInTheDocument();
     expect(body.querySelector('img')).toBeNull();
-    expect(screen.getByRole('link', { name: '続きをconnpassで読む' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '続きを読む' })).toBeInTheDocument();
   });
 
   it('取得できなかったときと、説明文がないときは、その旨を出す', async () => {

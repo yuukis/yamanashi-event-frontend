@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Link, SkeletonText, Stack, Text } from '@chakra-ui/react';
 import { FiExternalLink } from 'react-icons/fi';
 import { fetchEventDescription } from '../utils/api';
-import { getEventSourceLabel } from '../utils/eventDetail';
 import { takeDescriptionExcerpt } from '../utils/descriptionExcerpt';
 import { subscribeTextLayoutChange } from '../utils/textLayoutChange';
 
@@ -115,7 +114,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, d
               textDecoration={'none'}
               _hover={{ textDecoration: 'underline' }}
               >
-          続きを{getEventSourceLabel(eventUrl)}で読む
+          続きを読む
           <Box as={FiExternalLink} aria-hidden />
         </Link>
       )}

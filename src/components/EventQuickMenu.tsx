@@ -63,7 +63,7 @@ export function EventQuickMenu({ d, isOpen, onClose, triggerRef }: EventQuickMen
                 renderItem('X(Twitter)でシェア', <FaXTwitter />, () => window.open(buildXShareUrl(toEventShareContext(d.event)))),
                 renderItem('リンクをコピー', <FiLink />, () => copyEventLink(buildEventShareUrl(d.event.uid), toast)),
               ]}
-            {d.event_url && renderItem(getEventCtaLabel(d.event_url, d.has_ended), <FiExternalLink />, () => window.open(d.event_url, '_blank', 'noopener'))}
+            {d.event_url && renderItem(getEventCtaLabel(d.is_closed), <FiExternalLink />, () => window.open(d.event_url, '_blank', 'noopener'))}
           </Stack>
         </DrawerBody>
       </DrawerContent>

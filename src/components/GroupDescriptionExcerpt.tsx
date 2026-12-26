@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Link, Text } from '@chakra-ui/react';
 import { FiExternalLink } from 'react-icons/fi';
 import { takeDescriptionExcerpt } from '../utils/descriptionExcerpt';
-import { getEventSourceLabel } from '../utils/eventDetail';
 import { subscribeTextLayoutChange } from '../utils/textLayoutChange';
 
 const EXCERPT_LINES = 4;
@@ -11,7 +10,7 @@ const EXCERPT_MAX_CHARS = 300;
 
 type GroupDescriptionExcerptProps = {
   description: string;
-  // 続きを読んでもらう主催者のページ。無ければ「続きを…」は出さない
+  // 続きを読んでもらう主催者のページ。無ければ「続きを読む」は出さない
   sourceUrl: string;
   // すぐ近くに出している文言(コミュニティ名・サブタイトル)。説明文の冒頭が同じなら省く
   shownTexts: string[];
@@ -66,7 +65,7 @@ export function GroupDescriptionExcerpt({ description, sourceUrl, shownTexts }: 
               textDecoration={'underline'}
               textUnderlineOffset={'3px'}
               >
-          続きを{getEventSourceLabel(sourceUrl)}で読む
+          続きを読む
           <Box as={FiExternalLink} aria-hidden />
         </Link>
       )}

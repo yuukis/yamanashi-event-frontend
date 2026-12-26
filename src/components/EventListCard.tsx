@@ -25,7 +25,6 @@ import {
 } from '@chakra-ui/react';
 import { FiExternalLink, FiGlobe, FiMapPin, FiUsers } from 'react-icons/fi';
 import { formatEventDateKey, getEventAnchorId } from '../utils/eventAnchors';
-import { getEventSourceLabel } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { CommunityLogo, type CommunityLogoSize } from './CommunityLogo';
 import { useFittingKeywordCount } from './useFittingKeywordCount';
@@ -213,12 +212,11 @@ function SourceLink({ d }: { d: EventCardData }) {
   if (!d.event_url) {
     return null;
   }
-  const label = getEventSourceLabel(d.event_url);
   return (
     <Link href={d.event_url}
           isExternal
-          aria-label={`${label}で ${d.title} を開く（新しいタブ）`}
-          title={`${label}で開く`}
+          aria-label={`${d.title} のイベントページを開く（新しいタブ）`}
+          title={'イベントページを開く'}
           display={'inline-flex'}
           alignItems={'center'}
           justifyContent={'center'}
@@ -234,7 +232,7 @@ function SourceLink({ d }: { d: EventCardData }) {
           textDecoration={'none'}
           _hover={{ bg: 'bg.muted', color: 'fg.primary' }}
           >
-      <Box as={'span'} display={{ base: 'none', md: 'inline' }}>{label}</Box>
+      <Box as={'span'} display={{ base: 'none', md: 'inline' }}>イベントページ</Box>
       <Box as={FiExternalLink} aria-hidden />
     </Link>
   );
