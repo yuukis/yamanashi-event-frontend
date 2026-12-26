@@ -12,6 +12,10 @@ const SNAP_BACK_MS = 200;
 const IGNORE_SELECTOR = '[role="menu"], .chakra-portal';
 
 // 押した場所からパネルまでの間に、スクロールして下がっている部分があるか
+function findTouch(list: TouchList, id: number): Touch | undefined {
+  return Array.from(list).find((t) => t.identifier === id);
+}
+
 function hasScrolledAncestor(target: Element | null, panel: HTMLElement): boolean {
   for (let el = target; el && el !== panel; el = el.parentElement) {
     if (el.scrollTop > 0) {
@@ -27,8 +31,17 @@ function hasScrolledAncestor(target: Element | null, panel: HTMLElement): boolea
 //
 // 動かすのはパネルの外側の入れ物。パネル自体は Chakra(framer-motion)が開け閉めの動きに
 // 使っており、そこを動かすと閉じる動きが元の位置から始まってしまう。
-export function useSwipeDownToClose(onClose: () => void) {
+export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    // 閉じる動きの途中で開き直すと、Chakra は同じ入れ物を使い回す。下げた位置のまま開かないよう戻す
+    const mover = panel?.parentElement;
+    if (isOpen && mover) {
+      mover.style.transition = '';
+      mover.style.transform = '';
+    }
+  }, [panel, isOpen]);
 
   useEffect(() => {
     const mover = panel?.parentElement;
@@ -36,6 +49,8 @@ export function useSwipeDownToClose(onClose: () => void) {
       return;
     }
 
+    // なぞり始めた指。ほかの指(暗くした背景に触れた指など)の動きでは動かさない
+    let touchId = -1;
     let startX = 0;
     let startY = 0;
     let startTime = 0;
@@ -75,6 +90,7 @@ export function useSwipeDownToClose(onClose: () => void) {
         return;
       }
       window.clearTimeout(snapTimer);
+      touchId = e.touches[0].identifier;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       startTime = e.timeStamp;
@@ -82,42 +98,39 @@ export function useSwipeDownToClose(onClose: () => void) {
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (state === 'idle') {
+      const touch = state === 'idle' ? undefined : findTouch(e.touches, touchId);
+      if (!touch) {
         return;
       }
-      const dx = e.touches[0].clientX - startX;
-      const dy = e.touches[0].clientY - startY;
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
       if (state === 'pending') {
-        const isDownward = dy > 0 && dy >= Math.abs(dx);
-        if (!e.cancelable) {
-          // ブラウザがすでにスクロールを始めていて止められない。二重に動かないよう任せる
-          state = 'idle';
-          return;
-        }
+        // 向きが決まるまでは止めない。最初の動きを止めると、そのあと上へなぞっても
+        // ブラウザはスクロールしなくなる。決める距離はブラウザがスクロールを始める距離より短い
         if (Math.abs(dx) < DIRECTION_SLOP && Math.abs(dy) < DIRECTION_SLOP) {
-          // 向きを決めるまでの間も、下向きなら止めておく。ここで止めないと、iOS は
-          // 中身を引っぱって伸ばす動きを始めてしまい、そのあとでは止められない
-          if (isDownward) {
-            e.preventDefault();
-          }
           return;
         }
-        if (!isDownward) {
-          // 上や横へのなぞりは、スクロールなどに任せる
+        if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !e.cancelable) {
+          // 上や横へのなぞりは、スクロールなどに任せる。ブラウザがすでにスクロールを
+          // 始めていて止められないときも、二重に動かないようパネルは動かさない
           state = 'idle';
           return;
         }
         state = 'dragging';
         // 動き出したところを起点にして、パネルが跳ねないようにする
-        startY = e.touches[0].clientY;
+        startY = touch.clientY;
         startTime = e.timeStamp;
       }
       // 中身が引っぱられて伸びる動き(iOS)の代わりに、パネルを下げる
       e.preventDefault();
-      setOffset(Math.max(0, e.touches[0].clientY - startY), false);
+      setOffset(Math.max(0, touch.clientY - startY), false);
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
+      if (state === 'idle' || !findTouch(e.changedTouches, touchId)) {
+        // ほかの指が離れただけ
+        return;
+      }
       if (state !== 'dragging') {
         state = 'idle';
         return;

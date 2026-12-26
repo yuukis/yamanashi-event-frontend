@@ -2,8 +2,8 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { useSwipeDownToClose } from './useSwipeDownToClose';
 
-function Sheet({ onClose }: { onClose: () => void }) {
-  const ref = useSwipeDownToClose(onClose);
+function Sheet({ onClose, isOpen = true }: { onClose: () => void; isOpen?: boolean }) {
+  const ref = useSwipeDownToClose(isOpen, onClose);
   return (
     <div data-testid={'mover'}>
       <div ref={ref}>
@@ -17,7 +17,7 @@ function Sheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-const at = (y: number, x = 100) => ({ touches: [{ clientX: x, clientY: y }], changedTouches: [{ clientX: x, clientY: y }] });
+const at = (y: number, x = 100) => ({ touches: [{ identifier: 0, clientX: x, clientY: y }], changedTouches: [{ identifier: 0, clientX: x, clientY: y }] });
 
 function drag(el: Element, path: Array<[number, number?]>, end: 'touchEnd' | 'touchCancel' = 'touchEnd') {
   const [y0, x0] = path[0];
@@ -72,10 +72,50 @@ describe('useSwipeDownToClose', () => {
     fireEvent.touchMove(header, at(110));
     fireEvent.touchMove(header, at(190));
     expect(screen.getByTestId('mover').style.transform).toBe('translateY(80px)');
-    fireEvent.touchStart(header, { touches: [{ clientX: 100, clientY: 190 }, { clientX: 200, clientY: 300 }] });
+    fireEvent.touchStart(header, { touches: [{ identifier: 0, clientX: 100, clientY: 190 }, { identifier: 1, clientX: 200, clientY: 300 }] });
     fireEvent.touchEnd(header, at(190));
 
     expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mover').style.transform).toBe('');
+  });
+
+  it('follows only the finger that started the drag', () => {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    const header = screen.getByTestId('header');
+
+    fireEvent.touchStart(header, at(100));
+    fireEvent.touchMove(header, at(110));
+    fireEvent.touchMove(header, at(150));
+    // 背景に触れた2本目の指が先に並んでも、なぞり始めた指の位置で動かす
+    const other = { identifier: 1, clientX: 50, clientY: 600 };
+    fireEvent.touchMove(header, { touches: [other, { identifier: 0, clientX: 100, clientY: 160 }] });
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(50px)');
+    // 2本目の指が離れただけでは、閉じも戻りもしない
+    fireEvent.touchEnd(header, { touches: [{ identifier: 0, clientX: 100, clientY: 160 }], changedTouches: [other] });
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(50px)');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not cancel the first small moves, so an upward scroll still works', () => {
+    render(<Sheet onClose={vi.fn()} />);
+    const text = screen.getByTestId('text');
+
+    fireEvent.touchStart(text, at(100));
+    expect(fireEvent.touchMove(text, at(101))).toBe(true);
+    expect(fireEvent.touchMove(text, at(60))).toBe(true);
+  });
+
+  it('opens at its place when reopened during the closing animation', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<Sheet onClose={onClose} />);
+    drag(screen.getByTestId('header'), [[100], [110], [400]]);
+    expect(onClose).toHaveBeenCalled();
+    expect(screen.getByTestId('mover').style.transform).not.toBe('');
+
+    rerender(<Sheet onClose={onClose} isOpen={false} />);
+    rerender(<Sheet onClose={onClose} isOpen />);
+
     expect(screen.getByTestId('mover').style.transform).toBe('');
   });
 

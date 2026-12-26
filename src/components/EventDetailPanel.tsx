@@ -163,7 +163,7 @@ type EventDetailPanelProps = {
 };
 
 export function EventDetailPanel({ d, triggerRef }: EventDetailPanelProps) {
-  const swipeRef = useSwipeDownToClose(d.closeDetail);
+  const swipeRef = useSwipeDownToClose(d.isDetailOpen, d.closeDetail);
   if (d.isSidePanel) {
     // Portal は中身を少し遅れて描くため、開いたときにフォーカスを移せるよう、外側に置く
     return d.isDetailOpen ? <Portal><SidePanel d={d} triggerRef={triggerRef} /></Portal> : null;
