@@ -165,7 +165,7 @@ function CommunityRow({ d }: { d: EventCardData }) {
     // ロゴはアイコンより大きいぶん左右にはみ出させ、文字の左端をほかの行とそろえる。
     // ロゴが無い登録コミュニティは、ほかの場所と同じく頭文字の枠にする
     <HStack spacing={'2'}>
-      <CommunityLogo imageUrl={d.group_image_url} name={d.group_name ?? ''} size={24} ml={'-1'} />
+      <CommunityLogo imageUrl={d.group_image_url} name={d.group_name ?? ''} size={24} ml={'-1'} linkTo={d.has_group_page ? buildGroupPagePath(d.group_key!) : undefined} />
       <Box flex={'1'} minW={0}>{d.group_name}</Box>
       {action}
     </HStack>
