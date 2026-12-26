@@ -8,11 +8,10 @@ import { EventImage, EventImageFrame } from './EventImage';
 import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from './EventDetailParts';
 import { getEventStatusText } from '../utils/eventDetail';
 import type { EventCardData } from './useEventBodyData';
+import { useSwipeDownToClose } from './useSwipeDownToClose';
 
 const PANEL_LABEL = 'イベントの詳細';
 const PANEL_WIDTH = '440px';
-// 上の部分をこれだけ下へなぞったら閉じる
-const SWIPE_CLOSE_DISTANCE = 60;
 
 // 押すとそれぞれの動きをするもの。ここを押したときはパネルを閉じない。
 // カードは、押すとパネルの中身を切り替える。portal は吹き出しやメニューなど。
@@ -24,21 +23,11 @@ function isBlankArea(target: EventTarget | null): boolean {
 
 function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void }) {
   const [isImageFailed, setIsImageFailed] = useState(false);
-  const swipeStartYRef = useRef<number | null>(null);
   const { event } = d;
 
   return (
     <>
-      <Box flexShrink={0}
-           onTouchStart={(e) => { swipeStartYRef.current = e.touches[0].clientY; }}
-           onTouchEnd={(e) => {
-             const startY = swipeStartYRef.current;
-             swipeStartYRef.current = null;
-             if (!d.isSidePanel && startY !== null && e.changedTouches[0].clientY - startY > SWIPE_CLOSE_DISTANCE) {
-               onClose();
-             }
-           }}
-           >
+      <Box flexShrink={0}>
         {!d.isSidePanel && <Box w={'10'} h={'1'} mt={'2'} mx={'auto'} borderRadius={'full'} bg={'bg.strong'} aria-hidden />}
         <Flex align={'center'}
               justify={'space-between'}
@@ -174,6 +163,7 @@ type EventDetailPanelProps = {
 };
 
 export function EventDetailPanel({ d, triggerRef }: EventDetailPanelProps) {
+  const swipeRef = useSwipeDownToClose(d.isDetailOpen, d.closeDetail);
   if (d.isSidePanel) {
     // Portal は中身を少し遅れて描くため、開いたときにフォーカスを移せるよう、外側に置く
     return d.isDetailOpen ? <Portal><SidePanel d={d} triggerRef={triggerRef} /></Portal> : null;
@@ -181,7 +171,7 @@ export function EventDetailPanel({ d, triggerRef }: EventDetailPanelProps) {
   return (
     <Drawer placement={'bottom'} isOpen={d.isDetailOpen} onClose={d.closeDetail} finalFocusRef={triggerRef}>
       <DrawerOverlay />
-      <DrawerContent aria-label={PANEL_LABEL} maxH={'92dvh'} maxW={'40rem !important'} mx={'auto'} borderTopRadius={'2xl'} bg={'bg.surface'} overflow={'hidden'}>
+      <DrawerContent ref={swipeRef} aria-label={PANEL_LABEL} maxH={'92dvh'} maxW={'40rem !important'} mx={'auto'} borderTopRadius={'2xl'} bg={'bg.surface'} overflow={'hidden'}>
         <PanelContent d={d} onClose={d.closeDetail} />
       </DrawerContent>
     </Drawer>
