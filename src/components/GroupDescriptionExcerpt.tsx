@@ -3,6 +3,7 @@ import { Box, Link, Text } from '@chakra-ui/react';
 import { FiExternalLink } from 'react-icons/fi';
 import { takeDescriptionExcerpt } from '../utils/descriptionExcerpt';
 import { getEventSourceLabel } from '../utils/eventDetail';
+import { subscribeTextLayoutChange } from '../utils/textLayoutChange';
 
 const EXCERPT_LINES = 4;
 // 4行ぶんより十分多い文字数。隠れている部分まで読み上げられないよう、描画する量をおさえる
@@ -22,7 +23,9 @@ export function GroupDescriptionExcerpt({ description, sourceUrl, shownTexts }: 
   const [isOverflowing, setIsOverflowing] = useState(false);
   const bodyRef = useRef<HTMLParagraphElement>(null);
   const { blocks, isCut } = takeDescriptionExcerpt(description, shownTexts, EXCERPT_MAX_CHARS);
-  const text = blocks.map((block) => block.text.replace(/\n/g, ' ')).join(' ');
+  const joined = blocks.map((block) => block.text.replace(/\n/g, ' ')).join(' ');
+  // 文字数で切ったときは、4行に収まっても途中で終わっていると分かるようにする
+  const text = isCut && joined ? `${joined.trimEnd()}…` : joined;
 
   useEffect(() => {
     const el = bodyRef.current;
@@ -31,8 +34,7 @@ export function GroupDescriptionExcerpt({ description, sourceUrl, shownTexts }: 
     }
     const check = () => setIsOverflowing(el.scrollHeight > el.clientHeight + 1);
     check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
+    return subscribeTextLayoutChange(check);
   }, [text]);
 
   if (!text) {

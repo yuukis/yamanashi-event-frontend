@@ -4,6 +4,7 @@ import { FiExternalLink } from 'react-icons/fi';
 import { fetchEventDescription } from '../utils/api';
 import { getEventSourceLabel } from '../utils/eventDetail';
 import { takeDescriptionExcerpt } from '../utils/descriptionExcerpt';
+import { subscribeTextLayoutChange } from '../utils/textLayoutChange';
 
 // およそ6行ぶん。全部は見せず、続きは主催者のページで読んでもらう。
 const EXCERPT_MAX_H = 160;
@@ -57,8 +58,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, d
     }
     const check = () => setIsOverflowing(el.scrollHeight > EXCERPT_MAX_H + 1);
     check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
+    return subscribeTextLayoutChange(check);
   }, [html]);
 
   if (isFailed) {
