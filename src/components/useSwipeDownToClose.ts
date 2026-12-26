@@ -7,12 +7,28 @@ const CLOSE_DISTANCE = 120;
 // 短くても、これより速く払い下げたら閉じる(px/ms)
 const CLOSE_VELOCITY = 0.5;
 const FLICK_MIN_DISTANCE = 24;
-// 離す直前にこれより長く止まっていたら、払ったとは見なさない(ms)
-const FLICK_MAX_PAUSE = 100;
+// 払ったかどうかは、離す直前のこの時間の速さで見る(ms)。iOS は離す直前の動きが
+// ごく小さく届くことがあり、最後の1回だけで測ると速く払っても遅く見える
+const VELOCITY_WINDOW = 100;
 const SNAP_BACK_MS = 200;
 // パネルの中に開くメニュー。ここでなぞったときはパネルを動かさない。
 // .chakra-portal は入れない。パネル自体が portal の中にあり、どこでも動かなくなる
 const IGNORE_SELECTOR = '[role="menu"]';
+
+// 離す直前の下向きの速さ(px/ms)。止まってから離したときや、最後に上へ戻していたときは 0
+function releaseVelocity(samples: Array<{ y: number; t: number }>, endTime: number): number {
+  const recent = samples.filter((p) => endTime - p.t <= VELOCITY_WINDOW);
+  if (recent.length < 2) {
+    return 0;
+  }
+  const moves = recent.slice(1).map((p, i) => p.y - recent[i].y).filter((d) => d !== 0);
+  if (moves.length === 0 || moves[moves.length - 1] < 0) {
+    return 0;
+  }
+  const first = recent[0];
+  const last = recent[recent.length - 1];
+  return last.t > first.t ? (last.y - first.y) / (last.t - first.t) : 0;
+}
 
 function findTouch(list: TouchList, id: number): Touch | undefined {
   return Array.from(list).find((t) => t.identifier === id);
@@ -33,23 +49,22 @@ function hasScrolledAncestor(target: Element | null, panel: HTMLElement): boolea
 // パネルは指について下がり、離したときに十分下げていれば閉じ、足りなければ元へ戻る。
 // 中身をスクロールしているときは、いちばん上に戻っているときだけ閉じる動きにする。
 //
-// 動かすのはパネルの外側の入れ物。パネル自体は Chakra(framer-motion)が開け閉めの動きに
-// 使っており、そこを動かすと閉じる動きが元の位置から始まってしまう。
+// 動かすのは CSS の translate。パネルの transform は Chakra(framer-motion)が開け閉めの動きに
+// 使っており、そこを書き換えると閉じる動きが元の位置から始まってしまう。外側の入れ物を動かすと、
+// position: fixed のパネルの基準が画面から入れ物に変わり、iOS ではツールバーの分だけずれる。
 export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     // 閉じる動きの途中で開き直すと、Chakra は同じ入れ物を使い回す。下げた位置のまま開かないよう戻す
-    const mover = panel?.parentElement;
-    if (isOpen && mover) {
-      mover.style.transition = '';
-      mover.style.transform = '';
+    if (isOpen && panel) {
+      panel.style.transition = '';
+      panel.style.translate = '';
     }
   }, [panel, isOpen]);
 
   useEffect(() => {
-    const mover = panel?.parentElement;
-    if (!panel || !mover) {
+    if (!panel) {
       return;
     }
 
@@ -58,22 +73,20 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
     let startX = 0;
     let startY = 0;
     // 離す直前の指の速さ(下向きが正、px/ms)。払い下げたかどうかに使う
-    let lastY = 0;
-    let lastTime = 0;
-    let velocity = 0;
+    let samples: Array<{ y: number; t: number }> = [];
     let state: 'idle' | 'pending' | 'dragging' = 'idle';
     let offset = 0;
     let snapTimer: number | undefined;
 
     const setOffset = (y: number, animate: boolean) => {
       offset = y;
-      mover.style.transition = animate ? `transform ${SNAP_BACK_MS}ms ease-out` : '';
-      mover.style.transform = y > 0 ? `translateY(${y}px)` : '';
+      panel.style.transition = animate ? `translate ${SNAP_BACK_MS}ms ease-out` : '';
+      panel.style.translate = y > 0 ? `0px ${y}px` : '';
     };
 
     const snapBack = () => {
       setOffset(0, true);
-      snapTimer = window.setTimeout(() => { mover.style.transition = ''; }, SNAP_BACK_MS);
+      snapTimer = window.setTimeout(() => { panel.style.transition = ''; }, SNAP_BACK_MS);
     };
 
     const handleTouchStart = (e: TouchEvent) => {
@@ -100,9 +113,7 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       touchId = e.touches[0].identifier;
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
-      lastY = startY;
-      lastTime = e.timeStamp;
-      velocity = 0;
+      samples = [];
       state = 'pending';
     };
 
@@ -127,15 +138,8 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
         state = 'dragging';
         // 動き出したところを起点にして、パネルが跳ねないようにする
         startY = touch.clientY;
-        lastY = startY;
-        lastTime = e.timeStamp;
       }
-      const elapsed = e.timeStamp - lastTime;
-      if (elapsed > 0) {
-        velocity = (touch.clientY - lastY) / elapsed;
-        lastY = touch.clientY;
-        lastTime = e.timeStamp;
-      }
+      samples.push({ y: touch.clientY, t: e.timeStamp });
       // 中身が引っぱられて伸びる動き(iOS)の代わりに、パネルを下げる
       e.preventDefault();
       setOffset(Math.max(0, touch.clientY - startY), false);
@@ -153,7 +157,7 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       state = 'idle';
       const isFar = offset > Math.min(CLOSE_DISTANCE, panel.offsetHeight / 4);
       // 下げてから戻しかけて離したときは閉じない。離す直前に下へ速く動いていたときだけ
-      const isFlick = offset > FLICK_MIN_DISTANCE && velocity > CLOSE_VELOCITY && e.timeStamp - lastTime < FLICK_MAX_PAUSE;
+      const isFlick = offset > FLICK_MIN_DISTANCE && releaseVelocity(samples, e.timeStamp) > CLOSE_VELOCITY;
       if (e.type === 'touchend' && (isFar || isFlick)) {
         // 下げた位置のまま、そこから閉じる動きにつなげる
         onClose();
