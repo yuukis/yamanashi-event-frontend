@@ -707,14 +707,28 @@ describe('詳細パネル', () => {
       const { unmount } = renderWithChakra(<Component event={pastEvent} />);
       const since = Math.floor(new Date('2026-01-05T00:00:00+09:00').getTime() / 1000);
       const until = Math.floor(new Date('2026-01-05T23:59:59+09:00').getTime() / 1000);
-      expect(within(await openDetail(pastEvent.title)).getByRole('link', { name: 'イベント当日の X(Twitter) 投稿を検索' }))
+      expect(within(await openDetail(pastEvent.title)).getByRole('link', { name: '当日の様子を X で見る' }))
         .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`since_time:${since} until_time:${until} "${pastEvent.title}"`)}&f=live`);
       unmount();
       act(() => closeEventDetail(pastEvent.uid));
 
       renderWithChakra(<Component event={upcoming} />);
-      expect(within(await openDetail(upcoming.title)).getByRole('link', { name: 'イベントに関する X(Twitter) 投稿を検索' }))
+      expect(within(await openDetail(upcoming.title)).getByRole('link', { name: 'X でイベントの話題を見る' }))
         .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`"${upcoming.title}"`)}&f=live`);
+    });
+
+    it('中止のイベントは、日付が過ぎても X の検索を開催日に絞らず、「当日の様子」とも書かない', async () => {
+      const cancelled = { ...pastEvent, open_status: 'cancelled' };
+      renderWithChakra(<Component event={cancelled} />);
+      expect(within(await openDetail(cancelled.title)).getByRole('link', { name: 'X でイベントの話題を見る' }))
+        .toHaveAttribute('href', `https://x.com/search?q=${encodeURIComponent(`"${cancelled.title}"`)}&f=live`);
+    });
+
+    it('キーワードを、ラベル付きの1つのリストとして出す', async () => {
+      renderWithChakra(<Component event={{ ...upcoming, keywords: ['初心者歓迎', 'オンライン'] }} />);
+      const list = within(await openDetail(upcoming.title)).getByRole('list', { name: 'キーワード' });
+      expect(within(list).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['初心者歓迎', 'オンライン']);
+      expect(list.querySelector('ul')).toBeNull();
     });
 
     it('端末の共有機能がないときは、「シェア」から X とリンクのコピーを選べる', async () => {

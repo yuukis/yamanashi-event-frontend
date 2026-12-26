@@ -31,6 +31,6 @@ export function buildEventXSearchUrl(event: EventWithGroup, startDate: Date, has
 
 export function getEventXSearchLabel(hasEnded: boolean): string {
   return hasEnded
-    ? "イベント当日の X(Twitter) 投稿を検索"
-    : "イベントに関する X(Twitter) 投稿を検索";
+    ? "当日の様子を X で見る"
+    : "X でイベントの話題を見る";
 }

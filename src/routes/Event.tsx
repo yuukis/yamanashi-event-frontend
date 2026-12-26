@@ -6,11 +6,10 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventImage, EventImageFrame } from '../components/EventImage';
 import { CommunityShelf, CommunityShelfSkeleton } from '../components/CommunityShelf';
-import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from '../components/EventDetailParts';
+import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventKeywords, EventShareAction, EventStatusBadge } from '../components/EventDetailParts';
 import { useEventBodyData } from '../components/useEventBodyData';
 import '../style.css';
 import { fetchEvent, fetchGroupEvents, fetchGroups, GROUPS_SUMMARY_FIELDS } from '../utils/api';
-import { getEventStatusText } from '../utils/eventDetail';
 import { enrichEventsWithGroups, isVisibleEvent } from '../utils/eventGroups';
 import { activityWindowStart, buildEventPageShelf, type CommunityShelf as CommunityShelfData } from '../utils/communityDirectory';
 import { getNow } from '../utils/nowTicker';
@@ -63,9 +62,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
         )}
         <Box gridArea={'main'}>
           <Flex align={'center'} justify={'space-between'} mr={'-2'}>
-            <Text fontSize={'sm'} color={d.is_cancelled ? 'fg.impact' : 'fg.muted'} fontWeight={d.is_cancelled ? 'bold' : undefined}>
-              {getEventStatusText(d)}
-            </Text>
+            <EventStatusBadge d={d} />
             <EventShareAction d={d} />
           </Flex>
           {/* 淡い地の囲みに目を取られないよう、題名とキャッチフレーズの塊は上下を広めに空けて目立たせる */}
@@ -73,6 +70,11 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             {splitTitlePhrases(d.title).map((phrase, index) => <Fragment key={index}>{phrase}<wbr /></Fragment>)}
           </Heading>
           {d.sub_title && <Text mt={'1'} fontSize={'15px'} color={'fg.muted'}>{d.sub_title}</Text>}
+          {d.keywords.length > 0 && (
+            <Box mt={'3'}>
+              <EventKeywords d={d} />
+            </Box>
+          )}
           {/* 申し込みに要る情報(日時・場所・主催・人数)と申し込みボタンを、淡い地でひとまとめにする */}
           <Box mt={{ base: '6', md: '8' }} bg={'bg.tint'} borderRadius={'xl'} px={{ base: '4', md: '5' }} py={{ base: '4', md: '5' }}>
             <EventDetailInfo d={d} />
@@ -84,11 +86,8 @@ function EventArticle({ event }: { event: EventWithGroup }) {
           </Box>
           {isLinksInMain && links}
         </Box>
-        <Box gridArea={'about'}
-             pt={{ base: '4', md: '0' }}
-             borderTop={{ base: '1px solid', md: 'none' }}
-             borderColor={{ base: 'border.default' }}
-             >
+        {/* スマホで上に来る要点の囲みの端がそのまま区切りになるので、線は引かず余白だけで分ける */}
+        <Box gridArea={'about'} pt={{ base: '3', md: '0' }}>
           <EventDetailAbout d={d} headingAs={'h2'} />
           {!isLinksInMain && links}
         </Box>
