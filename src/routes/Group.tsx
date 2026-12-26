@@ -415,7 +415,7 @@ function Group() {
   const isFirstEventYearLoading = firstEventYear === null && startYearSummary.isLoading;
   const externalLinks = group ? buildGroupExternalLinks(group) : [];
   const hasDescription = Boolean(group?.description && htmlToText(group.description));
-  // 説明文の「続きを…で読む」の行き先。「イベントに参加する」と同じ主催者のページ
+  // 説明文の「続きを読む」の行き先。「イベントに参加する」と同じ主催者のページ
   const descriptionSourceUrl = externalLinks.find((link) => link.id === 'group-url')?.url ?? '';
   const featuredKeywords = countKeywords(data.initialEvents)
     .slice(0, FEATURED_KEYWORDS_LIMIT)

@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { formatEventPeriod, formatEventPeriodLines, formatEventSeats, getEventCtaLabel, getEventSourceLabel } from './eventDetail';
+import { formatEventPeriod, formatEventPeriodLines, formatEventSeats, getEventCtaLabel, isConnpassUrl } from './eventDetail';
 
-describe('getEventSourceLabel', () => {
+describe('isConnpassUrl', () => {
   it.each([
-    ['https://kofu.connpass.com/event/1/', 'connpass'],
-    ['https://connpass.com/event/1/', 'connpass'],
-    ['https://notconnpass.com/event/1/', '開催ページ'],
-    ['https://example.com/?u=connpass.com', '開催ページ'],
-    ['', '開催ページ'],
-  ])('%s は「%s」', (url, expected) => {
-    expect(getEventSourceLabel(url)).toBe(expected);
+    ['https://kofu.connpass.com/event/1/', true],
+    ['https://connpass.com/event/1/', true],
+    ['https://notconnpass.com/event/1/', false],
+    ['https://example.com/?u=connpass.com', false],
+    ['', false],
+  ])('%s は %s', (url, expected) => {
+    expect(isConnpassUrl(url)).toBe(expected);
   });
 });
 
@@ -54,11 +54,9 @@ describe('formatEventSeats', () => {
 
 describe('getEventCtaLabel', () => {
   it.each([
-    ['https://kofu.connpass.com/event/1/', false, 'connpassで詳細・申し込み'],
-    ['https://kofu.connpass.com/event/1/', true, 'connpassで開催ページを見る'],
-    ['https://example.com/', false, '開催ページで詳細・申し込み'],
-    ['https://example.com/', true, '開催ページを見る'],
-  ])('%s (終了: %s) は「%s」', (url, hasEnded, expected) => {
-    expect(getEventCtaLabel(url, hasEnded)).toBe(expected);
+    [false, '詳細・申し込みへ'],
+    [true, 'イベントページを見る'],
+  ])('終了: %s のとき「%s」', (hasEnded, expected) => {
+    expect(getEventCtaLabel(hasEnded)).toBe(expected);
   });
 });

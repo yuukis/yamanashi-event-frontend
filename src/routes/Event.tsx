@@ -80,7 +80,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             <EventDetailInfo d={d} />
             {d.isDesktopScreenSize && (
               <Box mt={'5'}>
-                <EventDetailActions d={d} />
+                <EventDetailActions d={d} isOnTint />
               </Box>
             )}
           </Box>

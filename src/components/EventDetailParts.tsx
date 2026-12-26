@@ -8,6 +8,7 @@ import {
   HStack,
   Heading,
   IconButton,
+  Image,
   Link,
   Menu,
   MenuButton,
@@ -27,9 +28,10 @@ import { getEventSummary, subscribeEventSummaries, updateEventSummary } from '..
 import { copyEventLink } from '../utils/copyEventLink';
 import { buildGoogleCalendarUrl, buildOutlookCalendarUrl } from '../utils/eventCalendar';
 import { buildEventCalendarPath } from '../utils/eventPage';
-import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel, getEventStatusText } from '../utils/eventDetail';
+import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel, getEventStatusText, isConnpassUrl } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { CommunityLogo } from './CommunityLogo';
+import connpassLogo from '../assets/images/connpass_logo.png';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
 import { MarkButton } from './MarkButton';
 import { EventDescriptionExcerpt } from './EventDescriptionExcerpt';
@@ -284,14 +286,48 @@ export function EventDetailLinks({ d }: { d: EventCardData }) {
   );
 }
 
-// 主催者のページへのボタンと、星
-export function EventDetailActions({ d }: { d: EventCardData }) {
-  const ctaLabel = d.event_url ? getEventCtaLabel(d.event_url, d.is_closed) : null;
+// このイベントの一次情報がどこにあるかを、公式のロゴで示す。
+// ロゴは強く目立ち、ボタンの中央と見比べるとずれて見えるため、区切り線で申し込みとは別の段に分ける。
+// ロゴはリサイズ以外の加工を控えるよう案内されているので、ダークでは色を変えず明るい台紙にのせる
+// (https://help.connpass.com/faq/others.html)
+function ConnpassSource({ href, isOnTint }: { href: string; isOnTint: boolean }) {
+  return (
+    <Flex align={'center'}
+          justify={'center'}
+          gap={'2'}
+          mt={'3'}
+          pt={'2.5'}
+          borderTop={'1px solid'}
+          // 淡い地の上では、ふつうの区切り線は溶けて見えない
+          borderColor={isOnTint ? 'border.strong' : 'border.default'}
+          fontSize={'xs'}
+          color={'fg.muted'}
+          >
+      情報元:
+      <Link href={href}
+            isExternal
+            display={'inline-flex'}
+            borderRadius={'md'}
+            bg={'bg.logoStage'}
+            _dark={{ px: '2', py: '1' }}
+            // 見た目の大きさは変えずに、指で押せる範囲だけを 44px に広げる
+            position={'relative'}
+            _before={{ content: '""', position: 'absolute', insetY: '-15px', insetX: '-8px' }}
+            >
+        <Image src={connpassLogo} alt={'connpass'} htmlWidth={755} htmlHeight={128} h={'14px'} w={'auto'} />
+      </Link>
+    </Flex>
+  );
+}
+
+// 主催者のページへのボタンと、星。connpass のイベントには情報元も添える。
+// isOnTint: 淡い地(bg.tint)の囲みの中に置くとき
+export function EventDetailActions({ d, isOnTint = false }: { d: EventCardData; isOnTint?: boolean }) {
 
   return (
     <>
       <HStack spacing={'2.5'} justify={'flex-end'}>
-        {ctaLabel && (
+        {d.event_url && (
           <Button as={'a'}
                   href={d.event_url}
                   target={'_blank'}
@@ -305,7 +341,7 @@ export function EventDetailActions({ d }: { d: EventCardData }) {
                   sx={{ [REDUCED_MOTION]: { '&:active': { transform: 'none' } } }}
                   rightIcon={<FiExternalLink />}
                   >
-            {ctaLabel}
+            {getEventCtaLabel(d.is_closed)}
           </Button>
         )}
         <MarkButton isMarked={d.isMarked}
@@ -315,11 +351,7 @@ export function EventDetailActions({ d }: { d: EventCardData }) {
                     onToggle={d.toggleAttendanceMark}
                     />
       </HStack>
-      {ctaLabel && (
-        <Text mt={'2'} fontSize={'xs'} color={'fg.muted'} textAlign={'center'}>
-          {d.is_closed ? '主催者のページが新しいタブで開きます' : '申し込みと最新の情報は、主催者のページで確認できます'}
-        </Text>
-      )}
+      {d.event_url && isConnpassUrl(d.event_url) && <ConnpassSource href={d.event_url} isOnTint={isOnTint} />}
     </>
   );
 }

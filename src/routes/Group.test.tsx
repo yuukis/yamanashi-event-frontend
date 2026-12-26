@@ -98,7 +98,7 @@ describe('Group', () => {
     Object.defineProperty(description, 'scrollHeight', { configurable: true, value: 240 });
     Object.defineProperty(description, 'clientHeight', { configurable: true, value: 100 });
     fireEvent(window, new Event('resize'));
-    const readMoreLink = await within(excerpt).findByRole('link', { name: /続きをconnpassで読む/ });
+    const readMoreLink = await within(excerpt).findByRole('link', { name: '続きを読む' });
     expect(readMoreLink).toHaveAttribute('href', 'https://aibase.connpass.com/');
     expect(readMoreLink).toHaveAttribute('target', '_blank');
     // サイドバーはリンクだけになる

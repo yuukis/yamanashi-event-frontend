@@ -64,7 +64,7 @@ describe('Event', () => {
     renderPage();
     expect(await screen.findByRole('heading', { level: 1, name: '忘年会2026' })).toBeInTheDocument();
     expect(fetchEvent).toHaveBeenCalledWith('event_415940@connpass.com');
-    expect(screen.getByRole('link', { name: 'connpassで詳細・申し込み' })).toHaveAttribute('href', event.event_url);
+    expect(screen.getByRole('link', { name: '詳細・申し込みへ' })).toHaveAttribute('href', event.event_url);
     expect(await screen.findByText('本文です。')).toBeInTheDocument();
     // 説明文はイベントと一緒に受け取るので、取得し直さない
     expect(fetchEventDescription).not.toHaveBeenCalled();
@@ -150,7 +150,7 @@ describe('Event', () => {
     vi.mocked(fetchEvent).mockResolvedValue({ event: { ...event, open_status: 'cancelled', accepted: 12, limit: 20 }, lastModified: null });
     renderPage();
     expect(await screen.findByText('中止になったイベント')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'connpassで開催ページを見る' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'イベントページを見る' })).toBeInTheDocument();
     expect(screen.getByText('申し込み12人 / 定員20人')).toBeInTheDocument();
     // ほかのイベントのカードにも同じボタンがあるので、イベントの本文の中だけを見る
     const article = screen.getByRole('heading', { level: 1, name: '忘年会2026' }).closest('article')!;
