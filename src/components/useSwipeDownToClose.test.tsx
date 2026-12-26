@@ -41,7 +41,7 @@ describe('useSwipeDownToClose', () => {
     fireEvent.touchStart(screen.getByTestId('body'), at(100));
     fireEvent.touchMove(screen.getByTestId('body'), at(110));
     fireEvent.touchMove(screen.getByTestId('body'), at(170));
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(60px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(70px)');
     fireEvent.touchMove(screen.getByTestId('body'), at(260));
     fireEvent.touchEnd(screen.getByTestId('body'), at(260));
 
@@ -71,7 +71,7 @@ describe('useSwipeDownToClose', () => {
     fireEvent.touchStart(header, at(100));
     fireEvent.touchMove(header, at(110));
     fireEvent.touchMove(header, at(190));
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(80px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(90px)');
     fireEvent.touchStart(header, { touches: [{ identifier: 0, clientX: 100, clientY: 190 }, { identifier: 1, clientX: 200, clientY: 300 }] });
     fireEvent.touchEnd(header, at(190));
 
@@ -90,20 +90,41 @@ describe('useSwipeDownToClose', () => {
     // 背景に触れた2本目の指が先に並んでも、なぞり始めた指の位置で動かす
     const other = { identifier: 1, clientX: 50, clientY: 600 };
     fireEvent.touchMove(header, { touches: [other, { identifier: 0, clientX: 100, clientY: 160 }] });
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(50px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(60px)');
     // 2本目の指が離れただけでは、閉じも戻りもしない
     fireEvent.touchEnd(header, { touches: [{ identifier: 0, clientX: 100, clientY: 160 }], changedTouches: [other] });
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(50px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(60px)');
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('does not cancel the first small moves, so an upward scroll still works', () => {
+  it('decides on the first move: lets upward moves scroll natively, and holds downward ones', () => {
     render(<Sheet onClose={vi.fn()} />);
     const text = screen.getByTestId('text');
 
     fireEvent.touchStart(text, at(100));
-    expect(fireEvent.touchMove(text, at(101))).toBe(true);
+    expect(fireEvent.touchMove(text, at(99))).toBe(true);
     expect(fireEvent.touchMove(text, at(60))).toBe(true);
+    fireEvent.touchEnd(text, at(60));
+
+    fireEvent.touchStart(text, at(100));
+    expect(fireEvent.touchMove(text, at(101))).toBe(false);
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(1px)');
+  });
+
+  it('scrolls the content itself when the finger goes back up after a downward start', () => {
+    render(<Sheet onClose={vi.fn()} />);
+    const body = screen.getByTestId('body');
+    body.style.overflowY = 'auto';
+    vi.spyOn(body, 'scrollHeight', 'get').mockReturnValue(1000);
+    vi.spyOn(body, 'clientHeight', 'get').mockReturnValue(400);
+    const text = screen.getByTestId('text');
+
+    fireEvent.touchStart(text, at(100));
+    fireEvent.touchMove(text, at(101));
+    fireEvent.touchMove(text, at(60));
+
+    expect(body.scrollTop).toBe(40);
+    expect(screen.getByTestId('mover').style.transform).toBe('');
   });
 
   it('opens at its place when reopened during the closing animation', () => {

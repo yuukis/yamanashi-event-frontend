@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 
-// 指がこれだけ動くまでは、縦になぞるのか横になぞるのか決めない
-const DIRECTION_SLOP = 8;
 // ここまで下げて離したら閉じる(パネルが低いときは高さの 1/4)
 const CLOSE_DISTANCE = 120;
 // 短くても、これより速く払い下げたら閉じる(px/ms)
@@ -11,11 +9,21 @@ const SNAP_BACK_MS = 200;
 // パネルの中に開くメニュー。ここでなぞったときはパネルを動かさない
 const IGNORE_SELECTOR = '[role="menu"], .chakra-portal';
 
-// 押した場所からパネルまでの間に、スクロールして下がっている部分があるか
 function findTouch(list: TouchList, id: number): Touch | undefined {
   return Array.from(list).find((t) => t.identifier === id);
 }
 
+// 押した場所からパネルまでの間で、いちばん近いスクロールできる部分
+function findScroller(target: Element | null, panel: HTMLElement): HTMLElement | null {
+  for (let el = target; el && el !== panel; el = el.parentElement) {
+    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+      return el;
+    }
+  }
+  return null;
+}
+
+// 押した場所からパネルまでの間に、スクロールして下がっている部分があるか
 function hasScrolledAncestor(target: Element | null, panel: HTMLElement): boolean {
   for (let el = target; el && el !== panel; el = el.parentElement) {
     if (el.scrollTop > 0) {
@@ -54,6 +62,7 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
     let startX = 0;
     let startY = 0;
     let startTime = 0;
+    let scroller: HTMLElement | null = null;
     let state: 'idle' | 'pending' | 'dragging' = 'idle';
     let offset = 0;
     let snapTimer: number | undefined;
@@ -94,6 +103,7 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
       startTime = e.timeStamp;
+      scroller = findScroller(target, panel);
       state = 'pending';
     };
 
@@ -105,25 +115,26 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       const dx = touch.clientX - startX;
       const dy = touch.clientY - startY;
       if (state === 'pending') {
-        // 向きが決まるまでは止めない。最初の動きを止めると、そのあと上へなぞっても
-        // ブラウザはスクロールしなくなる。決める距離はブラウザがスクロールを始める距離より短い
-        if (Math.abs(dx) < DIRECTION_SLOP && Math.abs(dy) < DIRECTION_SLOP) {
+        if (dx === 0 && dy === 0) {
           return;
         }
+        // iOS は最初の動きを止めたかどうかで、このなぞりをスクロールにするか決めてしまい、
+        // あとからは止められない。そのため最初の動きで向きを決める
         if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || !e.cancelable) {
-          // 上や横へのなぞりは、スクロールなどに任せる。ブラウザがすでにスクロールを
-          // 始めていて止められないときも、二重に動かないようパネルは動かさない
+          // 上や横へのなぞりは、スクロールなどに任せる
           state = 'idle';
           return;
         }
         state = 'dragging';
-        // 動き出したところを起点にして、パネルが跳ねないようにする
-        startY = touch.clientY;
-        startTime = e.timeStamp;
       }
       // 中身が引っぱられて伸びる動き(iOS)の代わりに、パネルを下げる
       e.preventDefault();
-      setOffset(Math.max(0, touch.clientY - startY), false);
+      setOffset(Math.max(0, dy), false);
+      if (scroller) {
+        // 下げ始めてから指が起点より上へ戻ったら、ブラウザの代わりに中身をスクロールする
+        // (触れた瞬間に下へぶれてから上へなぞったときも、読み進められるように)
+        scroller.scrollTop = Math.max(0, -dy);
+      }
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
