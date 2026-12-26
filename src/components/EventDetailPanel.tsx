@@ -12,8 +12,6 @@ import { useSwipeDownToClose } from './useSwipeDownToClose';
 
 const PANEL_LABEL = 'イベントの詳細';
 const PANEL_WIDTH = '440px';
-// 中身をスクロールする部分。下へなぞって閉じるのは、ここがいちばん上にあるときだけ
-const SCROLL_AREA_SELECTOR = '[data-panel-scroll]';
 
 // 押すとそれぞれの動きをするもの。ここを押したときはパネルを閉じない。
 // カードは、押すとパネルの中身を切り替える。portal は吹き出しやメニューなど。
@@ -47,7 +45,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
         </Flex>
       </Box>
 
-      <Box data-panel-scroll flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
+      <Box flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
         {event.image_url && !isImageFailed && (
           // 説明文が最初の画面に入るよう、画像は低めにおさえる
           <EventImageFrame href={d.event_url} h={{ base: '7.5rem', md: '10rem' }} mb={'4'} borderRadius={'lg'}>
@@ -165,7 +163,7 @@ type EventDetailPanelProps = {
 };
 
 export function EventDetailPanel({ d, triggerRef }: EventDetailPanelProps) {
-  const swipeRef = useSwipeDownToClose(d.closeDetail, SCROLL_AREA_SELECTOR);
+  const swipeRef = useSwipeDownToClose(d.closeDetail);
   if (d.isSidePanel) {
     // Portal は中身を少し遅れて描くため、開いたときにフォーカスを移せるよう、外側に置く
     return d.isDetailOpen ? <Portal><SidePanel d={d} triggerRef={triggerRef} /></Portal> : null;

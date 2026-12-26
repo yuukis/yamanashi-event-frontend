@@ -3,12 +3,15 @@ import { render, fireEvent, screen } from '@testing-library/react';
 import { useSwipeDownToClose } from './useSwipeDownToClose';
 
 function Sheet({ onClose }: { onClose: () => void }) {
-  const ref = useSwipeDownToClose(onClose, '[data-scroll]');
+  const ref = useSwipeDownToClose(onClose);
   return (
     <div data-testid={'mover'}>
       <div ref={ref}>
         <div data-testid={'header'}>header</div>
-        <div data-scroll data-testid={'body'}>body</div>
+        <div data-testid={'body'}>
+          <div data-testid={'text'}>body</div>
+          <div role={'menu'}><div data-testid={'menuitem'}>item</div></div>
+        </div>
       </div>
     </div>
   );
@@ -60,6 +63,22 @@ describe('useSwipeDownToClose', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('snaps back when a second finger touches mid-drag', () => {
+    const onClose = vi.fn();
+    render(<Sheet onClose={onClose} />);
+    const header = screen.getByTestId('header');
+
+    fireEvent.touchStart(header, at(100));
+    fireEvent.touchMove(header, at(110));
+    fireEvent.touchMove(header, at(190));
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(80px)');
+    fireEvent.touchStart(header, { touches: [{ clientX: 100, clientY: 190 }, { clientX: 200, clientY: 300 }] });
+    fireEvent.touchEnd(header, at(190));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mover').style.transform).toBe('');
+  });
+
   it('leaves upward, sideways and mid-scroll drags alone', () => {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
@@ -67,8 +86,9 @@ describe('useSwipeDownToClose', () => {
 
     drag(body, [[300], [290], [100]]);
     drag(body, [[100, 100], [110, 150], [300, 150]]);
+    drag(screen.getByTestId('menuitem'), [[100], [110], [400]]);
     body.scrollTop = 50;
-    drag(body, [[100], [110], [400]]);
+    drag(screen.getByTestId('text'), [[100], [110], [400]]);
 
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByTestId('mover').style.transform).toBe('');

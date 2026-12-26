@@ -8,6 +8,18 @@ const CLOSE_DISTANCE = 120;
 const CLOSE_VELOCITY = 0.5;
 const FLICK_MIN_DISTANCE = 24;
 const SNAP_BACK_MS = 200;
+// パネルの中に開くメニュー。ここでなぞったときはパネルを動かさない
+const IGNORE_SELECTOR = '[role="menu"], .chakra-portal';
+
+// 押した場所からパネルまでの間に、スクロールして下がっている部分があるか
+function hasScrolledAncestor(target: Element | null, panel: HTMLElement): boolean {
+  for (let el = target; el && el !== panel; el = el.parentElement) {
+    if (el.scrollTop > 0) {
+      return true;
+    }
+  }
+  return false;
+}
 
 // 下から出るパネルを、指で下へなぞって閉じられるようにする。
 // パネルは指について下がり、離したときに十分下げていれば閉じ、足りなければ元へ戻る。
@@ -15,7 +27,7 @@ const SNAP_BACK_MS = 200;
 //
 // 動かすのはパネルの外側の入れ物。パネル自体は Chakra(framer-motion)が開け閉めの動きに
 // 使っており、そこを動かすと閉じる動きが元の位置から始まってしまう。
-export function useSwipeDownToClose(onClose: () => void, scrollSelector: string) {
+export function useSwipeDownToClose(onClose: () => void) {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -37,13 +49,27 @@ export function useSwipeDownToClose(onClose: () => void, scrollSelector: string)
       mover.style.transform = y > 0 ? `translateY(${y}px)` : '';
     };
 
+    const snapBack = () => {
+      setOffset(0, true);
+      snapTimer = window.setTimeout(() => { mover.style.transition = ''; }, SNAP_BACK_MS);
+    };
+
     const handleTouchStart = (e: TouchEvent) => {
       if (e.touches.length !== 1) {
+        // 下げている途中に2本目の指が触れたら、下げたままにせず元へ戻す
+        if (state === 'dragging') {
+          snapBack();
+        }
         state = 'idle';
         return;
       }
-      const scroller = e.target instanceof Element ? e.target.closest(scrollSelector) : null;
-      if (scroller && scroller.scrollTop > 0) {
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest(IGNORE_SELECTOR)) {
+        // 開いているメニューの上では、パネルを動かさない
+        state = 'idle';
+        return;
+      }
+      if (hasScrolledAncestor(target, panel)) {
         // 中身を読んでいる途中。ふつうにスクロールさせる
         state = 'idle';
         return;
@@ -62,10 +88,21 @@ export function useSwipeDownToClose(onClose: () => void, scrollSelector: string)
       const dx = e.touches[0].clientX - startX;
       const dy = e.touches[0].clientY - startY;
       if (state === 'pending') {
-        if (Math.abs(dx) < DIRECTION_SLOP && Math.abs(dy) < DIRECTION_SLOP) {
+        const isDownward = dy > 0 && dy >= Math.abs(dx);
+        if (!e.cancelable) {
+          // ブラウザがすでにスクロールを始めていて止められない。二重に動かないよう任せる
+          state = 'idle';
           return;
         }
-        if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) {
+        if (Math.abs(dx) < DIRECTION_SLOP && Math.abs(dy) < DIRECTION_SLOP) {
+          // 向きを決めるまでの間も、下向きなら止めておく。ここで止めないと、iOS は
+          // 中身を引っぱって伸ばす動きを始めてしまい、そのあとでは止められない
+          if (isDownward) {
+            e.preventDefault();
+          }
+          return;
+        }
+        if (!isDownward) {
           // 上や横へのなぞりは、スクロールなどに任せる
           state = 'idle';
           return;
@@ -94,8 +131,7 @@ export function useSwipeDownToClose(onClose: () => void, scrollSelector: string)
         onClose();
         return;
       }
-      setOffset(0, true);
-      snapTimer = window.setTimeout(() => { mover.style.transition = ''; }, SNAP_BACK_MS);
+      snapBack();
     };
 
     panel.addEventListener('touchstart', handleTouchStart, { passive: true });
@@ -109,7 +145,7 @@ export function useSwipeDownToClose(onClose: () => void, scrollSelector: string)
       panel.removeEventListener('touchend', handleTouchEnd);
       panel.removeEventListener('touchcancel', handleTouchEnd);
     };
-  }, [panel, onClose, scrollSelector]);
+  }, [panel, onClose]);
 
   // パネル(DrawerContent)に渡す ref
   return setPanel;
