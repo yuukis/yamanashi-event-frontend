@@ -8,11 +8,12 @@ import { EventImage, EventImageFrame } from './EventImage';
 import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from './EventDetailParts';
 import { getEventStatusText } from '../utils/eventDetail';
 import type { EventCardData } from './useEventBodyData';
+import { useSwipeDownToClose } from './useSwipeDownToClose';
 
 const PANEL_LABEL = 'イベントの詳細';
 const PANEL_WIDTH = '440px';
-// 上の部分をこれだけ下へなぞったら閉じる
-const SWIPE_CLOSE_DISTANCE = 60;
+// 中身をスクロールする部分。下へなぞって閉じるのは、ここがいちばん上にあるときだけ
+const SCROLL_AREA_SELECTOR = '[data-panel-scroll]';
 
 // 押すとそれぞれの動きをするもの。ここを押したときはパネルを閉じない。
 // カードは、押すとパネルの中身を切り替える。portal は吹き出しやメニューなど。
@@ -24,21 +25,11 @@ function isBlankArea(target: EventTarget | null): boolean {
 
 function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void }) {
   const [isImageFailed, setIsImageFailed] = useState(false);
-  const swipeStartYRef = useRef<number | null>(null);
   const { event } = d;
 
   return (
     <>
-      <Box flexShrink={0}
-           onTouchStart={(e) => { swipeStartYRef.current = e.touches[0].clientY; }}
-           onTouchEnd={(e) => {
-             const startY = swipeStartYRef.current;
-             swipeStartYRef.current = null;
-             if (!d.isSidePanel && startY !== null && e.changedTouches[0].clientY - startY > SWIPE_CLOSE_DISTANCE) {
-               onClose();
-             }
-           }}
-           >
+      <Box flexShrink={0}>
         {!d.isSidePanel && <Box w={'10'} h={'1'} mt={'2'} mx={'auto'} borderRadius={'full'} bg={'bg.strong'} aria-hidden />}
         <Flex align={'center'}
               justify={'space-between'}
@@ -56,7 +47,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
         </Flex>
       </Box>
 
-      <Box flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
+      <Box data-panel-scroll flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
         {event.image_url && !isImageFailed && (
           // 説明文が最初の画面に入るよう、画像は低めにおさえる
           <EventImageFrame href={d.event_url} h={{ base: '7.5rem', md: '10rem' }} mb={'4'} borderRadius={'lg'}>
@@ -174,6 +165,7 @@ type EventDetailPanelProps = {
 };
 
 export function EventDetailPanel({ d, triggerRef }: EventDetailPanelProps) {
+  const swipeRef = useSwipeDownToClose(d.closeDetail, SCROLL_AREA_SELECTOR);
   if (d.isSidePanel) {
     // Portal は中身を少し遅れて描くため、開いたときにフォーカスを移せるよう、外側に置く
     return d.isDetailOpen ? <Portal><SidePanel d={d} triggerRef={triggerRef} /></Portal> : null;
@@ -181,7 +173,7 @@ export function EventDetailPanel({ d, triggerRef }: EventDetailPanelProps) {
   return (
     <Drawer placement={'bottom'} isOpen={d.isDetailOpen} onClose={d.closeDetail} finalFocusRef={triggerRef}>
       <DrawerOverlay />
-      <DrawerContent aria-label={PANEL_LABEL} maxH={'92dvh'} maxW={'40rem !important'} mx={'auto'} borderTopRadius={'2xl'} bg={'bg.surface'} overflow={'hidden'}>
+      <DrawerContent ref={swipeRef} aria-label={PANEL_LABEL} maxH={'92dvh'} maxW={'40rem !important'} mx={'auto'} borderTopRadius={'2xl'} bg={'bg.surface'} overflow={'hidden'}>
         <PanelContent d={d} onClose={d.closeDetail} />
       </DrawerContent>
     </Drawer>
