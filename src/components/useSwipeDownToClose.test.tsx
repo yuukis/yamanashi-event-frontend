@@ -5,6 +5,8 @@ import { useSwipeDownToClose } from './useSwipeDownToClose';
 function Sheet({ onClose, isOpen = true }: { onClose: () => void; isOpen?: boolean }) {
   const ref = useSwipeDownToClose(isOpen, onClose);
   return (
+    // 本物のパネルと同じく portal の中に置く
+    <div className={'chakra-portal'}>
     <div data-testid={'mover'}>
       <div ref={ref}>
         <div data-testid={'header'}>header</div>
@@ -13,6 +15,7 @@ function Sheet({ onClose, isOpen = true }: { onClose: () => void; isOpen?: boole
           <div role={'menu'}><div data-testid={'menuitem'}>item</div></div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
@@ -41,7 +44,7 @@ describe('useSwipeDownToClose', () => {
     fireEvent.touchStart(screen.getByTestId('body'), at(100));
     fireEvent.touchMove(screen.getByTestId('body'), at(110));
     fireEvent.touchMove(screen.getByTestId('body'), at(170));
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(70px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(60px)');
     fireEvent.touchMove(screen.getByTestId('body'), at(260));
     fireEvent.touchEnd(screen.getByTestId('body'), at(260));
 
@@ -71,7 +74,7 @@ describe('useSwipeDownToClose', () => {
     fireEvent.touchStart(header, at(100));
     fireEvent.touchMove(header, at(110));
     fireEvent.touchMove(header, at(190));
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(90px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(80px)');
     fireEvent.touchStart(header, { touches: [{ identifier: 0, clientX: 100, clientY: 190 }, { identifier: 1, clientX: 200, clientY: 300 }] });
     fireEvent.touchEnd(header, at(190));
 
@@ -90,50 +93,20 @@ describe('useSwipeDownToClose', () => {
     // 背景に触れた2本目の指が先に並んでも、なぞり始めた指の位置で動かす
     const other = { identifier: 1, clientX: 50, clientY: 600 };
     fireEvent.touchMove(header, { touches: [other, { identifier: 0, clientX: 100, clientY: 160 }] });
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(60px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(50px)');
     // 2本目の指が離れただけでは、閉じも戻りもしない
     fireEvent.touchEnd(header, { touches: [{ identifier: 0, clientX: 100, clientY: 160 }], changedTouches: [other] });
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(60px)');
+    expect(screen.getByTestId('mover').style.transform).toBe('translateY(50px)');
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('decides on the first move: lets upward moves scroll natively, and holds downward ones', () => {
+  it('does not cancel the first small moves, so an upward scroll still works', () => {
     render(<Sheet onClose={vi.fn()} />);
     const text = screen.getByTestId('text');
 
     fireEvent.touchStart(text, at(100));
-    expect(fireEvent.touchMove(text, at(99))).toBe(true);
+    expect(fireEvent.touchMove(text, at(101))).toBe(true);
     expect(fireEvent.touchMove(text, at(60))).toBe(true);
-    fireEvent.touchEnd(text, at(60));
-
-    fireEvent.touchStart(text, at(100));
-    expect(fireEvent.touchMove(text, at(101))).toBe(false);
-    expect(screen.getByTestId('mover').style.transform).toBe('translateY(1px)');
-  });
-
-  it('scrolls the content itself when the finger goes back up after a downward start', () => {
-    render(<Sheet onClose={vi.fn()} />);
-    const body = screen.getByTestId('body');
-    body.style.overflowY = 'auto';
-    vi.spyOn(body, 'scrollHeight', 'get').mockReturnValue(1000);
-    vi.spyOn(body, 'clientHeight', 'get').mockReturnValue(400);
-    const text = screen.getByTestId('text');
-
-    fireEvent.touchStart(text, at(100));
-    fireEvent.touchMove(text, at(101));
-    fireEvent.touchMove(text, at(60));
-
-    expect(body.scrollTop).toBe(40);
-    expect(screen.getByTestId('mover').style.transform).toBe('');
-  });
-
-  it('still takes the drag when the first move is a sideways jitter', () => {
-    const onClose = vi.fn();
-    render(<Sheet onClose={onClose} />);
-
-    drag(screen.getByTestId('text'), [[100, 100], [100, 101], [300, 101]]);
-
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   describe('flick', () => {
@@ -165,13 +138,15 @@ describe('useSwipeDownToClose', () => {
       render(<Sheet onClose={onClose} />);
 
       fireEvent.touchStart(header(), at(100));
+      tick(15); fireEvent.touchMove(header(), at(110));
+      tick(15); fireEvent.touchMove(header(), at(150));
       tick(15); fireEvent.touchMove(header(), at(140));
-      tick(15); fireEvent.touchMove(header(), at(130));
-      tick(5); fireEvent.touchEnd(header(), at(130));
+      tick(5); fireEvent.touchEnd(header(), at(140));
 
       fireEvent.touchStart(header(), at(100));
-      tick(15); fireEvent.touchMove(header(), at(150));
-      tick(300); fireEvent.touchEnd(header(), at(150));
+      tick(15); fireEvent.touchMove(header(), at(110));
+      tick(15); fireEvent.touchMove(header(), at(160));
+      tick(300); fireEvent.touchEnd(header(), at(160));
 
       expect(onClose).not.toHaveBeenCalled();
     });
@@ -190,12 +165,13 @@ describe('useSwipeDownToClose', () => {
     expect(screen.getByTestId('mover').style.transform).toBe('');
   });
 
-  it('leaves upward, on-menu and mid-scroll drags alone', () => {
+  it('leaves upward, sideways, on-menu and mid-scroll drags alone', () => {
     const onClose = vi.fn();
     render(<Sheet onClose={onClose} />);
     const body = screen.getByTestId('body');
 
     drag(body, [[300], [290], [100]]);
+    drag(body, [[100, 100], [110, 150], [300, 150]]);
     drag(screen.getByTestId('menuitem'), [[100], [110], [400]]);
     body.scrollTop = 50;
     drag(screen.getByTestId('text'), [[100], [110], [400]]);

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 
+// 指がこれだけ動くまでは、縦になぞるのか横になぞるのか決めない
+const DIRECTION_SLOP = 8;
 // ここまで下げて離したら閉じる(パネルが低いときは高さの 1/4)
 const CLOSE_DISTANCE = 120;
 // 短くても、これより速く払い下げたら閉じる(px/ms)
@@ -8,21 +10,12 @@ const FLICK_MIN_DISTANCE = 24;
 // 離す直前にこれより長く止まっていたら、払ったとは見なさない(ms)
 const FLICK_MAX_PAUSE = 100;
 const SNAP_BACK_MS = 200;
-// パネルの中に開くメニュー。ここでなぞったときはパネルを動かさない
-const IGNORE_SELECTOR = '[role="menu"], .chakra-portal';
+// パネルの中に開くメニュー。ここでなぞったときはパネルを動かさない。
+// .chakra-portal は入れない。パネル自体が portal の中にあり、どこでも動かなくなる
+const IGNORE_SELECTOR = '[role="menu"]';
 
 function findTouch(list: TouchList, id: number): Touch | undefined {
   return Array.from(list).find((t) => t.identifier === id);
-}
-
-// 押した場所からパネルまでの間で、いちばん近いスクロールできる部分
-function findScroller(target: Element | null, panel: HTMLElement): HTMLElement | null {
-  for (let el = target; el && el !== panel; el = el.parentElement) {
-    if (el instanceof HTMLElement && el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
-      return el;
-    }
-  }
-  return null;
 }
 
 // 押した場所からパネルまでの間に、スクロールして下がっている部分があるか
@@ -68,7 +61,6 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
     let lastY = 0;
     let lastTime = 0;
     let velocity = 0;
-    let scroller: HTMLElement | null = null;
     let state: 'idle' | 'pending' | 'dragging' = 'idle';
     let offset = 0;
     let snapTimer: number | undefined;
@@ -111,7 +103,6 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       lastY = startY;
       lastTime = e.timeStamp;
       velocity = 0;
-      scroller = findScroller(target, panel);
       state = 'pending';
     };
 
@@ -123,18 +114,21 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       const dx = touch.clientX - startX;
       const dy = touch.clientY - startY;
       if (state === 'pending') {
-        if (dx === 0 && dy === 0) {
+        // 向きが決まるまでは止めない。最初の動きを止めると、そのあと上へなぞっても
+        // ブラウザはスクロールしなくなる
+        if (Math.abs(dx) < DIRECTION_SLOP && Math.abs(dy) < DIRECTION_SLOP) {
           return;
         }
-        // iOS は最初の動きを止めたかどうかで、このなぞりをスクロールにするか決めてしまい、
-        // あとからは止められない。そのため最初の動きで決める。
-        // 上へは読み進めるふつうのスクロールなので、慣性の付くブラウザに任せる。それ以外
-        // (指がわずかに横へぶれただけのときも)はこちらで受け持つ。パネルに横のスクロールはない
-        if (dy < 0 || !e.cancelable) {
+        if (dy <= 0 || Math.abs(dx) > Math.abs(dy)) {
+          // 上や横へのなぞりは、スクロールなどに任せる
           state = 'idle';
           return;
         }
         state = 'dragging';
+        // 動き出したところを起点にして、パネルが跳ねないようにする
+        startY = touch.clientY;
+        lastY = startY;
+        lastTime = e.timeStamp;
       }
       const elapsed = e.timeStamp - lastTime;
       if (elapsed > 0) {
@@ -144,12 +138,7 @@ export function useSwipeDownToClose(isOpen: boolean, onClose: () => void) {
       }
       // 中身が引っぱられて伸びる動き(iOS)の代わりに、パネルを下げる
       e.preventDefault();
-      setOffset(Math.max(0, dy), false);
-      if (scroller) {
-        // 下げ始めてから指が起点より上へ戻ったら、ブラウザの代わりに中身をスクロールする
-        // (触れた瞬間に下へぶれてから上へなぞったときも、読み進められるように)
-        scroller.scrollTop = Math.max(0, -dy);
-      }
+      setOffset(Math.max(0, touch.clientY - startY), false);
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
