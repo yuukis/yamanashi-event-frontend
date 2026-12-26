@@ -1,4 +1,4 @@
-import { Box, Image } from '@chakra-ui/react';
+import { Box, Image, type BoxProps } from '@chakra-ui/react';
 
 // 画像は切り抜かずに全体を見せ、余白は同じ画像をぼかして埋める。
 // 大きさは親(position: relative・overflow: hidden)で決める。
@@ -24,5 +24,18 @@ export function EventImage({ src, onError, isLazy = false }: { src: string; onEr
              onError={onError}
              />
     </>
+  );
+}
+
+// 詳細パネルとイベントのページの画像の枠。元ページがあれば、押すとそこを新しいタブで開く。
+// 同じ行き先の申し込みボタンがあるので、読み上げと Tab での移動はそちらに任せる
+export function EventImageFrame({ href, children, ...rest }: BoxProps & { href?: string | null }) {
+  const linkProps = href
+    ? { as: 'a' as const, href, target: '_blank', rel: 'noopener noreferrer', tabIndex: -1, 'aria-hidden': true, display: 'block', _hover: { opacity: 0.9 } }
+    : {};
+  return (
+    <Box position={'relative'} overflow={'hidden'} bg={'bg.muted'} {...linkProps} {...rest}>
+      {children}
+    </Box>
   );
 }

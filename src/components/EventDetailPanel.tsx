@@ -4,7 +4,7 @@ import { Box, Drawer, DrawerContent, DrawerOverlay, Flex, HStack, Heading, IconB
 import { FiX } from 'react-icons/fi';
 import { REDUCED_MOTION, panelSlideIn, panelSwitch } from '../utils/animations';
 import { isEventDetailSwitched } from '../utils/eventDetailStore';
-import { EventImage } from './EventImage';
+import { EventImage, EventImageFrame } from './EventImage';
 import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from './EventDetailParts';
 import { getEventStatusText } from '../utils/eventDetail';
 import type { EventCardData } from './useEventBodyData';
@@ -59,9 +59,9 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
       <Box flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
         {event.image_url && !isImageFailed && (
           // 説明文が最初の画面に入るよう、画像は低めにおさえる
-          <Box position={'relative'} h={{ base: '7.5rem', md: '10rem' }} mb={'4'} borderRadius={'lg'} overflow={'hidden'} bg={'bg.muted'}>
+          <EventImageFrame href={d.event_url} h={{ base: '7.5rem', md: '10rem' }} mb={'4'} borderRadius={'lg'}>
             <EventImage src={event.image_url} onError={() => setIsImageFailed(true)} />
-          </Box>
+          </EventImageFrame>
         )}
         <Heading as={'h2'} fontSize={'xl'} lineHeight={'1.4'} color={'fg.default'} overflowWrap={'anywhere'}>
           {d.title}

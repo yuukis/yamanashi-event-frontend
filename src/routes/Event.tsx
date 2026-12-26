@@ -4,7 +4,7 @@ import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, St
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
-import { EventImage } from '../components/EventImage';
+import { EventImage, EventImageFrame } from '../components/EventImage';
 import { CommunityShelf, CommunityShelfSkeleton } from '../components/CommunityShelf';
 import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventShareAction } from '../components/EventDetailParts';
 import { useEventBodyData } from '../components/useEventBodyData';
@@ -52,16 +52,14 @@ function EventArticle({ event }: { event: EventWithGroup }) {
             rowGap={{ base: '5', md: '6' }}
             >
         {hasImage && (
-          <Box gridArea={'image'}
-               position={'relative'}
-               w={'100%'}
-               sx={{ aspectRatio: '16 / 9' }}
-               overflow={'hidden'}
-               borderRadius={'lg'}
-               bg={'bg.muted'}
-               >
+          <EventImageFrame href={d.event_url}
+                           gridArea={'image'}
+                           w={'100%'}
+                           sx={{ aspectRatio: '16 / 9' }}
+                           borderRadius={'lg'}
+                           >
             <EventImage src={event.image_url!} onError={() => setIsImageFailed(true)} />
-          </Box>
+          </EventImageFrame>
         )}
         <Box gridArea={'main'}>
           <Flex align={'center'} justify={'space-between'} mr={'-2'}>
