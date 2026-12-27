@@ -37,6 +37,9 @@ import { ShareButton, XShareButton } from './ShareButtons';
 import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/animations';
 import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
 import { DayOfWeek } from './DayOfWeek';
+import { HighlightedText } from './HighlightedText';
+import { getEventMatchReason } from '../utils/siteSearch';
+import type { SearchTerm } from '../utils/searchText';
 
 const VISIBLE_KEYWORD_COUNT = 3;
 const SOON_DAYS = 14;
@@ -133,11 +136,12 @@ type EventListItemProps = EventBodyProps & {
 // 「エリア」「コミュニティ」と同じもの。
 // 色は場所と同じ(fg.muted)にする。一段薄い fg.subtle は白地で 4.5:1 に届かず、
 // 行とアイコンで分かれているので、濃さで区別する必要もない。
-function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...rest }: {
+function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, searchTerms, ...rest }: {
   d: EventCardData;
   showGroupName: boolean;
   groupNameDisplay?: StackProps['display'];
   isStacked?: boolean;
+  searchTerms?: SearchTerm[];
 } & StackProps) {
   const { isOnline, placeText } = d;
   const groupName = showGroupName ? d.group_name : null;
@@ -155,7 +159,7 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...r
       {placeText && (
         <HStack spacing={'1.5'} minW={0}>
           <Box as={isOnline ? FiGlobe : FiMapPin} flexShrink={0} aria-hidden />
-          <Text isTruncated minW={0}>{placeText}</Text>
+          <Text isTruncated minW={0}><HighlightedText text={placeText} terms={searchTerms} /></Text>
         </HStack>
       )}
       {groupName && (
@@ -164,7 +168,7 @@ function PlaceLine({ d, showGroupName, groupNameDisplay, isStacked = false, ...r
         <Box display={groupNameDisplay} minW={0} maxW={isStacked ? undefined : '50%'} flexShrink={0}>
           <HStack spacing={'1.5'} minW={0}>
             <Box as={FiUsers} flexShrink={0} aria-hidden />
-            <Text isTruncated minW={0}>{groupName}</Text>
+            <Text isTruncated minW={0}><HighlightedText text={groupName} terms={searchTerms} mode={'anywhere'} /></Text>
           </HStack>
         </Box>
       )}
@@ -614,8 +618,9 @@ export function SkeletonEventListCard() {
   );
 }
 
-export function EventListRow({ showGroupName = true, ...data }: EventListItemProps) {
+export function EventListRow({ showGroupName = true, searchTerms, ...data }: EventListItemProps & { searchTerms?: SearchTerm[] }) {
   const d = useEventBodyData(data);
+  const matchReason = searchTerms ? getEventMatchReason(d.event, searchTerms) : null;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dayLabel = getDayLabel(d);
 
@@ -677,7 +682,7 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
                      noOfLines={2}
                      _groupHover={{ color: 'fg.primary' }}
                      >
-              {d.title}
+              <HighlightedText text={d.title} terms={searchTerms} />
             </Heading>
             {dayLabel && (
               <Badge flexShrink={0}
@@ -700,10 +705,26 @@ export function EventListRow({ showGroupName = true, ...data }: EventListItemPro
           {/* 1行表示はスマホでは幅が足りないため、コミュニティ名を PC だけに出す */}
           <PlaceLine d={d}
                      showGroupName={showGroupName}
-                     groupNameDisplay={{ base: 'none', md: 'block' }}
+                     // 検索でコミュニティ名に当たったときは、なぜ出たのかが分かるようスマホでも出す
+                     groupNameDisplay={{ base: matchReason?.isGroupName ? 'block' : 'none', md: 'block' }}
+                     searchTerms={searchTerms}
                      mt={'1'}
                      fontSize={'xs'}
                      />
+          {matchReason?.isCatch && d.sub_title && (
+            <Text mt={'1'} fontSize={'xs'} color={'fg.muted'} noOfLines={2}>
+              <HighlightedText text={d.sub_title} terms={searchTerms} />
+            </Text>
+          )}
+          {matchReason && matchReason.keywords.length > 0 && (
+            <HStack mt={'1.5'} spacing={'1'} flexWrap={'wrap'}>
+              {matchReason.keywords.map((keyword) => (
+                <Tag key={keyword} size={'sm'} variant={'outline'} borderRadius={'full'} fontWeight={'normal'} color={'fg.secondary'} boxShadow={'inset 0 0 0 1px var(--chakra-colors-border-default)'}>
+                  <HighlightedText text={keyword} terms={searchTerms} />
+                </Tag>
+              ))}
+            </HStack>
+          )}
         </Box>
 
         <Box gridArea={'logo'} display={{ base: 'none', md: 'block' }}>

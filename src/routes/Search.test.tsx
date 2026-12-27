@@ -1,0 +1,117 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { mockMatchMedia, renderWithChakra } from '../test/test-utils';
+import { makeEvent, makeGroup } from '../test/fixtures';
+import { loadSearchData } from '../utils/searchData';
+import Search from './Search';
+
+const NOW = new Date('2026-12-27T12:00:00+09:00');
+
+vi.mock('../utils/searchData', () => ({ loadSearchData: vi.fn() }));
+vi.mock('../utils/nowTicker', () => ({ subscribeNow: () => () => {}, getNow: () => NOW }));
+vi.mock('../components/Site', () => ({ SiteHeader: () => null, SiteFooter: () => null }));
+
+const at = (date: string) => ({ started_at: `${date}T10:00:00+09:00`, ended_at: `${date}T12:00:00+09:00` });
+const GROUPS = [
+  makeGroup({ key: 'jaws', title: 'JAWS-UG山梨' }),
+  makeGroup({ key: 'moku', title: '甲斐国もくもく会' }),
+];
+const EVENTS = [
+  makeEvent({ uid: 'moku-next', title: 'もくもく会 #10', group_key: 'moku', group_name: '甲斐国もくもく会', keywords: ['もくもく会'], ...at('2027-01-09') }),
+  makeEvent({ uid: 'lt', title: 'LT大会', group_key: 'moku', group_name: '甲斐国もくもく会', keywords: ['AWS', 'LT'], ...at('2025-05-10') }),
+  ...Array.from({ length: 12 }, (_, index) => makeEvent({
+    uid: `aws-${index}`, title: `AWS 勉強会 ${index}`, group_key: 'jaws', group_name: 'JAWS-UG山梨', ...at(`2024-${String(index + 1).padStart(2, '0')}-01`),
+  })),
+];
+
+function renderSearch(path = '/search') {
+  const router = createMemoryRouter([{ path: '/search', element: <Search /> }], { initialEntries: [path] });
+  renderWithChakra(<RouterProvider router={router} />);
+  return router;
+}
+const type = (value: string) => fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+const section = (name: RegExp) => screen.findByRole('region', { name });
+
+describe('Search', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    mockMatchMedia(true);
+    vi.mocked(loadSearchData).mockReset().mockResolvedValue({ events: EVENTS, groups: GROUPS });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('入力する前は、開催予定のあるキーワードとコミュニティだけを出す', async () => {
+    renderSearch();
+    expect(within(await section(/開催予定のあるキーワード/)).getAllByRole('button').map((button) => button.textContent)).toEqual(['もくもく会']);
+    const communities = await section(/開催予定のあるコミュニティ/);
+    expect(within(communities).getByRole('link', { name: '甲斐国もくもく会' })).toHaveAttribute('href', '/groups/moku');
+    expect(within(communities).getByText('次の予定 1/9')).toBeInTheDocument();
+    expect(within(communities).queryByText('JAWS-UG山梨')).not.toBeInTheDocument();
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+  });
+
+  it('予定がないときはそう伝え、コミュニティと終了したイベントを新しい順に出す', async () => {
+    renderSearch('/search?q=aws');
+    expect(await section(/これからのイベント/)).toHaveTextContent('「aws」の開催予定は、いまこのサイトに載っていません');
+
+    const communities = await section(/^コミュニティ/);
+    expect(within(communities).getAllByRole('link').map((link) => link.textContent)).toEqual(['JAWS-UG山梨']);
+    expect(communities).toHaveTextContent('直近の開催 2024年12月');
+
+    const past = await section(/終了したイベント/);
+    expect(within(past).getAllByRole('heading', { level: 3 })).toHaveLength(10);
+    expect(within(past).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent('LT大会');
+    fireEvent.click(within(past).getByRole('button', { name: 'さらに表示' }));
+    await waitFor(() => expect(within(past).getAllByRole('heading', { level: 3 })).toHaveLength(13));
+    expect(within(past).queryByRole('button', { name: 'さらに表示' })).not.toBeInTheDocument();
+  });
+
+  it('当たった部分に印を付け、題名に当たっていなければキーワードを添える', async () => {
+    renderSearch('/search?q=LT大会 aws');
+    const past = await section(/終了したイベント/);
+    expect([...past.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['LT大会', 'AWS']);
+    expect(screen.queryByRole('region', { name: /^コミュニティ/ })).not.toBeInTheDocument();
+  });
+
+  it('入力に合わせて結果と URL を変え、消すと最初の画面に戻る', async () => {
+    const router = renderSearch();
+    await section(/開催予定のあるキーワード/);
+    type('もくもく');
+    expect(await section(/これからのイベント/)).toHaveTextContent('もくもく会 #10');
+    await waitFor(() => expect(router.state.location.search).toBe(`?${new URLSearchParams({ q: 'もくもく' })}`));
+
+    fireEvent.click(screen.getByRole('button', { name: '入力を消す' }));
+    expect(await section(/開催予定のあるキーワード/)).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+  });
+
+  it('キーワードを押すと検索し、「戻る」で候補に戻る', async () => {
+    const router = renderSearch();
+    fireEvent.click(await screen.findByRole('button', { name: 'もくもく会' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('もくもく会');
+    expect(await section(/これからのイベント/)).toBeInTheDocument();
+
+    await router.navigate(-1);
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''));
+    expect(await section(/開催予定のあるキーワード/)).toBeInTheDocument();
+  });
+
+  it('何も見つからなければ、そう伝えて候補を出す', async () => {
+    renderSearch('/search?q=zzz');
+    expect(await screen.findByText(/「zzz」に当てはまるイベントやコミュニティは見つかりませんでした/)).toBeInTheDocument();
+    expect(await section(/開催予定のあるキーワード/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /これからのイベント/ })).not.toBeInTheDocument();
+  });
+
+  it('読み込めなければエラーを出し、「見つかりません」とは言わない', async () => {
+    vi.mocked(loadSearchData).mockRejectedValue(new Error('Network Error'));
+    renderSearch('/search?q=aws');
+    expect(await screen.findByText(/Network Error/)).toBeInTheDocument();
+    expect(screen.queryByText(/見つかりませんでした/)).not.toBeInTheDocument();
+  });
+});

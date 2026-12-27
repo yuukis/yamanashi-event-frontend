@@ -24,12 +24,13 @@ import {
 } from '@chakra-ui/react';
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
-import { FiArchive, FiArrowRight, FiBell, FiGrid, FiMail, FiMonitor, FiSearch, FiStar } from 'react-icons/fi';
+import { FiArchive, FiArrowRight, FiBell, FiCalendar, FiGrid, FiMail, FiMonitor, FiSearch, FiStar } from 'react-icons/fi';
 import { SiteHeader, SiteFooter } from '../components/Site';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { PageIntro } from '../components/PageLayout';
 import { SyncButton } from '../components/Sync';
+import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
@@ -219,7 +220,10 @@ function Guide() {
 
           <GuideSection id={'guide-usage'} title={'このサイトの使い方'}>
             <UnorderedList styleType={'none'} m={'0'} {...CARD_PROPS} px={{ base: '4', md: '5' }}>
-              <UsageRow icon={<FiSearch size={20} />} title={'開催予定を探す'} link={<TextLink href={'/'}>開催予定</TextLink>}>
+              <UsageRow icon={<FiSearch size={20} />} title={'イベントを検索する'} link={<TextLink href={SEARCH_PATH}>検索</TextLink>}>
+                イベント名・場所・コミュニティ・キーワードで、過去のイベントもまとめて探せます。画面上部の虫めがねからも開けます。
+              </UsageRow>
+              <UsageRow icon={<FiCalendar size={20} />} title={'開催予定を探す'} link={<TextLink href={'/'}>開催予定</TextLink>}>
                 日付・エリア・コミュニティ・キーワードで絞り込めます。
               </UsageRow>
               <UsageRow icon={<FiGrid size={20} />} title={'コミュニティから探す'} link={<TextLink href={'/groups'}>コミュニティ</TextLink>}>

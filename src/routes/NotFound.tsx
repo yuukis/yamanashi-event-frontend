@@ -1,8 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
 import { Box, Container, Flex, LinkBox, LinkOverlay, SimpleGrid, Text } from '@chakra-ui/react';
-import { FiArchive, FiBookOpen, FiCalendar, FiGrid } from 'react-icons/fi';
+import { FiArchive, FiBookOpen, FiCalendar, FiGrid, FiSearch } from 'react-icons/fi';
 import { SiteHeader, SiteFooter } from '../components/Site';
 import { PageIntro } from '../components/PageLayout';
+import { useNoIndex } from '../utils/useNoIndex';
+import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { VOICE_HEADING_PROPS } from '../voiceText';
@@ -10,22 +12,12 @@ import { VOICE_HEADING_PROPS } from '../voiceText';
 type Destination = { href: string; title: string; description: string; icon: ReactNode };
 
 const DESTINATIONS: Destination[] = [
+  { href: SEARCH_PATH, title: 'イベントを検索', description: '名前や場所、キーワードから探す', icon: <FiSearch size={20} /> },
   { href: '/', title: '今後の開催予定', description: 'これから山梨で開かれるイベント', icon: <FiCalendar size={20} /> },
   { href: '/groups', title: 'コミュニティ', description: '山梨で活動しているコミュニティ', icon: <FiGrid size={20} /> },
   { href: '/events', title: 'イベントアーカイブ', description: '過去のイベントを年ごとに', icon: <FiArchive size={20} /> },
   { href: '/guide', title: 'はじめての方へ', description: 'このサイトの使い方と参加のしかた', icon: <FiBookOpen size={20} /> },
 ];
-
-// 本番では存在しない URL にも 200 で index.html が返るので、検索エンジンに載らないよう noindex を出す。
-function useNoIndex() {
-  useEffect(() => {
-    const meta = document.createElement('meta');
-    meta.name = 'robots';
-    meta.content = 'noindex';
-    document.head.appendChild(meta);
-    return () => meta.remove();
-  }, []);
-}
 
 function NotFound() {
   useNoIndex();
@@ -43,10 +35,12 @@ function NotFound() {
                    />
         <Box as={'main'} mt={{ base: '6', md: '8' }}>
           <SimpleGrid as={'ul'} listStyleType={'none'} m={'0'} columns={{ base: 1, md: 2 }} spacing={{ base: '2.5', md: '4' }}>
-            {DESTINATIONS.map((destination) => (
+            {DESTINATIONS.map((destination, index) => (
               <LinkBox as={'li'}
                        key={destination.href}
                        data-group
+                       // 数が奇数なので、いちばん試してほしい検索を横いっぱいにする
+                       gridColumn={{ md: index === 0 ? 'span 2' : undefined }}
                        bg={'bg.surface'}
                        border={'1px solid'}
                        borderColor={'border.default'}

@@ -15,6 +15,7 @@ https://hub.yamanashi.dev
 - **Event listing** - Browse upcoming and past tech events in Yamanashi, grouped by year, with today's/ongoing events highlighted.
 - **Event details panel** - Pressing an event card opens a panel within the site (a side panel on screens 1280px or wider, a bottom sheet otherwise) with the date, venue, number of participants and the beginning of the description, and leads to the organizer's page to read on and apply. Cards of events that have not ended also link straight to that page.
 - **Filter by keyword or community** - Narrow down events by keyword tag or by the community (group) hosting them.
+- **Search** - A `/search` page, opened from the magnifier icon in the header, that searches upcoming and past events and communities by title, venue, community name and keyword. The full history is fetched only on this page and reused within the same tab for 10 minutes.
 - **Event calendar** - View a monthly mini calendar of events from the header, with a shareable iCalendar URL to subscribe from external calendar apps.
 - **New event indicators** - Newly added events are marked with a "NEW"/"新着あり" badge and an unread dot on the notification bell.
 - **Push notifications** - Opt in to browser push notifications so you don't miss newly added events.
