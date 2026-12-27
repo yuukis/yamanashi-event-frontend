@@ -46,33 +46,33 @@ const MUNICIPALITY_AREA: Record<string, AreaKey> = {
 // connpass の一部イベントはローマ字住所(例: "2-chōme-35-1 Marunouchi, Kofu
 // Yamanashi")で登録されているため、末尾の「, <市区町村> Yamanashi」からも
 // 判定できるようにする。
-const ROMAJI_MUNICIPALITY_AREA: Record<string, AreaKey> = {
-  kofu: 'kofu',
-  fuefuki: 'kofu',
-  koshu: 'kofu',
-  kai: 'kofu',
-  chuo: 'kofu',
-  showa: 'kofu',
-  nirasaki: 'kyohoku-kyosai',
-  hokuto: 'kyohoku-kyosai',
-  'minami-alps': 'kyohoku-kyosai',
-  ichikawamisato: 'kyonan',
-  hayakawa: 'kyonan',
-  minobu: 'kyonan',
-  nanbu: 'kyonan',
-  fujikawa: 'kyonan',
-  otsuki: 'tobu-fujigoko',
-  tsuru: 'tobu-fujigoko',
-  uenohara: 'tobu-fujigoko',
-  kosuge: 'tobu-fujigoko',
-  tabayama: 'tobu-fujigoko',
-  nishikatsura: 'tobu-fujigoko',
-  doshi: 'tobu-fujigoko',
-  fujiyoshida: 'tobu-fujigoko',
-  fujikawaguchiko: 'tobu-fujigoko',
-  yamanakako: 'tobu-fujigoko',
-  oshino: 'tobu-fujigoko',
-  narusawa: 'tobu-fujigoko',
+const ROMAJI_MUNICIPALITY: Record<string, string> = {
+  kofu: '甲府市',
+  fuefuki: '笛吹市',
+  koshu: '甲州市',
+  kai: '甲斐市',
+  chuo: '中央市',
+  showa: '昭和町',
+  nirasaki: '韮崎市',
+  hokuto: '北杜市',
+  'minami-alps': '南アルプス市',
+  ichikawamisato: '市川三郷町',
+  hayakawa: '早川町',
+  minobu: '身延町',
+  nanbu: '南部町',
+  fujikawa: '富士川町',
+  otsuki: '大月市',
+  tsuru: '都留市',
+  uenohara: '上野原市',
+  kosuge: '小菅村',
+  tabayama: '丹波山村',
+  nishikatsura: '西桂町',
+  doshi: '道志村',
+  fujiyoshida: '富士吉田市',
+  fujikawaguchiko: '富士河口湖町',
+  yamanakako: '山中湖村',
+  oshino: '忍野村',
+  narusawa: '鳴沢村',
 };
 
 // 「山梨県」等の都道府県名は市区町村名に連結してしまわないよう文字クラスから除外する。
@@ -87,6 +87,12 @@ export function getEventMunicipality(event: ApiEvent): string | null {
   }
   const match = address.match(MUNICIPALITY_PATTERN);
   return match && MUNICIPALITY_AREA[match[1]] ? match[1] : null;
+}
+
+// ローマ字の住所にある市町村の、日本語での名前。
+export function getRomajiMunicipality(event: ApiEvent): string | null {
+  const name = event.address?.match(ROMAJI_PATTERN)?.[1].trim().toLowerCase();
+  return (name && ROMAJI_MUNICIPALITY[name]) || null;
 }
 
 const HOME_PREFECTURE = '山梨県';
@@ -123,12 +129,9 @@ export function getEventArea(event: ApiEvent): AreaKey {
         return area;
       }
     }
-    const romajiMatch = address.match(ROMAJI_PATTERN);
-    if (romajiMatch) {
-      const area = ROMAJI_MUNICIPALITY_AREA[romajiMatch[1].trim().toLowerCase()];
-      if (area) {
-        return area;
-      }
+    const romajiMunicipality = getRomajiMunicipality(event);
+    if (romajiMunicipality) {
+      return MUNICIPALITY_AREA[romajiMunicipality];
     }
   }
 

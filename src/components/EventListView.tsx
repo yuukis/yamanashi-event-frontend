@@ -2,6 +2,7 @@ import { Box, Stack } from '@chakra-ui/react';
 import { AnimatePresence } from 'framer-motion';
 import { AnimatedEventItem } from './AnimatedEventItem';
 import { EventListCard, EventListRow, SkeletonEventListCard, SkeletonEventListRows } from './EventListCard';
+import type { SearchTerm } from '../utils/searchText';
 import type { EventWithGroup } from '../types/events';
 
 export type EventListItem = {
@@ -24,6 +25,8 @@ type EventListViewProps = {
   summaryDescriptionYear?: number;
   // コミュニティ名を出すか(1つのコミュニティのページでは false)
   showGroupName?: boolean;
+  // 検索した言葉。当たった部分に色を付ける(row だけ)
+  searchTerms?: SearchTerm[];
 };
 
 export function EventListView({
@@ -34,6 +37,7 @@ export function EventListView({
   enableSummarizer,
   summaryDescriptionYear,
   showGroupName = true,
+  searchTerms,
 }: EventListViewProps) {
   if (layout === 'row') {
     return (
@@ -56,6 +60,7 @@ export function EventListView({
                             enableSummarizer={enableSummarizer}
                             summaryDescriptionYear={itemSummaryDescriptionYear ?? summaryDescriptionYear}
                             showGroupName={showGroupName}
+                            searchTerms={searchTerms}
                             />
             </AnimatedEventItem>
           ))}

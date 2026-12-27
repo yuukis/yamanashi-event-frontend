@@ -127,6 +127,20 @@ export async function fetchEventsByYear(year: number): Promise<{ events: ApiEven
   };
 }
 
+// 記録のある最初の年。main.tsx の START_YEAR と同じ
+const FIRST_EVENT_YEAR = 2010;
+
+// 過去から今後の予定まで、全期間のイベント。API では重い部類の処理なので、検索ページでだけ使い、
+// 続けて使うときは取り直さない(searchData.ts)。
+export async function fetchAllEvents(): Promise<ApiEvent[]> {
+  const toYear = new Date().getFullYear() + 1;
+  const res = await axios.get(`${EVENTS_API_URL}/range/from/${FIRST_EVENT_YEAR}/1/to/${toYear}/12`, {
+    params: { fields: EVENTS_FIELDS },
+    timeout: REQUEST_TIMEOUT_MS,
+  });
+  return ensureArray<ApiEvent>(res.data).map(sanitizeEventUrls);
+}
+
 // 開催時期によらず、中止になったものも含めて1件を引く。見つからなければ null。
 // 説明文も一緒に受け取り、あとから取得し直さずに済むようにする。
 export async function fetchEvent(uid: string): Promise<{ event: ApiEvent; lastModified: string | null } | null> {

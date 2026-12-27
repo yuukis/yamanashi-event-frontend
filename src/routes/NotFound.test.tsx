@@ -13,6 +13,7 @@ describe('NotFound', () => {
     renderWithChakra(<NotFound />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'ページが見つかりませんでした' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'イベントを検索' })).toHaveAttribute('href', '/search');
     expect(screen.getByRole('link', { name: '今後の開催予定' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'コミュニティ' })).toHaveAttribute('href', '/groups');
     expect(screen.getByRole('link', { name: 'イベントアーカイブ' })).toHaveAttribute('href', '/events');

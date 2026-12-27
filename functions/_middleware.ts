@@ -9,6 +9,7 @@ import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGro
 import { SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
+import { isSearchPath, SEARCH_META } from '../shared/searchMeta';
 import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, type EventMeta } from '../shared/eventMeta';
 import { buildEventPageUrl, getEventUidFromCalendarPath, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
 import { buildEventIcs } from '../src/utils/eventCalendar';
@@ -133,6 +134,9 @@ const handleRequest: PagesFunction = async (context) => {
   // bot かどうかによらず入れる(recap と同じ。UA で見分けられない共有先もあるため)。
   if (isSlidesPath(url.pathname)) {
     return injectMetaOnly(await next(), buildSlidesPageData(url.search));
+  }
+  if (isSearchPath(url.pathname)) {
+    return injectMetaOnly(await next(), SEARCH_META);
   }
   const ua = request.headers.get('user-agent') ?? '';
   if (isEventPagePath(url.pathname)) {

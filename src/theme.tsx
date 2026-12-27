@@ -101,6 +101,8 @@ const theme = extendTheme({
         impactSubtleHover: { default: '#f3e6d3', _dark: 'rgba(255, 110, 97, 0.2)' },
         impactMuted: { default: 'impact.100', _dark: 'rgba(255, 110, 97, 0.22)' },
         primarySubtle: { default: '#eaf6fb', _dark: 'rgba(74, 191, 227, 0.14)' },
+        // 検索に当たった文字の地。primaryMuted だと、並んだときに文字より地が目立つ
+        highlight: { default: '#d3eef8', _dark: 'rgba(74, 191, 227, 0.24)' },
         primaryMuted: { default: 'primary.100', _dark: 'rgba(74, 191, 227, 0.24)' },
         secondarySubtle: { default: '#eefaea', _dark: 'rgba(165, 222, 140, 0.12)' },
         secondaryMuted: { default: 'secondary.100', _dark: 'rgba(165, 222, 140, 0.22)' },

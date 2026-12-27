@@ -9,6 +9,7 @@ import Root from './routes/Root.jsx'
 import List from './routes/List.jsx'
 import Events from './routes/Events.jsx'
 import Event from './routes/Event.jsx'
+import Search from './routes/Search.jsx'
 import Groups from './routes/Groups.jsx'
 import Group from './routes/Group.jsx'
 import Guide from './routes/Guide.jsx'
@@ -64,6 +65,10 @@ const router = createBrowserRouter([
   {
     path: "/recap/:year",
     element: <Recap />,
+  },
+  {
+    path: "/search",
+    element: <Search />,
   },
   {
     path: "/groups",

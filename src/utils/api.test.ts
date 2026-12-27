@@ -4,6 +4,7 @@ import {
   fetchEvents,
   fetchUpcomingEvents,
   fetchEventsByYear,
+  fetchAllEvents,
   fetchGroupEvents,
   fetchEvent,
   fetchEventDescription,
@@ -230,6 +231,19 @@ describe('fetchUpcomingEvents', () => {
 
     await expect(plainRequest).resolves.toEqual({ events: [{ uid: 'a' }], lastModified: null });
     await expect(upcomingRequest).resolves.toEqual({ events: [{ uid: 'b' }], lastModified: null });
+  });
+});
+
+describe('fetchAllEvents', () => {
+  it('記録のある最初の年から来年末までを、1回でまとめて取る', async () => {
+    vi.mocked(axios.get).mockReset().mockResolvedValue({ data: [{ uid: 'a' }], headers: {} });
+
+    expect(await fetchAllEvents()).toEqual([{ uid: 'a' }]);
+    expect(axios.get).toHaveBeenCalledTimes(1);
+    expect(axios.get).toHaveBeenCalledWith(
+      `${EVENTS_API_URL}/range/from/2010/1/to/${new Date().getFullYear() + 1}/12`,
+      { params: { fields: EVENTS_FIELDS }, timeout: REQUEST_TIMEOUT_MS },
+    );
   });
 });
 

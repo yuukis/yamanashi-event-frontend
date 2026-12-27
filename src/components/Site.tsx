@@ -1,5 +1,5 @@
 import icon from "../assets/images/icon.png"
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { NotificationButton } from '../components/Notification';
 import { FujiBackdrop } from './FujiBackdrop';
 import { useSyncCodeFromUrl } from '../utils/sync';
@@ -33,7 +33,7 @@ import {
 } from '@chakra-ui/react';
 import { RepeatClockIcon } from "@chakra-ui/icons";
 import { Github, Calendar3, ChevronRight } from '@chakra-icons/bootstrap';
-import { FiCopy, FiCheck, FiCalendar } from 'react-icons/fi';
+import { FiCopy, FiCheck, FiCalendar, FiSearch } from 'react-icons/fi';
 import { SiGoogle, SiApple } from 'react-icons/si';
 import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
 import { FaXTwitter } from 'react-icons/fa6';
@@ -55,6 +55,7 @@ import {
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
 import { REPORTS_PATH } from '../utils/eventReports';
 import { SLIDES_PATH } from '../utils/slides';
+import { SEARCH_INPUT_ID, SEARCH_PATH } from '../utils/siteSearch';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 import { formatLastModified } from '../utils/lastModified';
@@ -88,6 +89,7 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
              px={'4'}
              py={{base: '1', md: '3'}}
              direction={'row'}
+             spacing={{base: '0', md: '2'}}
              alignItems={'center'}
              bg={'bg.surface'}
              >
@@ -102,6 +104,7 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
                        fontWeight={'normal'}
                        lineHeight={'1.2'}
                        noOfLines={1}
+                       sx={{'@media screen and (max-width: 374px)': {fontSize: '0.9375rem'}}}
                        >
                 <strong>Yamanashi</strong> Developer Hub
               </Heading>
@@ -134,8 +137,12 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
           ))}
         </HStack>
         <Spacer />
-        <ICalendarButton />
-        <NotificationButton />
+        {/* スマホではサイト名が切れないよう、ボタンの間を詰めて右端へ寄せる */}
+        <HStack spacing={{base: '0', md: '2'}} mr={{base: '-3', md: '0'}} flexShrink={0}>
+          <ICalendarButton />
+          <SearchLinkButton />
+          <NotificationButton />
+        </HStack>
       </Stack>
       <Stack spacing={'2px'}>
         <Box h={'1px'} bg={'impact.500'} />
@@ -281,6 +288,28 @@ export function SiteFooter() {
         </HStack>
       </Stack>
     </Box>
+  );
+}
+
+// 検索ページへのリンク。検索ページにいるときは、開き直さずに入力欄へ移る。
+function SearchLinkButton() {
+  return (
+    <IconButton as={'a'}
+                href={SEARCH_PATH}
+                aria-label={'イベントを検索'}
+                title={'イベントを検索'}
+                icon={<FiSearch size={18} />}
+                variant={'ghost'}
+                onClick={(event: MouseEvent<HTMLElement>) => {
+                  const input = document.getElementById(SEARCH_INPUT_ID);
+                  const opensNewTab = event.metaKey || event.ctrlKey || event.shiftKey;
+                  if (input && !opensNewTab) {
+                    event.preventDefault();
+                    window.scrollTo(0, 0);
+                    input.focus({ preventScroll: true });
+                  }
+                }}
+                />
   );
 }
 
