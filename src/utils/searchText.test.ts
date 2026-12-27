@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { foldText, matchesSearchTerm, parseSearchQuery, splitByMatches } from './searchText';
+import { dropUnfinishedRomaji, foldText, matchesSearchTerm, parseSearchQuery, splitByMatches } from './searchText';
 
 const matches = (text: string, query: string, mode?: 'word' | 'anywhere') => (
   parseSearchQuery(query).every((term) => matchesSearchTerm(text, term, mode))
@@ -60,6 +60,19 @@ describe('parseSearchQuery', () => {
     expect(matches('甲府でラズパイ勉強会', 'raspberry pi 甲府')).toBe(true);
     expect(matches('ラズパイ勉強会', 'raspberry pi 甲府')).toBe(false);
     expect(parseSearchQuery('raspberry pico')).toEqual([['raspberry'], ['pico']]);
+  });
+});
+
+describe('dropUnfinishedRomaji', () => {
+  it.each([
+    ['もくｍ', 'もく'],
+    ['もくm', 'もく'],
+    ['ｋ', ''],
+    ['aws ｋ', 'aws '],
+    ['もくもく', 'もくもく'],
+    ['aws', 'aws'],
+  ])('%s は %s として探す', (text, expected) => {
+    expect(dropUnfinishedRomaji(text)).toBe(expected);
   });
 });
 

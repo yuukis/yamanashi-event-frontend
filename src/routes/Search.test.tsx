@@ -8,7 +8,7 @@ import Search from './Search';
 
 const NOW = new Date('2026-12-27T12:00:00+09:00');
 
-vi.mock('../utils/searchData', () => ({ loadSearchData: vi.fn() }));
+vi.mock('../utils/searchData', () => ({ loadSearchData: vi.fn(), SEARCH_DATA_MAX_AGE_MS: 600000 }));
 vi.mock('../utils/nowTicker', () => ({ subscribeNow: () => () => {}, getNow: () => NOW }));
 vi.mock('../components/Site', () => ({ SiteHeader: () => null, SiteFooter: () => null }));
 
@@ -38,7 +38,7 @@ describe('Search', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(NOW);
     mockMatchMedia(true);
-    vi.mocked(loadSearchData).mockReset().mockResolvedValue({ events: EVENTS, groups: GROUPS });
+    vi.mocked(loadSearchData).mockReset().mockResolvedValue({ events: EVENTS, groups: GROUPS, savedAt: NOW.getTime() });
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -111,6 +111,42 @@ describe('Search', () => {
     expect(router.state.location.search).toBe('?q=aw');
     fireEvent.click(within(past).getAllByRole('heading', { level: 3 })[0]);
     expect(router.state.location.search).toBe('?q=aws');
+  });
+
+  it('日本語の変換中は、打ちかけのローマ字を無視して探す', async () => {
+    renderSearch('/search?q=もく');
+    await section(/これからのイベント/);
+    fireEvent.compositionStart(screen.getByRole('searchbox'));
+    type('もくｍ');
+    expect(screen.getByRole('searchbox')).toHaveValue('もくｍ');
+    expect(screen.getByText(/#10/)).toBeInTheDocument();
+    expect(screen.queryByText(/見つかりませんでした/)).not.toBeInTheDocument();
+    // 変換を終えたら、打ったとおりに探す
+    fireEvent.compositionEnd(screen.getByRole('searchbox'));
+    expect(await screen.findByText(/「もくｍ」に当てはまる/)).toBeInTheDocument();
+  });
+
+  it('戻ってきたときにデータが古ければ1回だけ取り直し、失敗しても前の結果を残す', async () => {
+    renderSearch('/search?q=ruby');
+    await screen.findByText(/「ruby」に当てはまる/);
+    const comeBack = () => fireEvent(document, new Event('visibilitychange'));
+    comeBack();
+    expect(loadSearchData).toHaveBeenCalledTimes(1);
+
+    const later = NOW.getTime() + 600000;
+    vi.setSystemTime(later);
+    vi.mocked(loadSearchData).mockRejectedValueOnce(new Error('Network Error'));
+    comeBack();
+    await waitFor(() => expect(loadSearchData).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Network Error/)).not.toBeInTheDocument();
+    await Promise.resolve();
+
+    const added = makeEvent({ uid: 'ruby', title: 'Ruby の会', ...at('2027-01-20') });
+    vi.mocked(loadSearchData).mockResolvedValue({ events: [...EVENTS, added], groups: GROUPS, savedAt: later });
+    comeBack();
+    expect(await section(/これからのイベント/)).toHaveTextContent('Ruby の会');
+    comeBack();
+    expect(loadSearchData).toHaveBeenCalledTimes(3);
   });
 
   it('キーワードを押すと検索し、「戻る」で候補に戻る', async () => {

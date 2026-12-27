@@ -61,6 +61,13 @@ export function parseSearchQuery(query: string): SearchTerm[] {
     .map((term) => SPELLINGS.find((spellings) => spellings.includes(term)) ?? [term]);
 }
 
+// 日本語の変換中に、かなになる前の打ちかけのローマ字(「もくｍ」の「ｍ」)を除く。
+// そのまま探すと、1文字打つたびに「見つかりません」と結果が入れ替わる。
+export function dropUnfinishedRomaji(text: string): string {
+  // 後読み (?<=) は、古い Safari でサイト全体が動かなくなるので使わない
+  return text.replace(/[ａ-ｚＡ-Ｚ]+$/, '').replace(/([ぁ-ゖァ-ヺー一-龠々])[a-zA-Z]+$/, '$1');
+}
+
 // 'word': 英数字で始まる語は、単語の先頭からだけ当てる(「go」で Django を出さない)
 // 'anywhere': 単語の途中でも当てる(コミュニティ名。「AWS」で JAWS-UG山梨 を出す)
 export type SearchMode = 'word' | 'anywhere';

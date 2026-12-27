@@ -36,8 +36,8 @@ import { useEventsByTiming } from '../utils/eventTiming';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { settleAfterListRendered } from '../utils/hashScroll';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
-import { loadSearchData, type SearchData } from '../utils/searchData';
-import { parseSearchQuery, type SearchTerm } from '../utils/searchText';
+import { loadSearchData, SEARCH_DATA_MAX_AGE_MS, type SearchData } from '../utils/searchData';
+import { dropUnfinishedRomaji, parseSearchQuery, type SearchTerm } from '../utils/searchText';
 import { attachGroupDates, SEARCH_INPUT_ID, searchEvents, searchGroups, type GroupWithDates } from '../utils/siteSearch';
 import { useNoIndex } from '../utils/useNoIndex';
 import type { EventWithGroup } from '../types/events';
@@ -45,7 +45,7 @@ import type { EventWithGroup } from '../types/events';
 const PAST_PAGE_SIZE = 10;
 // 1文字ごとに URL を書き換えると、Safari では短い時間の回数の上限に掛かる
 const URL_UPDATE_DELAY_MS = 300;
-const EMPTY_DATA: SearchData = { events: [], groups: [] };
+const EMPTY_DATA: SearchData = { events: [], groups: [], savedAt: 0 };
 
 type LoadState = { isLoading: boolean; data: SearchData; errorMessage: string };
 
@@ -54,6 +54,9 @@ function useSearchText() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlText = searchParams.get('q') ?? '';
   const [text, setText] = useState(urlText);
+  const [isComposing, setIsComposing] = useState(false);
+  // 実際に探す言葉。入力欄に見えている文字とは、変換中だけ違うことがある
+  const query = (isComposing ? dropUnfinishedRomaji(text) : text).trim();
   const writtenRef = useRef(urlText);
 
   // 「戻る」などで URL の側が変わったとき。自分で書いた分では入力欄を書き戻さない
@@ -65,13 +68,13 @@ function useSearchText() {
   }, [urlText]);
 
   useEffect(() => {
-    if (text.trim() === writtenRef.current.trim()) {
+    if (query === writtenRef.current.trim()) {
       return;
     }
     const write = () => {
       stop();
-      writtenRef.current = text.trim();
-      setSearchParams(text.trim() ? { q: text.trim() } : {}, { replace: true });
+      writtenRef.current = query;
+      setSearchParams(query ? { q: query } : {}, { replace: true });
     };
     const timer = setTimeout(write, URL_UPDATE_DELAY_MS);
     // 打ってすぐ結果を押したときは、待たずに書く。詳細のシートが積む履歴や、移った先からの
@@ -84,7 +87,7 @@ function useSearchText() {
       window.removeEventListener('pagehide', write);
     };
     return stop;
-  }, [text, setSearchParams]);
+  }, [query, setSearchParams]);
 
   // 候補を押したときは履歴を積み、「戻る」で候補の並びに戻れるようにする
   const pick = (value: string) => {
@@ -94,7 +97,7 @@ function useSearchText() {
     window.scrollTo(0, 0);
   };
 
-  return { text, setText, pick };
+  return { text, setText, query, setIsComposing, pick };
 }
 
 function toListItems(events: EventWithGroup[]) {
@@ -244,7 +247,7 @@ function PastResults({ events, terms }: { events: EventWithGroup[]; terms: Searc
 
 function Search() {
   useNoIndex();
-  const { text, setText, pick } = useSearchText();
+  const { text, setText, query, setIsComposing, pick } = useSearchText();
   const [{ isLoading, data, errorMessage }, setState] = useState<LoadState>({ isLoading: true, data: EMPTY_DATA, errorMessage: '' });
   const { futureEvents, pastEvents } = useEventsByTiming(data.events);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -253,27 +256,56 @@ function Search() {
     { ssr: false },
   );
 
-  const query = text.trim();
   useEffect(() => {
     document.title = `${query ? `「${query}」の検索結果` : 'イベントを検索'} - Yamanashi Developer Hub`;
   }, [query]);
 
   useEffect(() => {
     let isCancelled = false;
-    loadSearchData()
-      .then((loaded) => {
-        if (!isCancelled) {
-          setState({ isLoading: false, data: loaded, errorMessage: '' });
+    let isRunning = false;
+    let savedAt = 0;
+
+    const load = async () => {
+      if (isRunning) {
+        return;
+      }
+      isRunning = true;
+      try {
+        const loaded = await loadSearchData();
+        if (isCancelled) {
+          return;
+        }
+        const isFirst = savedAt === 0;
+        savedAt = loaded.savedAt;
+        setState({ isLoading: false, data: loaded, errorMessage: '' });
+        if (isFirst) {
           window.requestAnimationFrame(settleAfterListRendered);
         }
-      })
-      .catch((err: unknown) => {
-        if (!isCancelled) {
+      } catch (err: unknown) {
+        // 取り直しに失敗したときは、前のデータのまま使う
+        if (!isCancelled && savedAt === 0) {
           setState({ isLoading: false, data: EMPTY_DATA, errorMessage: err instanceof Error ? err.message : String(err) });
         }
-      });
+      } finally {
+        isRunning = false;
+      }
+    };
+    // 全期間の取得は重いので、開いたままでは取り直さない。離れていて戻ってきたときに、
+    // 古くなっていれば1回だけ取り直す(載っている予定を「載っていません」と出さないため)。
+    const refreshIfOld = () => {
+      if (!document.hidden && Date.now() - savedAt >= SEARCH_DATA_MAX_AGE_MS) {
+        void load();
+      }
+    };
+
+    void load();
+    document.addEventListener('visibilitychange', refreshIfOld);
+    // 「戻る」でページがそのまま復元されたとき
+    window.addEventListener('pageshow', refreshIfOld);
     return () => {
       isCancelled = true;
+      document.removeEventListener('visibilitychange', refreshIfOld);
+      window.removeEventListener('pageshow', refreshIfOld);
     };
   }, []);
 
@@ -284,7 +316,7 @@ function Search() {
     }
   }, []);
 
-  const terms = useMemo(() => parseSearchQuery(text), [text]);
+  const terms = useMemo(() => parseSearchQuery(query), [query]);
   const foundFuture = useMemo(() => searchEvents(futureEvents, terms), [futureEvents, terms]);
   const foundPast = useMemo(() => searchEvents(pastEvents, terms), [pastEvents, terms]);
   const groups = useMemo(() => attachGroupDates(data.groups, futureEvents, pastEvents), [data.groups, futureEvents, pastEvents]);
@@ -334,6 +366,8 @@ function Search() {
                      placeholder={placeholder}
                      value={text}
                      onChange={(event) => setText(event.target.value)}
+                     onCompositionStart={() => setIsComposing(true)}
+                     onCompositionEnd={() => setIsComposing(false)}
                      pl={'12'}
                      pr={'12'}
                      bg={'bg.surface'}
