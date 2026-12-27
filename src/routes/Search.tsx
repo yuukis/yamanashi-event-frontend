@@ -210,6 +210,13 @@ function SearchSuggestions({ futureEvents, groups, onPick }: {
 
 function PastResults({ events, terms }: { events: EventWithGroup[]; terms: SearchTerm[] }) {
   const [visibleCount, setVisibleCount] = useState(PAST_PAGE_SIZE);
+  // 言葉が変わったら、広げた一覧を最初の件数に戻す。key で作り直すと、開いている詳細パネルまで
+  // 開き直されて、入力欄からフォーカスを奪う。
+  const [shownTerms, setShownTerms] = useState(terms);
+  if (shownTerms !== terms) {
+    setShownTerms(terms);
+    setVisibleCount(PAST_PAGE_SIZE);
+  }
   return (
     <>
       <EventListView items={toListItems(events.slice(0, visibleCount))} layout={'row'} searchTerms={terms} enableSummarizer />
@@ -396,8 +403,7 @@ function Search() {
               )}
               {foundPast.length > 0 && (
                 <SearchSection id={'search-past'} title={'終了したイベント'} count={foundPast.length} gridArea={'past'}>
-                  {/* 言葉が変わったら、広げた一覧を最初の件数に戻す */}
-                  <PastResults key={terms.flat().join(' ')} events={foundPast} terms={terms} />
+                  <PastResults events={foundPast} terms={terms} />
                 </SearchSection>
               )}
             </Grid>

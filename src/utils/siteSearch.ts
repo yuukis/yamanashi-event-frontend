@@ -13,7 +13,10 @@ export function buildSearchPath(query: string): string {
 
 // 説明文は対象にしない。「学生」「無料」のような語が、ほとんどのイベントに当たってしまうため。
 function eventMatchesTerm(event: ApiEvent, term: SearchTerm): boolean {
-  return [event.title, event.catch, event.hash_tag, event.place, event.address, ...(event.keywords ?? [])]
+  // API のハッシュタグには「#」がないので、付けて比べる(「#jawsug」でも「jawsug」でも当たる)。
+  // 空白や「#」で区切って、いくつか書かれていることもある
+  const hashTag = event.hash_tag?.split(/[\s#＃]+/).filter(Boolean).map((tag) => `#${tag}`).join(' ');
+  return [event.title, event.catch, hashTag, event.place, event.address, ...(event.keywords ?? [])]
     .some((text) => matchesSearchTerm(text, term))
     || matchesSearchTerm(event.group_name, term, 'anywhere');
 }

@@ -40,9 +40,20 @@ const SPELLINGS: string[][] = [
 // 検索語の1語。同じ意味のつづりのどれかがあれば、当たったとみなす。
 export type SearchTerm = string[];
 
-// 空白(全角も)で区切った語ごとに分ける。
+const SPACED_SPELLINGS = SPELLINGS.flat().filter((spelling) => spelling.includes(' '));
+
+// 空白(全角も)で区切った語ごとに分ける。「Raspberry Pi」のように空白を含むつづりは、1語として扱う。
 export function parseSearchQuery(query: string): SearchTerm[] {
-  return [...new Set(foldText(query).split(/\s+/).filter(Boolean))]
+  let rest = ` ${foldText(query).split(/\s+/).filter(Boolean).join(' ')} `;
+  const words: string[] = [];
+  for (const spelling of SPACED_SPELLINGS) {
+    // 前後の空白ごと比べ、「raspberry pico」の途中では当てない
+    if (rest.includes(` ${spelling} `)) {
+      words.push(spelling);
+      rest = rest.split(` ${spelling} `).join(' ');
+    }
+  }
+  return [...new Set([...words, ...rest.split(' ').filter(Boolean)])]
     .map((term) => SPELLINGS.find((spellings) => spellings.includes(term)) ?? [term]);
 }
 

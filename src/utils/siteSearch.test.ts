@@ -21,6 +21,16 @@ describe('searchEvents', () => {
     expect(uids(searchEvents(events, parseSearchQuery('AWS 甲府')))).toEqual(['keyword']);
   });
 
+  it('ハッシュタグは「#」を付けても付けなくても当て、「#10」は題名にも当てる', () => {
+    const tagged = [makeEvent({ uid: 'tag', hash_tag: 'jawsug' }), makeEvent({ uid: 'number', title: 'もくもく会 #10' })];
+    for (const query of ['jawsug', '#jawsug', '＃JAWSUG']) {
+      expect(uids(searchEvents(tagged, parseSearchQuery(query)))).toEqual(['tag']);
+    }
+    expect(uids(searchEvents(tagged, parseSearchQuery('#10')))).toEqual(['number']);
+    const several = [makeEvent({ uid: 'several', hash_tag: 'CoderDojo  #甲府　Pepper' })];
+    expect(uids(searchEvents(several, parseSearchQuery('#coderdojo #甲府 #pepper')))).toEqual(['several']);
+  });
+
   it('何も入力していなければ何も返さない', () => {
     expect(searchEvents(events, [])).toEqual([]);
   });

@@ -52,6 +52,13 @@ describe('parseSearchQuery', () => {
     expect(parseSearchQuery('　AWS　甲府 aws ')).toEqual([['aws'], ['甲府']]);
     expect(parseSearchQuery('  ')).toEqual([]);
   });
+
+  it('空白を含むつづりを1語として扱い、読みの違いにも当てる', () => {
+    expect(matches('ラズパイ勉強会', 'Raspberry　Pi')).toBe(true);
+    expect(matches('甲府でラズパイ勉強会', 'raspberry pi 甲府')).toBe(true);
+    expect(matches('ラズパイ勉強会', 'raspberry pi 甲府')).toBe(false);
+    expect(parseSearchQuery('raspberry pico')).toEqual([['raspberry'], ['pico']]);
+  });
 });
 
 describe('splitByMatches', () => {

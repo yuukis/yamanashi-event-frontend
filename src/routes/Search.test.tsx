@@ -90,6 +90,20 @@ describe('Search', () => {
     await waitFor(() => expect(router.state.location.search).toBe(''));
   });
 
+  it('言葉を打ち足しても、残る行は作り直さず、広げた一覧だけを最初の件数に戻す', async () => {
+    renderSearch('/search?q=aw');
+    const past = await section(/終了したイベント/);
+    const rows = () => within(past).getAllByRole('heading', { level: 3 });
+    const firstRow = rows()[0];
+    fireEvent.click(within(past).getByRole('button', { name: 'さらに表示' }));
+    await waitFor(() => expect(rows()).toHaveLength(13));
+
+    type('aws');
+    // 行を作り直すと、開いている詳細パネルが入力欄からフォーカスを奪う
+    await waitFor(() => expect(rows()).toHaveLength(10));
+    expect(rows()[0]).toBe(firstRow);
+  });
+
   it('キーワードを押すと検索し、「戻る」で候補に戻る', async () => {
     const router = renderSearch();
     fireEvent.click(await screen.findByRole('button', { name: 'もくもく会' }));
