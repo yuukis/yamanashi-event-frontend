@@ -14,6 +14,7 @@ import { buildRecapMarkingPath } from '../utils/recapReturn';
 import { renderRecapImage } from '../utils/recapImage';
 import { loadLogoBackground } from '../utils/logoBackground';
 import { fitLogoInCircle, type LogoSize } from '../utils/recapLogo';
+import { MAIN_CONTENT_ID } from '../utils/layout';
 import { MAX_RECAP_NAME_LENGTH, loadRecapName, normalizeRecapName, saveRecapName } from '../utils/recapNameStore';
 import {
   RECAP_YEAR,
@@ -184,7 +185,7 @@ function RecapPage({ year }: { year: number }) {
         </a>
       </header>
 
-      <main>
+      <main id={MAIN_CONTENT_ID}>
         <section className={'recap-screen recap-hero'}>
           <p className={'recap-eyebrow'}>YEAR IN REVIEW</p>
           <h1 className={'recap-year'}>{year}</h1>

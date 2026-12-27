@@ -16,7 +16,7 @@ import { getNow } from '../utils/nowTicker';
 import { getEventUidFromKey } from '../utils/eventPage';
 import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
@@ -296,7 +296,7 @@ function Event() {
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       {!hasBand && breadcrumb}
       <Box ref={headerBoundaryRef} />
-      <Box as={'main'} mt={hasBand ? '0' : { base: '3', md: '4' }}>
+      <Box as={'main'} id={MAIN_CONTENT_ID} mt={hasBand ? '0' : { base: '3', md: '4' }}>
         {state.status === 'loading' && <EventBand breadcrumb={breadcrumb}><EventSkeleton /></EventBand>}
         {event && <EventBand breadcrumb={breadcrumb}><EventArticle key={event.uid} event={event} /></EventBand>}
         <Container maxW={CONTENT_MAX_W} px={'4'} pt={hasBand ? '8' : '0'}>

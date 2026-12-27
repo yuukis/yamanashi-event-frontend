@@ -37,7 +37,7 @@ import { buildGroupPageJsonLd } from '../utils/structuredData';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
 import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, scrollToCurrentHash, settleAfterListRendered } from '../utils/hashScroll';
-import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
+import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, MAIN_CONTENT_ID, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
 import { htmlToText } from '../utils/htmlText';
 import { CommunityLogo } from '../components/CommunityLogo';
@@ -661,7 +661,7 @@ function Group() {
               </Box>
               </Box>
 
-              <Box as={'main'} gridArea={'main'} minW={0}>
+              <Box as={'main'} id={MAIN_CONTENT_ID} gridArea={'main'} minW={0}>
                 <Box as={'section'} aria-labelledby={UPCOMING_TITLE_ID}>
                   <SectionToolbar ref={upcomingHeadingRef} isStuck={isUpcomingHeadingStuck}>
                     <SectionHeading id={UPCOMING_TITLE_ID} size={'md'} count={upcomingEvents.length}>

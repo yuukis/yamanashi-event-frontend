@@ -35,7 +35,7 @@ import { countKeywords } from '../utils/eventKeywords';
 import { useEventsByTiming } from '../utils/eventTiming';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { settleAfterListRendered } from '../utils/hashScroll';
-import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { loadSearchData, SEARCH_DATA_MAX_AGE_MS, type SearchData } from '../utils/searchData';
 import { dropUnfinishedRomaji, parseSearchQuery, type SearchTerm } from '../utils/searchText';
 import { attachGroupDates, SEARCH_INPUT_ID, searchEvents, searchGroups, type GroupWithDates } from '../utils/siteSearch';
@@ -349,7 +349,7 @@ function Search() {
   return (
     <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <Container as={'main'} maxW={CONTENT_MAX_W} px={{ base: '0', md: '4' }} pt={{ base: '5', md: '7' }}>
+      <Container as={'main'} id={MAIN_CONTENT_ID} maxW={CONTENT_MAX_W} px={{ base: '0', md: '4' }} pt={{ base: '5', md: '7' }}>
         <Stack spacing={{ base: '3', md: '4' }} maxW={{ lg: 'calc(100% - 20.5rem)' }} px={{ base: '4', md: '0' }}>
           <PageIntro title={'イベントを検索'} />
           <Box as={'form'} role={'search'} onSubmit={handleSubmit}>

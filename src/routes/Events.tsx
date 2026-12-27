@@ -11,7 +11,7 @@ import { Container, Box, Stack, Text } from '@chakra-ui/react';
 import { fetchEventsSummary } from '../utils/api';
 import { sortYearsAscending, buildHeatmapGrid, getMaxHeatmapCount } from '../utils/eventsSummary';
 import { buildYearArchiveJsonLd } from '../utils/structuredData';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import type { ApiEventsSummary, ApiHeatmapBucket } from '../types/events';
 
 const SKELETON_ROW_COUNT = 8;
@@ -90,7 +90,7 @@ function Events() {
       </Container>
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '4', md: '4' }}>
         <Box ref={headerBoundaryRef} />
-        <Stack as={'main'} spacing={'8'}>
+        <Stack as={'main'} id={MAIN_CONTENT_ID} spacing={'8'}>
           {data.errorMessage ? (
             <Box ml={{base: '4', md: '0'}} mr={{base: '4', md: '0'}}>
               <ErrorEventBody message={data.errorMessage} />
