@@ -1,3 +1,4 @@
+import { getRomajiMunicipality } from './eventAreas';
 import { matchesSearchTerm, type SearchTerm } from './searchText';
 import { sortByStartedAtAsc, sortByStartedAtDesc } from './eventSort';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
@@ -16,7 +17,7 @@ function eventMatchesTerm(event: ApiEvent, term: SearchTerm): boolean {
   // API のハッシュタグには「#」がないので、付けて比べる(「#jawsug」でも「jawsug」でも当たる)。
   // 空白や「#」で区切って、いくつか書かれていることもある
   const hashTag = event.hash_tag?.split(/[\s#＃]+/).filter(Boolean).map((tag) => `#${tag}`).join(' ');
-  return [event.title, event.catch, hashTag, event.place, event.address, ...(event.keywords ?? [])]
+  return [event.title, event.catch, hashTag, event.place, event.address, getRomajiMunicipality(event), ...(event.keywords ?? [])]
     .some((text) => matchesSearchTerm(text, term))
     || matchesSearchTerm(event.group_name, term, 'anywhere');
 }

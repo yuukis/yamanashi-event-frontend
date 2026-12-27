@@ -31,6 +31,12 @@ describe('searchEvents', () => {
     expect(uids(searchEvents(several, parseSearchQuery('#coderdojo #甲府 #pepper')))).toEqual(['several']);
   });
 
+  it('ローマ字の住所のイベントも、日本語の地名で当てる', () => {
+    const romaji = [makeEvent({ uid: 'romaji', address: '1610 Kamiimasuwa, Minami-Alps Yamanashi' })];
+    expect(uids(searchEvents(romaji, parseSearchQuery('南アルプス')))).toEqual(['romaji']);
+    expect(searchEvents(romaji, parseSearchQuery('甲府'))).toEqual([]);
+  });
+
   it('何も入力していなければ何も返さない', () => {
     expect(searchEvents(events, [])).toEqual([]);
   });

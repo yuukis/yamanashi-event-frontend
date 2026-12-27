@@ -68,11 +68,22 @@ function useSearchText() {
     if (text.trim() === writtenRef.current.trim()) {
       return;
     }
-    const timer = setTimeout(() => {
+    const write = () => {
+      stop();
       writtenRef.current = text.trim();
       setSearchParams(text.trim() ? { q: text.trim() } : {}, { replace: true });
-    }, URL_UPDATE_DELAY_MS);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(write, URL_UPDATE_DELAY_MS);
+    // 打ってすぐ結果を押したときは、待たずに書く。詳細のシートが積む履歴や、移った先からの
+    // 「戻る」が、打つ前の言葉のままにならないようにする。押した先の処理より先に受け取る
+    window.addEventListener('click', write, true);
+    window.addEventListener('pagehide', write);
+    const stop = () => {
+      clearTimeout(timer);
+      window.removeEventListener('click', write, true);
+      window.removeEventListener('pagehide', write);
+    };
+    return stop;
   }, [text, setSearchParams]);
 
   // 候補を押したときは履歴を積み、「戻る」で候補の並びに戻れるようにする

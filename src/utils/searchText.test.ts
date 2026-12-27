@@ -40,6 +40,8 @@ describe('matchesSearchTerm', () => {
   it('英語の表記とカタカナの読みの、どちらでも当てる', () => {
     expect(matches('WordPress Meetup', 'ワードプレス')).toBe(true);
     expect(matches('ワードプレスの会', 'wordpress')).toBe(true);
+    expect(matches('コーダー道場甲府', 'CoderDojo')).toBe(true);
+    expect(matches('CoderDojo韮崎', 'コーダー道場')).toBe(true);
   });
 
   it('文字がなければ当てない', () => {

@@ -18,15 +18,19 @@ export function foldText(text: string): string {
 }
 
 // 英語の表記とカタカナの読み。どちらで入力しても、両方を探す。
+// API がキーワードの別名を返すまでのつなぎ。語の管理は API の辞書(app/keywords.yaml)に寄せたいので、
+// ここには、実際に困る語だけを足す(yamanashi-event-api の Issue 47)。
 const SPELLINGS: string[][] = [
   ['Android', 'アンドロイド'],
   ['Arduino', 'アルデュイーノ'],
+  ['CoderDojo', 'コーダー道場'],
   ['Docker', 'ドッカー'],
   ['Excel', 'エクセル'],
   ['GitHub', 'ギットハブ'],
   ['JavaScript', 'ジャバスクリプト'],
   ['kintone', 'キントーン'],
   ['Linux', 'リナックス'],
+  ['Meetup', 'ミートアップ'],
   ['Python', 'パイソン'],
   ['Raspberry Pi', 'ラズベリーパイ', 'ラズパイ'],
   ['Ruby', 'ルビー'],

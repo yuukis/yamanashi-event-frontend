@@ -104,6 +104,15 @@ describe('Search', () => {
     expect(rows()[0]).toBe(firstRow);
   });
 
+  it('打ってすぐ結果を押しても、押した先の処理より前に URL を書き換える', async () => {
+    const router = renderSearch('/search?q=aw');
+    const past = await section(/終了したイベント/);
+    type('aws');
+    expect(router.state.location.search).toBe('?q=aw');
+    fireEvent.click(within(past).getAllByRole('heading', { level: 3 })[0]);
+    expect(router.state.location.search).toBe('?q=aws');
+  });
+
   it('キーワードを押すと検索し、「戻る」で候補に戻る', async () => {
     const router = renderSearch();
     fireEvent.click(await screen.findByRole('button', { name: 'もくもく会' }));
