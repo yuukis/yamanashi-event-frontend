@@ -27,7 +27,7 @@ function NotFound() {
   }, []);
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '6', md: '10' }}>
         <PageIntro title={'ページが見つかりませんでした'}
@@ -71,8 +71,8 @@ function NotFound() {
             ))}
           </SimpleGrid>
         </Box>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

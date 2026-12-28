@@ -1,16 +1,16 @@
 import { Box } from '@chakra-ui/react';
 import type { BoxProps } from '@chakra-ui/react';
 
-// 富士山の影絵。画面の右下に固定し、カードや文字より奥(背景の手前)に置く。
-// 親のページが `isolation: isolate` で重なりの文脈を作っていることが前提で、
-// そうでないページではページの背景に隠れて見えないだけになる。
+// 富士山の影絵。フッター(画面幅いっぱい)の右下に置き、フッターの文字より奥(背景の手前)に敷く。
+// 画面に固定すると本文と重なって読みにくくなるので、フッターの中だけに収める。
+// 親(フッター)が `position: relative` と `isolation: isolate` を持っていることが前提。
 export function FujiBackdrop(props: BoxProps) {
   return (
-    <Box position={'fixed'}
+    <Box position={'absolute'}
          right={'0'}
          bottom={'0'}
          zIndex={-1}
-         w={{ base: '320px', md: '440px', xl: '560px' }}
+         w={{ base: '280px', md: '400px' }}
          maxW={'70vw'}
          pointerEvents={'none'}
          aria-hidden

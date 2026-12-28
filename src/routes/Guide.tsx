@@ -173,7 +173,7 @@ function Guide() {
   }, []);
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'はじめての方へ', href: '/guide' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
@@ -348,8 +348,8 @@ function Guide() {
             </Box>
           </GuideSection>
         </Stack>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

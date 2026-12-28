@@ -347,7 +347,7 @@ function Search() {
   }
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <Container as={'main'} maxW={CONTENT_MAX_W} px={{ base: '0', md: '4' }} pt={{ base: '5', md: '7' }}>
         <Stack spacing={{ base: '3', md: '4' }} maxW={{ lg: 'calc(100% - 20.5rem)' }} px={{ base: '4', md: '0' }}>
@@ -454,8 +454,8 @@ function Search() {
             </Grid>
           )}
         </Box>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }
