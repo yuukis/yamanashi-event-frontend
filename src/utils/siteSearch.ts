@@ -29,11 +29,25 @@ export function searchEvents<T extends ApiEvent>(events: T[], terms: SearchTerm[
 
 // コミュニティは、コミュニティ自身が持つ情報だけで探す。イベントの情報を使うと、
 // 発表の1つで触れただけの話題でも当たってしまう。
-// API が keywords を返すようになったら、ここに足す(yamanashi-event-api の Issue 46)。
+// keywords も、API がコミュニティ自身の名前と説明文から付けたもので、イベントの情報は入っていない。
 export function searchGroups(groups: ApiGroup[], terms: SearchTerm[]): ApiGroup[] {
   return terms.length === 0 ? [] : groups.filter((group) => terms.every((term) => (
     matchesSearchTerm(group.title, term, 'anywhere') || matchesSearchTerm(group.sub_title, term)
+    || (group.keywords ?? []).some((keyword) => matchesSearchTerm(keyword, term))
   )));
+}
+
+// すべての語が名前に入っているものを先にする。その中と残りは、元の順(日付の順)のまま。
+// キーワードでは、話題の1つとして触れているだけのコミュニティも当たるため。
+export function putNameMatchesFirst(items: GroupWithDates[], terms: SearchTerm[]): GroupWithDates[] {
+  const isNameMatch = ({ group }: GroupWithDates) => terms.every((term) => matchesSearchTerm(group.title, term, 'anywhere'));
+  return [...items.filter(isNameMatch), ...items.filter((item) => !isNameMatch(item))];
+}
+
+// 名前だけではなぜ出たのかが分からないときに、カードに添えるキーワード。
+export function getGroupMatchedKeywords(group: ApiGroup, terms: SearchTerm[]): string[] {
+  const unexplained = terms.filter((term) => !matchesSearchTerm(group.title, term, 'anywhere'));
+  return (group.keywords ?? []).filter((keyword) => unexplained.some((term) => matchesSearchTerm(keyword, term)));
 }
 
 export type EventMatchReason = { keywords: string[]; isCatch: boolean; isGroupName: boolean };

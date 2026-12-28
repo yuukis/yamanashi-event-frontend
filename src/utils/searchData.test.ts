@@ -27,6 +27,11 @@ describe('loadSearchData', () => {
     expect(fetchAllEvents).toHaveBeenCalledTimes(2);
   });
 
+  it('コミュニティのキーワードも取る', async () => {
+    await loadSearchData();
+    expect(fetchGroups).toHaveBeenCalledWith('key,keywords');
+  });
+
   it('保存した内容が壊れていれば取り直す', async () => {
     sessionStorage.setItem('site-search-data', '{');
     expect((await loadSearchData()).events).toHaveLength(1);

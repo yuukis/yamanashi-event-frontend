@@ -38,6 +38,7 @@ import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/anim
 import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
 import { DayOfWeek } from './DayOfWeek';
 import { HighlightedText } from './HighlightedText';
+import { MatchedKeywords } from './MatchedKeywords';
 import { getEventMatchReason } from '../utils/siteSearch';
 import type { SearchTerm } from '../utils/searchText';
 
@@ -716,15 +717,7 @@ export function EventListRow({ showGroupName = true, searchTerms, ...data }: Eve
               <HighlightedText text={d.sub_title} terms={searchTerms} />
             </Text>
           )}
-          {matchReason && matchReason.keywords.length > 0 && (
-            <HStack mt={'1.5'} spacing={'1'} flexWrap={'wrap'}>
-              {matchReason.keywords.map((keyword) => (
-                <Tag key={keyword} size={'sm'} variant={'outline'} borderRadius={'full'} fontWeight={'normal'} color={'fg.secondary'} boxShadow={'inset 0 0 0 1px var(--chakra-colors-border-default)'}>
-                  <HighlightedText text={keyword} terms={searchTerms} />
-                </Tag>
-              ))}
-            </HStack>
-          )}
+          {matchReason && <MatchedKeywords keywords={matchReason.keywords} terms={searchTerms} mt={'1.5'} />}
         </Box>
 
         <Box gridArea={'logo'} display={{ base: 'none', md: 'block' }}>
