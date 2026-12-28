@@ -34,7 +34,7 @@ import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
-import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
+import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 押せる行を並べた一覧(よくある質問・使い方)。行を押せるので、枠線のある白い面にする
@@ -342,8 +342,12 @@ function Guide() {
                 connpass や、各コミュニティが公開しているカレンダーなどから集めています。最新の内容は各イベントのページで確認してください。
               </Text>
               <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>ご意見・不具合</Text>
-              <Text as={'dd'} color={'fg.muted'}>
+              <Text as={'dd'} color={'fg.muted'} mb={{ base: '2', md: '0' }}>
                 <ExternalTextLink href={SOURCE_REPOSITORY_URL}>GitHub</ExternalTextLink> または <ExternalTextLink href={OPERATOR_X_URL}>X</ExternalTextLink> からどうぞ。
+              </Text>
+              <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>ほかの地域で使う</Text>
+              <Text as={'dd'} color={'fg.muted'}>
+                このサイトと API のプログラムは公開しています。ほかの地域で同じようなサイトを作りたい方は、<ExternalTextLink href={CUSTOMIZE_GUIDE_URL}>移植の手引き</ExternalTextLink> をご覧ください。
               </Text>
             </Box>
           </GuideSection>
