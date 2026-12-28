@@ -824,7 +824,8 @@ export function ICalendarSubscribeOptions() {
 export function GithubButton({ label }: { label?: string } = {}) {
 
   return (
-    <Popover placement={label ? 'top' : 'bottom-end'}>
+    // isLazy: 閉じているあいだ中身を描かない。描いておくと、見えない吹き出しがページの下にはみ出して空白ができる
+    <Popover placement={label ? 'top' : 'bottom-end'} isLazy>
       <PopoverTrigger>
         {label ? (
           <Button size={'xs'} variant={'tool'} leftIcon={<Github />}>
