@@ -26,8 +26,10 @@ const CSP_DIRECTIVES: ReadonlyArray<[string, string[]]> = [
     'connect-src',
     [
       "'self'",
-      API_ORIGIN,
-      ...[SYNC_ORIGIN, NOTIFY_ORIGIN].filter((origin) => origin !== null),
+      // パスを残すと、その URL ちょうどにしか通信できなくなるので、オリジンだけにする
+      ...[API_ORIGIN, SYNC_ORIGIN, NOTIFY_ORIGIN]
+        .filter((url) => url !== null)
+        .map((url) => new URL(url).origin),
       'https://cloudflareinsights.com',
       'https://fonts.googleapis.com',
       'https://fonts.gstatic.com',

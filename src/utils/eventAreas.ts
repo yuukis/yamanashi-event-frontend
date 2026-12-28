@@ -29,6 +29,13 @@ const ROMAJI_MUNICIPALITY: Record<string, string> = Object.fromEntries(
 
 // 「山梨県」等の都道府県名は市区町村名に連結してしまわないよう文字クラスから除外する。
 const MUNICIPALITY_PATTERN = /(?:[^\s0-9〒\-,、県]+郡)?([^\s0-9〒\-,、県]+?(?:市|区|町|村))/;
+// 設定にある市町村名。「札幌市」と「札幌市中央区」の両方があるときに詳しいほうを取れるよう、長い順に見る
+const MUNICIPALITY_NAMES = Object.keys(MUNICIPALITY_AREA).sort((a, b) => b.length - a.length);
+// 住所の先頭の、国名・郵便番号・地元の都道府県名
+const ADDRESS_HEAD_PATTERN = new RegExp(
+  `^(?:日本[、,\\s]*)?(?:〒?\\s*[0-9０-９]{3}[-－‐−ー]?[0-9０-９]{4}\\s*)?(?:${HOME_PREFECTURE}\\s*)?`,
+);
+const DISTRICT_PATTERN = /^[^\s0-9,、]+?郡\s*/;
 const ROMAJI_PATTERN = new RegExp(`,\\s*([A-Za-zĀ-ſ\\- ]+?)\\s+${HOME_ROMAJI}\\b`, 'i');
 const ONLINE_PATTERN = /オンライン|リモート|zoom|discord|teams|meet|chatwork|cluster/i;
 
@@ -36,6 +43,15 @@ export function getEventMunicipality(event: ApiEvent): string | null {
   const address = event.address?.trim();
   if (!address) {
     return null;
+  }
+  // まず設定の市町村名と照らし合わせる。「北海道札幌市」のように県の付かない都道府県や、
+  // 「四日市市」「町田市」のように名前の途中に市・町などがある市町村は、下の一般的な形では読み取れない
+  const rest = address.replace(ADDRESS_HEAD_PATTERN, '');
+  for (const candidate of [rest, rest.replace(DISTRICT_PATTERN, '')]) {
+    const name = MUNICIPALITY_NAMES.find((municipality) => candidate.startsWith(municipality));
+    if (name) {
+      return name;
+    }
   }
   const match = address.match(MUNICIPALITY_PATTERN);
   return match && MUNICIPALITY_AREA[match[1]] ? match[1] : null;
@@ -72,16 +88,9 @@ export function getEventLocality(event: ApiEvent): string | null {
 export function getEventArea(event: ApiEvent): AreaKey {
   const address = event.address?.trim();
   if (address) {
-    const match = address.match(MUNICIPALITY_PATTERN);
-    if (match) {
-      const area = MUNICIPALITY_AREA[match[1]];
-      if (area) {
-        return area;
-      }
-    }
-    const romajiMunicipality = getRomajiMunicipality(event);
-    if (romajiMunicipality) {
-      return MUNICIPALITY_AREA[romajiMunicipality];
+    const municipality = getEventMunicipality(event) ?? getRomajiMunicipality(event);
+    if (municipality) {
+      return MUNICIPALITY_AREA[municipality];
     }
   }
 
