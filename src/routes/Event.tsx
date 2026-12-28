@@ -292,7 +292,7 @@ function Event() {
   const breadcrumb = <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: title ?? 'イベント', href: `/event/${eventKey}` }]} />;
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       {!hasBand && breadcrumb}
       <Box ref={headerBoundaryRef} />
@@ -315,9 +315,7 @@ function Event() {
         </Stack>
         </Container>
       </Box>
-      <Container maxW={CONTENT_MAX_W} px={'4'}>
-        <SiteFooter />
-      </Container>
+      <SiteFooter />
     </Box>
   );
 }

@@ -447,7 +447,7 @@ function Group() {
                       />
   );
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <StructuredData id={'structured-data-group'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       {!hasBand && breadcrumbEl}
@@ -752,8 +752,8 @@ function Group() {
             </Grid>
           </>
         )}
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

@@ -53,6 +53,7 @@ import {
   useTodayDate,
 } from '../utils/calendar';
 import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
+import { CONTENT_MAX_W } from '../utils/layout';
 import { REPORTS_PATH } from '../utils/eventReports';
 import { SLIDES_PATH } from '../utils/slides';
 import { SEARCH_INPUT_ID, SEARCH_PATH } from '../utils/siteSearch';
@@ -217,8 +218,19 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
 
 export function SiteFooter() {
   return (
-    <Box as={'footer'} borderTop={'1px solid'} borderColor={'border.subtle'} mt={'8'}>
+    // 画面幅いっぱいに置き、富士山を画面の右下の角に裾まで収める。
+    // ページ側は縦並びの flex にしてあり、中身が短いページでも mt=auto でページの下端に寄せる。
+    <Box as={'footer'}
+         mt={'auto'}
+         pt={'8'}
+         position={'relative'}
+         isolation={'isolate'}
+         overflow={'hidden'}
+         >
       <FujiBackdrop />
+      <Box maxW={CONTENT_MAX_W} mx={'auto'} px={'4'}>
+        <Box borderTop={'1px solid'} borderColor={'border.subtle'} />
+      </Box>
       <Stack maxW={'980px'} m={'auto'} px={'4'} py={'6'} spacing={'4'} align={'center'}>
         <Wrap justify={'center'} spacing={'4'}>
           <WrapItem>

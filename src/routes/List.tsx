@@ -215,7 +215,7 @@ function List({ startYear} : {startYear: number}) {
   const jumpToDate = (dateKey: string) => jumpToAnchorInPage(getEventDateAnchorId(dateKey));
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W}
@@ -350,9 +350,9 @@ function List({ startYear} : {startYear: number}) {
             <YearArchiveNav startYear={startYear} selectedYear={year} yearFilter={yearFilter} />
           </Box>
         </Grid>
-        <SiteFooter />
-        {isRecapReturnActive && <Box h={'24'} />}
       </Container>
+      <SiteFooter />
+      {isRecapReturnActive && <Box h={'24'} />}
       {isRecapReturnActive && (
         <RecapReturnBar year={year} events={data.events} onClose={closeRecapReturn} />
       )}

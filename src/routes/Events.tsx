@@ -79,7 +79,7 @@ function Events() {
     : null;
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <StructuredData id={'structured-data-events'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'イベントアーカイブ', href: '/events' }]} />
@@ -124,8 +124,8 @@ function Events() {
             </Stack>
           )}
         </Stack>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }
