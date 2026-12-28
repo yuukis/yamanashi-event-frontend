@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import icon from '../../assets/images/icon.png';
+import { SITE_NAME_EMPHASIS, SITE_NAME_REST } from '../../utils/site';
 
 type SlideFrameProps = {
   position: number;
@@ -17,7 +18,7 @@ export function SiteLogo({ className }: { className: string }) {
   return (
     <div className={className}>
       <img src={icon} alt={''} />
-      <p><b>{'Yamanashi'}</b>{' Developer Hub'}</p>
+      <p><b>{SITE_NAME_EMPHASIS}</b>{SITE_NAME_REST}</p>
     </div>
   );
 }

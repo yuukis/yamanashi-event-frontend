@@ -11,6 +11,7 @@ RUN npm run fonts
 COPY src/utils /repo/src/utils
 COPY src/types /repo/src/types
 COPY shared /repo/shared
+COPY site.config.ts /repo/site.config.ts
 COPY ogp/src ./src
 RUN npm run build && npm prune --omit=dev
 

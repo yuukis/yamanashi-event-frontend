@@ -4,8 +4,8 @@ import axios from 'axios';
 import { useToast } from '@chakra-ui/react';
 import { isLocalStorageAvailable, getMarkedEventsSnapshot, updateMarkedEventsData } from './markedEventsStore';
 import { mergeMarkedEvents } from './markedEvents';
+import { SYNC_ORIGIN } from './site';
 
-export const SYNC_API_URL = 'https://sync.event.yamanashi.dev';
 export const SYNC_QUERY_PARAM = 'sync';
 
 // mergeMarkedEventsがuidをオブジェクトキーとして書き込むため、プロトタイプ
@@ -20,7 +20,7 @@ export type SyncIssueResult = {
 export async function createSyncCode(uids: string[]): Promise<SyncIssueResult> {
   let data: unknown;
   try {
-    const res = await axios.post(`${SYNC_API_URL}/sync`, { version: 1, uids });
+    const res = await axios.post(`${SYNC_ORIGIN}/sync`, { version: 1, uids });
     data = res.data;
   } catch {
     throw new Error('コードの発行に失敗しました。しばらくしてから再度お試しください。');
@@ -36,7 +36,7 @@ export async function createSyncCode(uids: string[]): Promise<SyncIssueResult> {
 export async function fetchSyncUids(code: string): Promise<string[]> {
   let data: unknown;
   try {
-    const res = await axios.get(`${SYNC_API_URL}/sync/${encodeURIComponent(code)}`);
+    const res = await axios.get(`${SYNC_ORIGIN}/sync/${encodeURIComponent(code)}`);
     data = res.data;
   } catch (err) {
     if (axios.isAxiosError(err) && err.response?.status === 404) {
@@ -78,7 +78,7 @@ export function useSyncCodeFromUrl(): void {
 
   useEffect(() => {
     const code = searchParams.get(SYNC_QUERY_PARAM);
-    if (!code || hasProcessedRef.current || !isLocalStorageAvailable()) {
+    if (!SYNC_ORIGIN || !code || hasProcessedRef.current || !isLocalStorageAvailable()) {
       return;
     }
     hasProcessedRef.current = true;

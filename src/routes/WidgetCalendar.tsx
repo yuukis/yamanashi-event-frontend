@@ -29,6 +29,7 @@ import { useReportWidgetHeight } from '../utils/widgetResize';
 import { extractErrorMessage } from '../utils/widgetEvents';
 import { WIDGET_EVENT_ITEM_FIELDS } from '../utils/widgetFields';
 import type { ApiEvent } from '../types/events';
+import { SITE_NAME, SITE_URL } from '../utils/site';
 
 type SelectedDay = {
   key: string;
@@ -114,7 +115,7 @@ function WidgetCalendar() {
   const containerRef = useRef<HTMLDivElement>(null);
   useReportWidgetHeight(containerRef);
 
-  document.title = 'Yamanashi Developer Hub - イベントカレンダーウィジェット';
+  document.title = `${SITE_NAME} - イベントカレンダーウィジェット`;
 
   return (
     <Box ref={containerRef}
@@ -157,8 +158,8 @@ function WidgetCalendar() {
 
       <Text fontSize={'xs'} color={'gray.400'} textAlign={'right'} mt={'4'} flexShrink={0}>
         Powered by{' '}
-        <Link href={'https://hub.yamanashi.dev'} isExternal color={'primary.700'}>
-          Yamanashi Developer Hub
+        <Link href={SITE_URL} isExternal color={'primary.700'}>
+          {SITE_NAME}
         </Link>
       </Text>
 

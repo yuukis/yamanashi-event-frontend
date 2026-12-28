@@ -1,11 +1,11 @@
-import { SITE_URL } from '../src/utils/site';
+import { PREFECTURE_NAME, SITE_NAME, SITE_URL } from '../src/utils/site';
 import { SLIDES_PATH } from '../src/utils/slides';
 
 // スライドモード(/slides)の URL を共有したときに出す、タイトル・説明・画像。
 // 絞り込み(?group= など)によらず同じにする(共有のたびに API を呼ばず、取得の失敗にも左右されないように)。
-export const SLIDES_META_TITLE = 'スライドモード - Yamanashi Developer Hub';
+export const SLIDES_META_TITLE = `スライドモード - ${SITE_NAME}`;
 export const SLIDES_META_DESCRIPTION =
-  '山梨県内で開催されるIT勉強会・イベントの開催予定を、自動で切り替わるスライドで表示します。' +
+  `${PREFECTURE_NAME}内で開催されるIT勉強会・イベントの開催予定を、自動で切り替わるスライドで表示します。` +
   'イベント会場のスクリーンに投影して、次のイベントの案内に使えます。';
 export const SLIDES_META_IMAGE = `${SITE_URL}/ogp-slides.png`;
 

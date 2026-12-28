@@ -2,13 +2,14 @@ import { getEventArea } from './eventAreas';
 import { isVisibleEvent } from './eventGroups';
 import { buildEventPageUrl } from './eventPage';
 import type { ApiEvent } from '../types/events';
+import { SITE_NAME } from './site';
 
 // 1件のイベントを自分のカレンダーに登録するためのリンクと .ics。Cloudflare Pages Functions からも使う。
 // サイト全体の購読(/event.ics)とは別のもの。
 
 const GOOGLE_CALENDAR_TEMPLATE_URL = 'https://calendar.google.com/calendar/render';
 const OUTLOOK_CALENDAR_COMPOSE_URL = 'https://outlook.live.com/calendar/0/deeplink/compose';
-const ICS_PRODID = '-//Yamanashi Developer Hub//Event//JA';
+const ICS_PRODID = `-//${SITE_NAME}//Event//JA`;
 // 終わりの時刻がないときの長さ。始まりと同じにすると、長さ 0 の予定を受け付けないカレンダーがある
 const DEFAULT_DURATION_MS = 30 * 60 * 1000;
 // RFC 5545: 1行は改行を除いて 75 オクテットまで
@@ -56,7 +57,7 @@ export function getEventCalendarDescription(event: ApiEvent): string {
   }
   const pageUrl = buildEventPageUrl(event.uid);
   if (pageUrl) {
-    paragraphs.push(`Yamanashi Developer Hub: ${pageUrl}`);
+    paragraphs.push(`${SITE_NAME}: ${pageUrl}`);
   }
   return paragraphs.join('\n\n');
 }

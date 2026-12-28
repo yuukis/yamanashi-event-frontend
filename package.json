@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/generate-sitemap.mjs",
+    "predev": "node scripts/generate-site-files.mjs && node scripts/generate-sitemap.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/generate-sitemap.mjs",
+    "prebuild": "node scripts/generate-site-files.mjs && node scripts/generate-sitemap.mjs",
     "build": "tsc && vite build",
     "postbuild": "node scripts/generate-events-ogp.mjs",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",

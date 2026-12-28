@@ -8,6 +8,7 @@ import {
 } from './WidgetEventItem';
 import { useReportWidgetHeight } from '../utils/widgetResize';
 import type { ApiEvent } from '../types/events';
+import { SITE_NAME, SITE_URL } from '../utils/site';
 
 type WidgetEventsPanelProps = {
   isLoading: boolean;
@@ -53,8 +54,8 @@ export function WidgetEventsPanel({ isLoading, futureEvents, pastEvents, errorMe
 
       <Text fontSize={'xs'} color={'fg.faint'} textAlign={'right'}>
         Powered by{' '}
-        <Link href={'https://hub.yamanashi.dev'} isExternal color={'primary.700'}>
-          Yamanashi Developer Hub
+        <Link href={SITE_URL} isExternal color={'primary.700'}>
+          {SITE_NAME}
         </Link>
       </Text>
     </Box>

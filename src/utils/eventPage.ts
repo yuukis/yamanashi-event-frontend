@@ -1,9 +1,9 @@
 import { getEventAnchorId } from './eventAnchors';
-import { SITE_URL } from './site';
+import { ARCHIVE_SOURCE, SITE_URL } from './site';
 
 // イベントごとのページ(/event/…)の URL と uid の対応。Cloudflare Pages Functions からも使う。
 const CONNPASS_UID_PATTERN = /^event_(\d+)@connpass\.com$/;
-const ARCHIVE_UID_PATTERN = /^([\w-]+)@yamanashi-event-archive$/;
+const ARCHIVE_UID_PATTERN = /^([\w-]+)@([\w.-]+)$/;
 const EVENT_PATH_PATTERN = /^\/event\/([^/]+)\/?$/;
 const EVENT_CALENDAR_PATH_PATTERN = /^\/event\/([^/]+)\.ics$/;
 const CONNPASS_KEY_PATTERN = /^\d+$/;
@@ -14,9 +14,9 @@ export function buildEventPagePath(uid: string): string | null {
   if (connpassId) {
     return `/event/${connpassId}`;
   }
-  const slug = ARCHIVE_UID_PATTERN.exec(uid)?.[1];
+  const [, slug, source] = ARCHIVE_UID_PATTERN.exec(uid) ?? [];
   // 数字だけだと connpass のイベントと見分けられない
-  return slug && !CONNPASS_KEY_PATTERN.test(slug) ? `/event/${slug}` : null;
+  return ARCHIVE_SOURCE && source === ARCHIVE_SOURCE && !CONNPASS_KEY_PATTERN.test(slug) ? `/event/${slug}` : null;
 }
 
 export function buildEventPageUrl(uid: string): string | null {
@@ -35,7 +35,7 @@ export function getEventUidFromKey(key: string): string | null {
   if (CONNPASS_KEY_PATTERN.test(key)) {
     return `event_${key}@connpass.com`;
   }
-  return ARCHIVE_KEY_PATTERN.test(key) ? `${key}@yamanashi-event-archive` : null;
+  return ARCHIVE_SOURCE && ARCHIVE_KEY_PATTERN.test(key) ? `${key}@${ARCHIVE_SOURCE}` : null;
 }
 
 export function isEventPagePath(pathname: string): boolean {

@@ -1,11 +1,11 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { siteConfig } from '../site.config.ts';
 
-const SITE_URL = 'https://hub.yamanashi.dev';
-// src/main.tsx の START_YEAR と一致させること(イベント一覧の最古年)
-const START_YEAR = 2010;
-const GROUPS_API_URL = 'https://api.event.yamanashi.dev/groups?fields=key';
+const SITE_URL = siteConfig.site.url;
+const START_YEAR = siteConfig.site.firstEventYear;
+const GROUPS_API_URL = `${siteConfig.apiOrigin}/groups?fields=key`;
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outPath = join(__dirname, '../public/sitemap.xml');

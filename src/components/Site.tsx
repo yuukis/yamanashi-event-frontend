@@ -52,7 +52,7 @@ import {
   getMonthOffsetRange,
   useTodayDate,
 } from '../utils/calendar';
-import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
+import { ICAL_URL, PREFECTURE_NAME, REGION_NAME, REPOSITORIES, SHOW_FUJI, SITE_NAME, SITE_NAME_EMPHASIS, SITE_NAME_REST, X_ACCOUNT_URL } from '../utils/site';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { REPORTS_PATH } from '../utils/eventReports';
 import { SLIDES_PATH } from '../utils/slides';
@@ -61,11 +61,12 @@ import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 import { formatLastModified } from '../utils/lastModified';
 
-const ICAL_URL = `${SITE_URL}/event.ics`;
-const ICAL_CALENDAR_NAME = 'ITイベント - 山梨県';
-const ICAL_WEBCAL_URL = ICAL_URL.replace(/^https:\/\//, 'webcal://');
+// カレンダーの購読を使わない(ICAL_URL が null)ときは、これらを使う部分を描かない
+const ICAL_CALENDAR_URL = ICAL_URL ?? '';
+const ICAL_CALENDAR_NAME = `ITイベント - ${PREFECTURE_NAME}`;
+const ICAL_WEBCAL_URL = ICAL_CALENDAR_URL.replace(/^https:\/\//, 'webcal://');
 const GOOGLE_CALENDAR_ADD_URL = `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(ICAL_WEBCAL_URL)}`;
-const OUTLOOK_CALENDAR_ADD_URL = `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(ICAL_URL)}&name=${encodeURIComponent(ICAL_CALENDAR_NAME)}`;
+const OUTLOOK_CALENDAR_ADD_URL = `https://outlook.live.com/calendar/0/addfromweb?url=${encodeURIComponent(ICAL_CALENDAR_URL)}&name=${encodeURIComponent(ICAL_CALENDAR_NAME)}`;
 const APPLE_CALENDAR_URL = ICAL_WEBCAL_URL;
 
 export const STICKY_HEADING_TOP = '0';
@@ -98,7 +99,7 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
           <Stack direction={'row'} spacing={'3'} alignItems={'center'}>
             <Image src={icon}
                    boxSize={{base: '6', md: '8'}}
-                   alt='Yamanashi Developer Hub'
+                   alt={SITE_NAME}
                    />
             <Stack spacing={'0'}>
               <Heading size={{base: 'sm', md: 'md'}}
@@ -107,14 +108,14 @@ function SiteHeaderContent({ maxW }: { maxW: string }) {
                        noOfLines={1}
                        sx={{'@media screen and (max-width: 374px)': {fontSize: '0.9375rem'}}}
                        >
-                <strong>Yamanashi</strong> Developer Hub
+                <strong>{SITE_NAME_EMPHASIS}</strong>{SITE_NAME_REST}
               </Heading>
               <Text fontSize={{base: '0.625rem', md: 'xs'}}
                     lineHeight={'1.2'}
                     color={'fg.subtle'}
                     noOfLines={1}
                     >
-                山梨のITコミュニティが見つかる
+                {REGION_NAME}のITコミュニティが見つかる
               </Text>
             </Stack>
           </Stack>
@@ -231,7 +232,7 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
          >
       {/* はみ出しを隠すのは山だけ。フッター全体で隠すと GitHub ボタンの吹き出しが切れる */}
       <Box position={'absolute'} inset={'0'} overflow={'hidden'} zIndex={-1} pointerEvents={'none'}>
-        <FujiBackdrop />
+        {SHOW_FUJI && <FujiBackdrop />}
       </Box>
       <Box maxW={CONTENT_MAX_W} mx={'auto'} px={'4'}>
         <Box borderTop={'1px solid'} borderColor={'border.subtle'} />
@@ -275,16 +276,18 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
           </WrapItem>
         </Wrap>
         <HStack spacing={'3'}>
-          <Button as={'a'}
-                  href={X_ACCOUNT_URL}
-                  target={'_blank'}
-                  rel={'noopener'}
-                  size={'xs'}
-                  variant={'tool'}
-                  leftIcon={<FaXTwitter />}
-                  >
-            Follow
-          </Button>
+          {X_ACCOUNT_URL && (
+            <Button as={'a'}
+                    href={X_ACCOUNT_URL}
+                    target={'_blank'}
+                    rel={'noopener'}
+                    size={'xs'}
+                    variant={'tool'}
+                    leftIcon={<FaXTwitter />}
+                    >
+              Follow
+            </Button>
+          )}
           <GithubButton label={'GitHub'} />
         </HStack>
         <HStack as={'button'}
@@ -298,9 +301,9 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
                 aria-label={'ページの先頭へ戻る'}
                 onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})}
                 >
-          <Image src={icon} boxSize={'6'} alt={'Yamanashi Developer Hub'} />
+          <Image src={icon} boxSize={'6'} alt={SITE_NAME} />
           <Heading size={'sm'} fontWeight={'normal'} color={'fg.muted'}>
-            <strong>Yamanashi</strong> Developer Hub
+            <strong>{SITE_NAME_EMPHASIS}</strong>{SITE_NAME_REST}
           </Heading>
         </HStack>
       </Stack>
@@ -566,7 +569,7 @@ export function ICalendarButton() {
                                  }}
                                  />
             )}
-            <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />
+            {ICAL_URL && <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />}
           </Stack>
         </PopoverBody>
       </PopoverContent>
@@ -698,7 +701,7 @@ export function ICalendarSubscribeOptions() {
 
   const handleCopyIcalUrl = () => {
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(ICAL_URL)
+      navigator.clipboard.writeText(ICAL_CALENDAR_URL)
         .then(() => {
           setIsUrlCopied(true);
           if (copyFeedbackTimeoutRef.current !== null) {
@@ -801,7 +804,7 @@ export function ICalendarSubscribeOptions() {
         </Text>
         <HStack spacing={'2'}>
           <Input ref={icalUrlInputRef}
-                value={ICAL_URL}
+                value={ICAL_CALENDAR_URL}
                 size={'sm'}
                 isReadOnly
                 onSelect={(e) => {
@@ -845,60 +848,14 @@ export function GithubButton({ label }: { label?: string } = {}) {
         </PopoverHeader>
         <PopoverCloseButton />
         <PopoverBody>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-frontend', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-frontend</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-api', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-api</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-icalendar', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-icalendar</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-archive', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-archive</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-notify-backend', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-notify-backend</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-sync-backend', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-sync-backend</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-feed', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-feed</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-stream', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-stream</Text>
-            <Spacer />
-          </Button>
-          <Button w={'100%'} variant={'ghost'} size={'sm'}
-                  onClick={() => { window.open('https://github.com/yuukis/yamanashi-event-stream-x', '_blank') }}>
-            <Github mr={'2'} />
-            <Text fontWeight={'normal'}>yuukis/yamanashi-event-stream-x</Text>
-            <Spacer />
-          </Button>
+          {REPOSITORIES.map((repository) => (
+            <Button key={repository} w={'100%'} variant={'ghost'} size={'sm'}
+                    onClick={() => { window.open(`https://github.com/${repository}`, '_blank') }}>
+              <Github mr={'2'} />
+              <Text fontWeight={'normal'}>{repository}</Text>
+              <Spacer />
+            </Button>
+          ))}
         </PopoverBody>
       </PopoverContent>
     </Popover>

@@ -20,6 +20,7 @@ import { CONTENT_MAX_W } from '../utils/layout';
 import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { REGION_NAME, SITE_NAME } from '../utils/site';
 
 const SHELF_FETCH_PER_PAGE = 50;
 const SHELF_FETCH_MAX_PAGES = 3;
@@ -284,7 +285,7 @@ function Event() {
 
   const title = state.status === 'ready' ? state.event.title : null;
   useEffect(() => {
-    document.title = title ? `${title} - Yamanashi Developer Hub` : 'Yamanashi Developer Hub';
+    document.title = title ? `${title} - ${SITE_NAME}` : SITE_NAME;
   }, [title]);
 
   // 読み込み中とイベントがあるときは、本文を帯にのせる(見つからない・エラーのときは帯なし)
@@ -306,7 +307,7 @@ function Event() {
           {event && <HostCommunity event={event} groups={groups} />}
           {state.status !== 'loading' && (
             <Button as={'a'} href={'/'} variant={'guide'} h={'12'} px={'10'} alignSelf={{ md: 'center' }} textDecoration={'none'}>
-              山梨のこれからのイベントを見る
+              {REGION_NAME}のこれからのイベントを見る
             </Button>
           )}
           {state.status === 'ready' && state.lastModified && (
