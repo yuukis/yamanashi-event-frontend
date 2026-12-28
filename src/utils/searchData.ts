@@ -27,7 +27,7 @@ export async function loadSearchData(): Promise<SearchData> {
   if (stored) {
     return stored;
   }
-  const [events, groups] = await Promise.all([fetchAllEvents(), fetchGroups(GROUPS_SUMMARY_FIELDS)]);
+  const [events, groups] = await Promise.all([fetchAllEvents(), fetchGroups(`${GROUPS_SUMMARY_FIELDS},keywords`)]);
   const data = { events: enrichEventsWithGroups(events, groups), groups, savedAt: Date.now() };
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));

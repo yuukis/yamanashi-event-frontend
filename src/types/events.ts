@@ -30,6 +30,8 @@ export type ApiGroup = {
   member_users_count?: number | null;
   archive_source?: string | null;
   archive_url?: string | null;
+  // 検索ページでだけ取る(searchData.ts)
+  keywords?: string[] | null;
 };
 
 export type ApiGroupDetail = ApiGroup & {
