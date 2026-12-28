@@ -3,7 +3,7 @@ import type { BoxProps } from '@chakra-ui/react';
 
 // 富士山の影絵。フッター(画面幅いっぱい)の右下に置き、フッターの文字より奥(背景の手前)に敷く。
 // 画面に固定すると本文と重なって読みにくくなるので、フッターの中だけに収める。
-// 親(フッター)が `position: relative` と `isolation: isolate` を持っていることが前提。
+// 親(フッター)が `position: relative`、ページが `isolation: isolate` を持っていることが前提。
 export function FujiBackdrop(props: BoxProps) {
   return (
     <Box position={'absolute'}
