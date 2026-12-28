@@ -351,8 +351,7 @@ function List({ startYear} : {startYear: number}) {
           </Box>
         </Grid>
       </Container>
-      <SiteFooter />
-      {isRecapReturnActive && <Box h={'24'} />}
+      <SiteFooter bottomSpace={isRecapReturnActive ? '24' : undefined} />
       {isRecapReturnActive && (
         <RecapReturnBar year={year} events={data.events} onClose={closeRecapReturn} />
       )}

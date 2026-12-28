@@ -216,7 +216,9 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
   );
 }
 
-export function SiteFooter() {
+// bottomSpace: 画面下に固定したバーがあるページで、フッターの中身が隠れないよう足す余白。
+// フッターの外に足すと富士山の下に地が残るので、フッターの中に入れて裾をページの下端まで届かせる。
+export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
   return (
     // 画面幅いっぱいに置き、富士山を画面の右下の角に裾まで収める。
     // ページ側は縦並びの flex にしてあり、中身が短いページでも mt=auto でページの下端に寄せる。
@@ -299,6 +301,7 @@ export function SiteFooter() {
           </Heading>
         </HStack>
       </Stack>
+      {bottomSpace && <Box h={bottomSpace} />}
     </Box>
   );
 }
