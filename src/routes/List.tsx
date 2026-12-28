@@ -30,7 +30,7 @@ import { getEventDateAnchorId } from '../utils/eventAnchors';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { fetchEventsByYear, fetchGroups } from '../utils/api';
 import { buildEventListJsonLd } from '../utils/structuredData';
-import { SITE_URL } from '../utils/site';
+import { PREFECTURE_NAME, SITE_NAME, SITE_URL } from '../utils/site';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { RecapReturnBar } from '../components/RecapReturnBar';
@@ -139,7 +139,7 @@ function List({ startYear} : {startYear: number}) {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: yearHeadingRef, isStuck: isYearHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
 
-  document.title = `${year}年 開催イベント - Yamanashi Developer Hub`;
+  document.title = `${year}年 開催イベント - ${SITE_NAME}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -226,7 +226,7 @@ function List({ startYear} : {startYear: number}) {
                       />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={`${year}年のイベント`}
-                   description={`山梨県内で${year}年に開催されたIT勉強会・コミュニティイベントの一覧です。`}
+                   description={`${PREFECTURE_NAME}内で${year}年に開催されたIT勉強会・コミュニティイベントの一覧です。`}
                    />
         {/* サイドバーのない幅では説明文の下に置く。lg 以上は「月から探す」の囲みの見出しにする。
             押せるのは中の前年・翌年だけなので、サイドバーと同じく枠線のない淡い地で囲む(押せない囲みは淡い地の約束) */}

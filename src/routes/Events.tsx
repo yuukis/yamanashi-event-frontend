@@ -13,6 +13,7 @@ import { sortYearsAscending, buildHeatmapGrid, getMaxHeatmapCount } from '../uti
 import { buildYearArchiveJsonLd } from '../utils/structuredData';
 import { CONTENT_MAX_W } from '../utils/layout';
 import type { ApiEventsSummary, ApiHeatmapBucket } from '../types/events';
+import { PREFECTURE_NAME, SITE_NAME } from '../utils/site';
 
 const SKELETON_ROW_COUNT = 8;
 const SLOW_LOADING_HINT_DELAY_MS = 5000;
@@ -33,7 +34,7 @@ function Events() {
 
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
 
-  document.title = `イベントアーカイブ - Yamanashi Developer Hub`;
+  document.title = `イベントアーカイブ - ${SITE_NAME}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +86,7 @@ function Events() {
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'イベントアーカイブ', href: '/events' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={'イベントアーカイブ'}
-                   description={'山梨県内で開かれたITイベントの記録を年ごとにまとめています。年の横のグラフは月ごとの開催数、並んでいるのはその年にイベントの記録があるコミュニティです。'}
+                   description={`${PREFECTURE_NAME}内で開かれたITイベントの記録を年ごとにまとめています。年の横のグラフは月ごとの開催数、並んでいるのはその年にイベントの記録があるコミュニティです。`}
                    />
       </Container>
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '4', md: '4' }}>

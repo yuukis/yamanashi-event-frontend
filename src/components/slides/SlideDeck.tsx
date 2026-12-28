@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import type { Slide } from '../../utils/slides';
 import type { SlideDirection } from '../../utils/slideshow';
 import { FujiSilhouette, SiteLogo, SlideFrame } from './SlideFrame';
+import { SHOW_FUJI } from '../../utils/site';
 
 export type SlideView = {
   // スライドを見分ける値。変わったら切り替える。
@@ -79,7 +80,7 @@ export function SlideDeck({ view, direction, onOpenLink, renderSlide }: SlideDec
   return (
     <div className={['slides-deck', isClosing ? 'is-on-sky' : ''].filter(Boolean).join(' ')}>
       <div className={'slides-sky'} aria-hidden={true} />
-      <FujiSilhouette />
+      {SHOW_FUJI && <FujiSilhouette />}
       {/* 締めは本文にロゴを大きく置くので、右上のロゴは隠す */}
       <div className={'slides-logo-layer'} aria-hidden={isClosing}>
         <SiteLogo className={'slides-logo'} />

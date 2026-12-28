@@ -1,3 +1,5 @@
+import { API_ORIGIN, NOTIFY_ORIGIN, SYNC_ORIGIN } from '../src/utils/site';
+
 // すべてのレスポンスに付けるセキュリティ関連のヘッダー。
 // Cloudflare Pages の _headers は Pages Functions が返すレスポンスには
 // 付かず、このサイトは全ページが functions/_middleware.ts を通るため、
@@ -24,9 +26,10 @@ const CSP_DIRECTIVES: ReadonlyArray<[string, string[]]> = [
     'connect-src',
     [
       "'self'",
-      'https://api.event.yamanashi.dev',
-      'https://sync.event.yamanashi.dev',
-      'https://notify.event.yamanashi.dev',
+      // パスを残すと、その URL ちょうどにしか通信できなくなるので、オリジンだけにする
+      ...[API_ORIGIN, SYNC_ORIGIN, NOTIFY_ORIGIN]
+        .filter((url) => url !== null)
+        .map((url) => new URL(url).origin),
       'https://cloudflareinsights.com',
       'https://fonts.googleapis.com',
       'https://fonts.gstatic.com',

@@ -1,4 +1,4 @@
-import { SITE_URL, FEED_ORIGIN } from './site';
+import { FEED_ORIGIN, SITE_URL } from './site';
 import type { ApiGroupDetail } from '../types/events';
 import { isHttpUrl } from './safeUrl';
 
@@ -10,8 +10,9 @@ export function buildGroupPageUrl(groupKey: string): string {
   return `${SITE_URL}${buildGroupPagePath(groupKey)}`;
 }
 
-export function buildGroupFeedUrl(groupKey: string): string {
-  return `${FEED_ORIGIN}/${encodeURIComponent(groupKey)}/feed.xml`;
+// RSS を使わないときは null
+export function buildGroupFeedUrl(groupKey: string): string | null {
+  return FEED_ORIGIN && `${FEED_ORIGIN}/${encodeURIComponent(groupKey)}/feed.xml`;
 }
 
 export function buildGroupFeedTitle(groupTitle: string): string {

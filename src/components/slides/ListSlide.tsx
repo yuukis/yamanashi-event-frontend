@@ -3,6 +3,7 @@ import type { ListSlide as ListSlideData } from '../../utils/slides';
 import type { EventWithGroup } from '../../types/events';
 import { PositionDots } from './PositionDots';
 import { SlideImage } from './SlideImage';
+import { SITE_HOST } from '../../utils/site';
 
 type ListSlideProps = {
   slide: ListSlideData<EventWithGroup>;
@@ -51,7 +52,7 @@ export function ListSlide({ slide, now, heading, filterLabel }: ListSlideProps) 
       <div className={'slides-empty'}>
         {filterLabel && <p>{filterLabel}</p>}
         <h2 className={'slides-display'}>{'現在予定されているイベントはありません'}</h2>
-        <p>{'新しいイベントは hub.yamanashi.dev でお知らせします'}</p>
+        <p>{`新しいイベントは ${SITE_HOST} でお知らせします`}</p>
       </div>
     );
   }

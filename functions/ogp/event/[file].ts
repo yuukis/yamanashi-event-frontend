@@ -1,7 +1,7 @@
 import { normalizeEventOgpVersion, parseEventOgpFile } from '../../../shared/eventOgp';
 import { IMAGE_PROXY_ALLOWED_HOSTS } from '../../../shared/imageProxy';
+import { API_ORIGIN } from '../../../src/utils/site';
 
-const API_ORIGIN = 'https://api.event.yamanashi.dev';
 // 共有先は数秒しか待たないため、代わりの画像を返す時間を残す。
 // 画像を作るサーバーの期限(ogp/src/service.ts の TOTAL_TIMEOUT_MS)より長くすること。
 const OGP_TIMEOUT_MS = 4000;

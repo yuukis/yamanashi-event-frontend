@@ -5,6 +5,7 @@ import { fetchGroupEvents } from '../utils/api';
 import { useWidgetEvents } from '../utils/widgetEvents';
 import { parseWidgetLimit } from '../utils/widgetLimit';
 import { WIDGET_EVENT_ITEM_FIELDS } from '../utils/widgetFields';
+import { SITE_NAME } from '../utils/site';
 
 function WidgetGroupEvents() {
   const { groupKey } = useParams<{ groupKey: string }>();
@@ -16,7 +17,7 @@ function WidgetGroupEvents() {
       : Promise.resolve({ events: [] })
   ), [groupKey]);
 
-  document.title = 'Yamanashi Developer Hub - コミュニティイベント一覧ウィジェット';
+  document.title = `${SITE_NAME} - コミュニティイベント一覧ウィジェット`;
 
   if (!groupKey) {
     return <WidgetEventError message={'コミュニティが指定されていません'} />;

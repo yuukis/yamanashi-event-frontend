@@ -1,3 +1,5 @@
+import { siteConfig } from '../site.config';
+
 // ほかのサイトの画像を自サイト経由で返す中継(/image-proxy)の決まりごと。
 // 本番の Pages Function(functions/image-proxy.ts)と、開発サーバーの中継
 // (vite.config.ts)の両方がこれを使う。アプリ(src/)はパスだけを
@@ -8,8 +10,7 @@ export const IMAGE_PROXY_PATH = '/image-proxy';
 // 中継してよい画像の置き場所。コミュニティのロゴとイベント画像の置き場所に限る。
 export const IMAGE_PROXY_ALLOWED_HOSTS: ReadonlySet<string> = new Set([
   'media.connpass.com',
-  'dl.qloba.info',
-  'yuukis.github.io',
+  ...siteConfig.extraImageHosts,
 ]);
 
 export const IMAGE_PROXY_CACHE_TTL_SECONDS = 86400;

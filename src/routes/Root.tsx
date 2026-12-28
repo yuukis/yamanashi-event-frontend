@@ -41,7 +41,7 @@ import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, settleAfterListRendered } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
-import { SITE_URL, X_ACCOUNT_URL } from '../utils/site';
+import { ICAL_URL, NOTIFY_ORIGIN, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SITE_URL, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
 import { buildCurrentYearArchivePath, buildYearArchivePath, getYearBeforeLoadedEvents } from '../utils/yearArchive';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
@@ -120,7 +120,7 @@ function Root() {
   const { ref: futureHeadingRef, isStuck: isFutureHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
   const { ref: pastHeadingRef, isStuck: isPastHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
 
-  document.title = `Yamanashi Developer Hub - 山梨のIT勉強会イベント情報ポータルサイト`;
+  document.title = `${SITE_NAME} - ${REGION_NAME}のIT勉強会イベント情報ポータルサイト`;
 
   useEffect(() => {
     const group = searchParams.get('group');
@@ -282,7 +282,7 @@ function Root() {
         <Wrap spacingX={'4'} spacingY={'1'} align={'baseline'}>
           <WrapItem>
             <Text fontSize={'sm'} color={'fg.secondary'}>
-              山梨県内で開かれるIT勉強会・コミュニティイベントをまとめています。
+              {PREFECTURE_NAME}内で開かれるIT勉強会・コミュニティイベントをまとめています。
             </Text>
           </WrapItem>
           <WrapItem display={{ base: 'none', lg: 'flex' }}>
@@ -457,33 +457,41 @@ function Root() {
                                 />
             <RecapBanner />
             <LatestReportPanel layout={'stacked'} />
-            <Stack bg={'bg.tint'} borderRadius={'xl'} p={'4'} spacing={'3'}>
-              <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>新着イベントを受け取る</Heading>
-              <Button as={'a'}
-                      href={X_ACCOUNT_URL}
-                      target={'_blank'}
-                      rel={'noopener'}
-                      size={'sm'}
-                      variant={'tool'}
-                      leftIcon={<FaXTwitter />}
-                      justifyContent={'flex-start'}
-                      >
-                X で @ymns_tech_event をフォロー
-              </Button>
-              <Button size={'sm'}
-                      variant={'tool'}
-                      leftIcon={<FiCalendar />}
-                      justifyContent={'flex-start'}
-                      aria-expanded={isIcalExpanded}
-                      onClick={() => setIsIcalExpanded((current) => !current)}
-                      >
-                カレンダーアプリに登録
-              </Button>
-              {isIcalExpanded && <ICalendarSubscribeOptions />}
-              <Text fontSize={'xs'} color={'fg.muted'}>
-                ブラウザへの通知は、画面右上のベルから設定できます。
-              </Text>
-            </Stack>
+            {(X_ACCOUNT_URL || ICAL_URL || NOTIFY_ORIGIN) && (
+              <Stack bg={'bg.tint'} borderRadius={'xl'} p={'4'} spacing={'3'}>
+                <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>新着イベントを受け取る</Heading>
+                {X_ACCOUNT_URL && (
+                  <Button as={'a'}
+                          href={X_ACCOUNT_URL}
+                          target={'_blank'}
+                          rel={'noopener'}
+                          size={'sm'}
+                          variant={'tool'}
+                          leftIcon={<FaXTwitter />}
+                          justifyContent={'flex-start'}
+                          >
+                    X で @{X_ACCOUNT} をフォロー
+                  </Button>
+                )}
+                {ICAL_URL && (
+                  <Button size={'sm'}
+                          variant={'tool'}
+                          leftIcon={<FiCalendar />}
+                          justifyContent={'flex-start'}
+                          aria-expanded={isIcalExpanded}
+                          onClick={() => setIsIcalExpanded((current) => !current)}
+                          >
+                    カレンダーアプリに登録
+                  </Button>
+                )}
+                {isIcalExpanded && <ICalendarSubscribeOptions />}
+                {NOTIFY_ORIGIN && (
+                  <Text fontSize={'xs'} color={'fg.muted'}>
+                    ブラウザへの通知は、画面右上のベルから設定できます。
+                  </Text>
+                )}
+              </Stack>
+            )}
           </Stack>
         </Grid>
       </Container>

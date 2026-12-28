@@ -42,6 +42,7 @@ import { dropUnfinishedRomaji, parseSearchQuery, type SearchTerm } from '../util
 import { attachGroupDates, getGroupMatchedKeywords, putNameMatchesFirst, SEARCH_INPUT_ID, searchEvents, searchGroups, type GroupWithDates } from '../utils/siteSearch';
 import { useNoIndex } from '../utils/useNoIndex';
 import type { EventWithGroup } from '../types/events';
+import { SITE_NAME } from '../utils/site';
 
 const PAST_PAGE_SIZE = 10;
 // 1文字ごとに URL を書き換えると、Safari では短い時間の回数の上限に掛かる
@@ -259,7 +260,7 @@ function Search() {
   );
 
   useEffect(() => {
-    document.title = `${query ? `「${query}」の検索結果` : 'イベントを検索'} - Yamanashi Developer Hub`;
+    document.title = `${query ? `「${query}」の検索結果` : 'イベントを検索'} - ${SITE_NAME}`;
   }, [query]);
 
   useEffect(() => {

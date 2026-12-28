@@ -4,8 +4,7 @@
 
 このページは、移植を始めるときの入口です。全体の構成と進め方、画面（このリポジトリ）で書き換える箇所をまとめています。
 
-> [!NOTE]
-> API は設定ファイルの書き換えだけで移植できますが、画面のほうは、まだ地域名や URL がプログラムの中に直接書かれています。ソースコードの編集が必要です。
+地域ごとに変わる内容は、API は `app/config.yaml`、画面は [`site.config.ts`](../site.config.ts) にまとめてあります。プログラムの変更は、ほとんど必要ありません。
 
 ## 全体の構成
 
@@ -20,15 +19,17 @@
 
 | 機能 | リポジトリ | 使わないとき |
 |---|---|---|
-| connpass にない過去のイベント | [yamanashi-event-archive](https://github.com/yuukis/yamanashi-event-archive) | API の設定から `scope.archives` を消す |
-| カレンダーの購読（iCalendar） | [yamanashi-event-icalendar](https://github.com/yuukis/yamanashi-event-icalendar) | [購読の案内を外す](#使わない機能を外す) |
-| RSS フィード | [yamanashi-event-feed](https://github.com/yuukis/yamanashi-event-feed) | [リンクを外す](#使わない機能を外す) |
-| ブラウザへのプッシュ通知 | [yamanashi-event-notify-backend](https://github.com/yuukis/yamanashi-event-notify-backend) | [購読の操作を外す](#使わない機能を外す) |
-| 星を付けた記録の、ほかの端末への引き継ぎ | [yamanashi-event-sync-backend](https://github.com/yuukis/yamanashi-event-sync-backend) | [ボタンを外す](#使わない機能を外す) |
+| connpass にない過去のイベント | [yamanashi-event-archive](https://github.com/yuukis/yamanashi-event-archive) | API の設定から `scope.archives` を消し、`archiveSource` を `null` にする |
+| カレンダーの購読（iCalendar） | [yamanashi-event-icalendar](https://github.com/yuukis/yamanashi-event-icalendar) | `icalUrl` を `null` にする |
+| RSS フィード | [yamanashi-event-feed](https://github.com/yuukis/yamanashi-event-feed) | `feedOrigin` を `null` にする |
+| ブラウザへのプッシュ通知 | [yamanashi-event-notify-backend](https://github.com/yuukis/yamanashi-event-notify-backend) | `notifyOrigin` を `null` にする |
+| 星を付けた記録の、ほかの端末への引き継ぎ | [yamanashi-event-sync-backend](https://github.com/yuukis/yamanashi-event-sync-backend) | `syncOrigin` を `null` にする |
 | X への自動投稿 | [yamanashi-event-stream](https://github.com/yuukis/yamanashi-event-stream) と [yamanashi-event-stream-x](https://github.com/yuukis/yamanashi-event-stream-x) | 何もしなくてよい |
 | イベントごとの共有画像 | このリポジトリの [`ogp/`](../ogp/README.md) | 何もしなくてよい（イベント自身の画像が出ます） |
 
-これらにも、山梨の API の URL や名前が書かれています。使う場合は、それぞれの README とあわせて設定を確認してください。
+`null` にするのは、`site.config.ts` の `features` の項目です。リンクやボタンも画面から消えます。
+
+これらのリポジトリにも、山梨の API の URL や名前が書かれています。使う場合は、それぞれの README とあわせて設定を確認してください。
 
 ## 進め方
 
@@ -44,7 +45,7 @@ API の「[ほかの地域で使う](https://github.com/yuukis/yamanashi-event-a
 
 ### 3. 画面を書き換える
 
-次の「[画面で書き換える箇所](#画面で書き換える箇所)」を上から順に進めます。
+次の「[画面で書き換える箇所](#画面で書き換える箇所)」を進めます。最初は `features` をすべて `null` にしておき、使うものだけ後から足すのが簡単です。
 
 ### 4. 公開する
 
@@ -61,79 +62,64 @@ API の「[ほかの地域で使う](https://github.com/yuukis/yamanashi-event-a
 
 ## 画面で書き換える箇所
 
-### 接続先
+### 1. `site.config.ts`
 
-**最初に、ここをすべて書き換えてください。** 残っていると、自分のサイトから山梨のサーバーにつながります。
+サイト名や地域名、接続先は、すべてこのファイルにあります。各ページの文言、共有したときのタイトルと説明、サイトマップ、通信を許可する相手（Content Security Policy）にも反映されます。
 
-| ファイル | 内容 |
+| 項目 | 内容 |
 |---|---|
-| `src/utils/api.ts` | API の URL（画面用） |
-| `functions/_middleware.ts` | API の URL（共有用の情報を作る処理用） |
-| `functions/ogp/event/[file].ts` | 共有画像サーバーの URL |
-| `scripts/generate-sitemap.mjs` | サイトと API の URL |
-| `shared/securityHeaders.ts` | 通信を許可する相手。**ここに API の URL がないと、公開後にブラウザが通信を止めます** |
-| `src/utils/site.ts` | サイトの URL、RSS、X アカウント、運営者、リポジトリ |
-| `src/utils/sync.ts` | 引き継ぎ用サーバーの URL |
-| `ogp/src/server.ts` | 共有画像サーバーを使う場合だけ。API の URL（環境変数 `API_ORIGIN` でも指定できます） |
+| `site` | サイトの名前、URL、イベントの記録がある最初の年 |
+| `region` | 地域の名前と、絞り込みに使うエリア（市町村との対応） |
+| `operator` | 運営者の名前と連絡先 |
+| `repositories` | フッターに出す GitHub のリポジトリ |
+| `apiOrigin` | API の URL。**変えないと、山梨のイベントが表示されます** |
+| `features` | 任意の機能の接続先。使わないものは `null` にします |
+| `showFuji` | フッターとスライドに富士山の影絵を出すか |
+| `extraImageHosts` | connpass 以外の画像の置き場所。アーカイブを使う場合は、その公開先のホスト名を入れます |
 
-### サイトの名前と文言
+各項目の詳しい説明は [`shared/siteConfigType.ts`](../shared/siteConfigType.ts) にあります。間違えやすいのは次の項目です。
 
-`Yamanashi Developer Hub`、`山梨`、`hub.yamanashi.dev`、`@ymns_tech_event` を検索して書き換えます。
+- `features.archiveSource`：アーカイブのリポジトリ名と同じにします。違っていると、アーカイブのイベントのページが開きません
+- `features.analyticsToken`：自分の Cloudflare Web Analytics のトークンか、`null` にします
+- `features.icalUrl`：カレンダーのファイルを開ける URL にします。ファイルの配信は、このリポジトリには含まれていません
+- `region.areas` の `key`：URL に使われるので、公開した後は変えないでください
 
-```sh
-git grep -nE '[Yy]amanashi|山梨|ymns' -- src functions shared scripts ogp/src index.html public
-```
+### 2. 開催レポート
 
-主な場所は次のとおりです。
+`src/data/eventReports.ts` の `EVENT_REPORTS` から**山梨の記事を消して**、自分の地域のものに入れ替えます。なければ空（`[]`）にします。
 
-- `index.html`、`public/manifest.json`、`public/robots.txt`
-- `src/components/Site.tsx`：ヘッダー、フッター、カレンダーの名前、GitHub リポジトリの一覧
-- `src/routes/`：各ページのタイトルと説明
-- `src/routes/Guide.tsx`：「はじめての方へ」。運営者の名前と、情報の集め方も直します
-- `functions/_middleware.ts`、`shared/`：共有したときに出るタイトルと説明
-- `scripts/generate-events-ogp.mjs`：`index.html` の文言と一字一句そろえます。ずれているとビルドが止まります
-- `src/components/slides/`、`src/utils/recap.ts`、`src/utils/recapImage.ts`：スライドモードと年のふりかえり
-
-`yamanashi-event-hub.` で始まる保存用のキーと、`yamanashi-hub:widget-resize` は、画面に出ないのでそのままでも動きます。
-
-### 地域のデータ
-
-| ファイル | 内容 |
-|---|---|
-| `src/utils/eventAreas.ts` | エリアの区分、市町村とエリアの対応、ローマ字の市町村名、県名（`HOME_PREFECTURE` と `ROMAJI_PATTERN`）。`online` と `other` は残します |
-| `src/utils/communityLogo.ts` | ロゴがないコミュニティの頭文字を決めるときに、飛ばす地域名 |
-| `src/utils/summarizer.ts` | ブラウザの AI で要約するときの指示文にある地域名 |
-| `src/data/eventReports.ts` | 開催レポートの一覧。**山梨の記事を消して**、自分の地域のものに入れ替えます |
-| `src/main.tsx`、`src/utils/api.ts`、`scripts/generate-sitemap.mjs` | イベントの記録がある最初の年（`2010`）。3か所とも同じ年にします。`functions/_middleware.ts` と `scripts/generate-events-ogp.mjs` の説明文にも出てきます |
-| `src/utils/eventPage.ts` | アーカイブを使う場合だけ。`yamanashi-event-archive` を、自分のアーカイブのリポジトリ名にします。合っていないと、アーカイブのイベントのページが開きません |
-| `shared/imageProxy.ts` | 中継を許可する画像の置き場所。`yuukis.github.io` は、自分のアーカイブの公開先に変えます |
-
-### 画像
+### 3. 画像
 
 - `public/`：アイコン（`favicon.ico`、`icon-*.png`、`apple-touch-icon.png`）と共有画像（`ogp*.png`）
-- `src/assets/images/`：サイトのロゴ
-- `src/components/FujiBackdrop.tsx`、`src/components/slides/SlideFrame.tsx`：フッターとスライドの富士山の影絵
+- `src/assets/images/icon.png`：サイトのロゴ
 
-### 使わない機能を外す
+### 4. 文章の見直し
 
-機能を切り替える設定はまだないので、該当する部分を消します。
+次の内容は設定では変わりません。自分のサイトに合わなければ、直接書き換えてください。
 
-| 機能 | 外すもの |
-|---|---|
-| カレンダーの購読 | `src/components/Site.tsx` の `ICAL_URL` を使っている部分。使う場合は、`<サイトの URL>/event.ics` でカレンダーが開けるようにします（このリポジトリには含まれていません） |
-| RSS | `index.html` の `feed.xml` へのリンクと、`src/routes/Group.tsx` のフィードの案内 |
-| プッシュ通知 | `src/components/Notification.tsx` の購読の操作。新着イベントの一覧は、通知サーバーがなくても動きます |
-| 引き継ぎ | `src/routes/Guide.tsx` などの `SyncButton` |
-| X アカウント | `X_ACCOUNT_URL` を使っている部分 |
+- `src/routes/Guide.tsx`：「はじめての方へ」。個人で運営していること、情報の集め方など
+- `README.md`、`docs/WIDGETS.md`：サイトの名前と URL
+
+`yamanashi-event-hub.` や `yamanashi-hub` で始まる名前がプログラムに残っていますが、画面には出ない内部用の名前なので、そのままで問題ありません。
 
 ## 公開する前の確認
 
 - [ ] ブラウザの開発者ツールの「ネットワーク」に、`yamanashi.dev` への通信が出ていない
 - [ ] 公開した環境で、コンソールに Content Security Policy のエラーが出ていない（開発サーバーでは確認できません）
-- [ ] 上の `git grep` で、意図しない「山梨」が残っていない
+- [ ] 各ページとフッターに、山梨の内容や画像が残っていない
 - [ ] `npm run lint` と `npm run build` が通る
 
-`npm run test:run` は、山梨の名前や市町村を前提にしたテストがあるため、書き換えると一部が失敗します。自分の地域に合わせて直してください。
+`npm run test:run` は、山梨の設定を前提にしたテストがあるため、書き換えると一部が失敗します。自分の地域に合わせて直してください。
+
+## 元のリポジトリの更新を取り込む
+
+```sh
+git remote add upstream https://github.com/yuukis/yamanashi-event-frontend.git
+git fetch upstream
+git merge upstream/main
+```
+
+`site.config.ts`、`src/data/eventReports.ts`、画像は競合することがあります。自分の地域の内容を残してください。
 
 ## ライセンス
 

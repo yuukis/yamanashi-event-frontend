@@ -27,7 +27,6 @@ import AppTheme from './theme.tsx'
 import { colorModeManager } from './utils/colorMode'
 import { ChakraProvider } from '@chakra-ui/react'
 
-const START_YEAR = 2010;
 
 const router = createBrowserRouter([
   {
@@ -52,7 +51,7 @@ const router = createBrowserRouter([
   },
   {
     path: "/events/:year",
-    element: <List startYear={START_YEAR}/>,
+    element: <List startYear={FIRST_EVENT_YEAR}/>,
   },
   {
     path: "/event/:eventKey",
@@ -104,6 +103,7 @@ const router = createBrowserRouter([
     element: <NotFound />,
   },
 ]);
+import { FIRST_EVENT_YEAR } from './utils/site';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

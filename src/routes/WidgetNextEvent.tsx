@@ -7,6 +7,7 @@ import { extractErrorMessage } from '../utils/widgetEvents';
 import { useEventsByTiming } from '../utils/eventTiming';
 import { WIDGET_NEXT_EVENT_FIELDS, WIDGET_GROUP_FIELDS } from '../utils/widgetFields';
 import type { ApiEvent, ApiGroupDetail } from '../types/events';
+import { SITE_NAME } from '../utils/site';
 
 const NO_EVENTS: ApiEvent[] = [];
 
@@ -71,7 +72,7 @@ function WidgetNextEvent() {
     };
   }, [groupKey, needsGroup]);
 
-  document.title = 'Yamanashi Developer Hub - 次回イベント予定ウィジェット';
+  document.title = `${SITE_NAME} - 次回イベント予定ウィジェット`;
 
   if (!groupKey) {
     return <WidgetEventError message={'コミュニティが指定されていません'} />;

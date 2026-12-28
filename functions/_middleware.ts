@@ -6,7 +6,7 @@ import { buildEventListJsonLd, buildGroupPageJsonLd, buildGroupsIndexJsonLd, bui
 import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
-import { SITE_URL } from '../src/utils/site';
+import { API_ORIGIN, FIRST_EVENT_YEAR, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { isSearchPath, SEARCH_META } from '../shared/searchMeta';
@@ -18,9 +18,9 @@ import { formatReportDate, formatReportSource, getEventReports, groupReportsByYe
 import { isRecapYear } from '../src/utils/recap';
 import type { ApiEvent, ApiEventsSummary, ApiGroup, ApiGroupDetail, EventWithGroup } from '../src/types/events';
 
-const EVENTS_API_URL = 'https://api.event.yamanashi.dev/events';
-const GROUPS_API_URL = 'https://api.event.yamanashi.dev/groups';
-const EVENTS_SUMMARY_API_URL = 'https://api.event.yamanashi.dev/summary/events';
+const EVENTS_API_URL = `${API_ORIGIN}/events`;
+const GROUPS_API_URL = `${API_ORIGIN}/groups`;
+const EVENTS_SUMMARY_API_URL = `${API_ORIGIN}/summary/events`;
 
 const EVENTS_FIELDS = [
   'uid',
@@ -334,9 +334,9 @@ async function buildBotPageData(page: ResolvedPage): Promise<BotPageData> {
 }
 
 function buildRecapPageData(year: number): BotPageData {
-  const title = `${year}年のふりかえり - Yamanashi Developer Hub`;
+  const title = `${year}年のふりかえり - ${SITE_NAME}`;
   const description =
-    `参加したイベントに★をつけると、山梨のITコミュニティでの${year}年をふりかえれます。` +
+    `参加したイベントに★をつけると、${REGION_NAME}のITコミュニティでの${year}年をふりかえれます。` +
     '出会ったコミュニティや参加スタイルを1枚の画像にまとめて、シェアできます。';
   const url = `${SITE_URL}/recap/${year}`;
 
@@ -386,8 +386,8 @@ async function buildRootPageData(): Promise<BotPageData> {
   const pastEvents = limitEvents(events.filter((event) => isPastEvent(event, now)).sort(sortByStartedAtDesc));
 
   const bodyHtml = [
-    '<h1>Yamanashi Developer Hub</h1>',
-    '<p>Yamanashi Developer Hub は、山梨県内で開催されるIT勉強会の情報をまとめたサイトです。' +
+    `<h1>${SITE_NAME}</h1>`,
+    `<p>${SITE_NAME} は、${PREFECTURE_NAME}内で開催されるIT勉強会の情報をまとめたサイトです。` +
       'イベント情報は connpass、コミュニティが提供するイベントカレンダー、過去イベントアーカイブから取得しています。</p>',
     '<h2>直近開催イベント</h2>',
     buildEventListHtml(futureEvents),
@@ -396,9 +396,9 @@ async function buildRootPageData(): Promise<BotPageData> {
   ].join('');
 
   return {
-    title: 'Yamanashi Developer Hub - 山梨のIT勉強会イベント情報ポータルサイト',
+    title: `${SITE_NAME} - ${REGION_NAME}のIT勉強会イベント情報ポータルサイト`,
     description:
-      'Yamanashi Developer Hubは、山梨県内で開催されるIT勉強会・イベント情報をまとめたポータルサイトです。' +
+      `${SITE_NAME}は、${PREFECTURE_NAME}内で開催されるIT勉強会・イベント情報をまとめたポータルサイトです。` +
       'connpassやコミュニティのイベントカレンダー、過去の開催アーカイブから情報を集約し、直近の開催予定と過去イベントを一覧できます。',
     ogUrl: SITE_URL,
     jsonLd: buildEventListJsonLd([...futureEvents, ...pastEvents], `${SITE_URL}/`),
@@ -416,13 +416,13 @@ async function buildEventsArchivePageData(): Promise<BotPageData> {
 
   const bodyHtml = [
     '<h1>イベントアーカイブ</h1>',
-    '<p>2010年から現在まで、山梨県内で開催されたIT勉強会の記録を振り返れるイベントアーカイブです。</p>',
+    `<p>${FIRST_EVENT_YEAR}年から現在まで、${PREFECTURE_NAME}内で開催されたIT勉強会の記録を振り返れるイベントアーカイブです。</p>`,
     `<ul>${items}</ul>`,
   ].join('');
 
   return {
-    title: 'イベントアーカイブ - Yamanashi Developer Hub',
-    description: '2010年から現在まで、山梨県内で開催されたIT勉強会の記録を振り返れるイベントアーカイブです。',
+    title: `イベントアーカイブ - ${SITE_NAME}`,
+    description: `${FIRST_EVENT_YEAR}年から現在まで、${PREFECTURE_NAME}内で開催されたIT勉強会の記録を振り返れるイベントアーカイブです。`,
     ogUrl: `${SITE_URL}/events`,
     ogImage: `${SITE_URL}/ogp-events.png`,
     jsonLd: buildYearArchiveJsonLd(yearsDesc.map((y) => y.year).sort((a, b) => a - b)),
@@ -443,8 +443,8 @@ async function buildYearPageData(year: number): Promise<BotPageData> {
   const bodyHtml = [`<h1>${year}年 開催イベント</h1>`, buildEventListHtml(renderedEvents)].join('');
 
   return {
-    title: `${year}年 開催イベント - Yamanashi Developer Hub`,
-    description: `${year}年に山梨県内で開催されたIT勉強会・イベントの一覧です。全${events.length}件。`,
+    title: `${year}年 開催イベント - ${SITE_NAME}`,
+    description: `${year}年に${PREFECTURE_NAME}内で開催されたIT勉強会・イベントの一覧です。全${events.length}件。`,
     ogUrl: `${SITE_URL}/events/${year}`,
     jsonLd: buildEventListJsonLd(renderedEvents, `${SITE_URL}/events/${year}`),
     bodyHtml,
@@ -461,7 +461,7 @@ async function buildGroupsIndexPageData(): Promise<BotPageData> {
 
   const bodyHtml = [
     '<h1>コミュニティ一覧</h1>',
-    '<p>山梨県内で活動するITコミュニティを紹介しています。気になるコミュニティを見つけたら、ページから過去の活動やイベント情報を確認できます。</p>',
+    `<p>${PREFECTURE_NAME}内で活動するITコミュニティを紹介しています。気になるコミュニティを見つけたら、ページから過去の活動やイベント情報を確認できます。</p>`,
     '<h2>イベント情報のあるコミュニティ</h2>',
     buildGroupListHtml(activeGroups),
     '<h2>その他のコミュニティ</h2>',
@@ -469,8 +469,8 @@ async function buildGroupsIndexPageData(): Promise<BotPageData> {
   ].join('');
 
   return {
-    title: 'コミュニティ一覧 - Yamanashi Developer Hub',
-    description: `山梨県内で活動するITコミュニティ${groups.length}件を紹介しています。気になるコミュニティのページから過去の活動やイベント情報を確認できます。`,
+    title: `コミュニティ一覧 - ${SITE_NAME}`,
+    description: `${PREFECTURE_NAME}内で活動するITコミュニティ${groups.length}件を紹介しています。気になるコミュニティのページから過去の活動やイベント情報を確認できます。`,
     ogUrl: `${SITE_URL}/groups`,
     jsonLd: buildGroupsIndexJsonLd([...activeGroups, ...inactiveGroups]),
     bodyHtml,
@@ -479,7 +479,7 @@ async function buildGroupsIndexPageData(): Promise<BotPageData> {
 
 function buildReportsPageData(): BotPageData {
   const reports = getEventReports();
-  const description = '山梨のITコミュニティが公開した、イベントの開催レポートを紹介しています。記事は掲載元のサイトで開きます。';
+  const description = `${REGION_NAME}のITコミュニティが公開した、イベントの開催レポートを紹介しています。記事は掲載元のサイトで開きます。`;
 
   const bodyHtml = [
     '<h1>開催レポート</h1>',
@@ -498,7 +498,7 @@ function buildReportsPageData(): BotPageData {
   ].join('');
 
   return {
-    title: '開催レポート - Yamanashi Developer Hub',
+    title: `開催レポート - ${SITE_NAME}`,
     description,
     ogUrl: `${SITE_URL}${REPORTS_PATH}`,
     jsonLd: buildReportsJsonLd(reports),
@@ -550,22 +550,24 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
     buildEventListHtml(pastEvents),
   ].filter(Boolean).join('');
 
+  const feedUrl = buildGroupFeedUrl(group.key);
   const descriptionText = group.description ? htmlToText(group.description) : '';
   const description = truncateText(
-    `${group.title}のイベント情報と開催履歴。${descriptionText || '山梨県内で開催されるIT勉強会・イベント情報をまとめています。'}`,
+    `${group.title}のイベント情報と開催履歴。${descriptionText || `${PREFECTURE_NAME}内で開催されるIT勉強会・イベント情報をまとめています。`}`,
     160,
   );
 
   return {
-    title: `${group.title} - 山梨のITコミュニティ | Yamanashi Developer Hub`,
+    title: `${group.title} - ${REGION_NAME}のITコミュニティ | ${SITE_NAME}`,
     description,
     ogUrl: buildGroupPageUrl(group.key),
     jsonLd: buildGroupPageJsonLd(group, [...upcomingEvents, ...pastEvents]),
     bodyHtml,
-    headExtraHtml:
-      `<link rel="alternate" type="application/rss+xml" ` +
-      `title="${escapeHtml(buildGroupFeedTitle(group.title))}" ` +
-      `href="${escapeHtml(buildGroupFeedUrl(group.key))}">`,
+    headExtraHtml: feedUrl
+      ? `<link rel="alternate" type="application/rss+xml" ` +
+        `title="${escapeHtml(buildGroupFeedTitle(group.title))}" ` +
+        `href="${escapeHtml(feedUrl)}">`
+      : undefined,
   };
 }
 
