@@ -29,7 +29,10 @@
 
 `null` にするのは、`site.config.ts` の `features` の項目です。リンクやボタンも画面から消えます。
 
-これらのリポジトリにも、山梨の API の URL や名前が書かれています。使う場合は、それぞれの README とあわせて設定を確認してください。
+これらのリポジトリにも、山梨の API の URL や名前が書かれています。使う場合は、それぞれの README とあわせて設定を書き換えてください。次の2つは、地域ごとに変わる設定を `config.py` にまとめています。
+
+- yamanashi-event-icalendar の [`config.py`](https://github.com/yuukis/yamanashi-event-icalendar/blob/main/config.py)：API の URL、カレンダーの名前と説明、保存先にコミットするときの名前など
+- yamanashi-event-notify-backend の [`config.py`](https://github.com/yuukis/yamanashi-event-notify-backend/blob/main/config.py)：API の URL、サイトの URL、通知のタイトル
 
 ## 進め方
 
