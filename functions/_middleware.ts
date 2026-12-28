@@ -6,7 +6,7 @@ import { buildEventListJsonLd, buildGroupPageJsonLd, buildGroupsIndexJsonLd, bui
 import { htmlToText, truncateText } from '../src/utils/htmlText';
 import { sanitizeDescriptionHtml } from '../src/utils/descriptionHtml';
 import { buildGroupExternalLinks, buildGroupPageUrl, buildGroupFeedUrl, buildGroupFeedTitle } from '../src/utils/groupPage';
-import { API_ORIGIN, FIRST_EVENT_YEAR, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SITE_URL } from '../src/utils/site';
+import { API_ORIGIN, FIRST_EVENT_YEAR, ICAL_SOURCE_URL, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SITE_URL } from '../src/utils/site';
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { isSearchPath, SEARCH_META } from '../shared/searchMeta';
@@ -69,6 +69,9 @@ const EVENT_PAGE_BROWSER_WAIT_MS = 1000;
 const EVENT_CACHE_CONTROL = 'public, max-age=60';
 // 恒久的な転送はブラウザに長く残るため、直せるように期限を付ける
 const EVENT_REDIRECT_CACHE_CONTROL = 'public, max-age=86400';
+// サイト全体のカレンダーを購読する URL。/calendar.ics は以前案内していたもので、登録したままの人のために残す
+const SITE_CALENDAR_PATHS = new Set(['/event.ics', '/calendar.ics']);
+const SITE_CALENDAR_CACHE_CONTROL = 'public, max-age=600';
 const MAX_LIST_ITEMS = 300;
 // list_group_events の per_page 上限(APIドキュメント準拠)。bot向け
 // レンダリングはクリック操作ができないため、1回のフェッチで取得できる
@@ -117,6 +120,10 @@ const handleRequest: PagesFunction = async (context) => {
 
   if ((request.method === 'GET' || request.method === 'HEAD') && isEventCalendarPath(url.pathname)) {
     return handleEventCalendar(url.pathname, request.method, context);
+  }
+
+  if ((request.method === 'GET' || request.method === 'HEAD') && ICAL_SOURCE_URL && SITE_CALENDAR_PATHS.has(url.pathname)) {
+    return handleSiteCalendar(ICAL_SOURCE_URL, request.method, context);
   }
 
   if (request.method === 'GET' || request.method === 'HEAD') {
@@ -233,6 +240,42 @@ async function handleEventCalendar(pathname: string, method: string, { waitUntil
       'cache-control': EVENT_CACHE_CONTROL,
     },
   });
+}
+
+// サイト全体のカレンダー。転送をたどらないカレンダーアプリでも読めるよう、配信元の中身をそのまま返す
+async function handleSiteCalendar(sourceUrl: string, method: string, { waitUntil }: MiddlewareContext): Promise<Response> {
+  let ics: string;
+  try {
+    ics = await fetchSiteCalendar(sourceUrl, waitUntil);
+  } catch (err) {
+    console.error('site calendar: failed to fetch', err);
+    return new Response('カレンダーを取得できませんでした', { status: 502, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+  return new Response(method === 'HEAD' ? null : ics, {
+    headers: {
+      'content-type': 'text/calendar; charset=utf-8',
+      'content-disposition': 'inline; filename="event.ics"',
+      'cache-control': SITE_CALENDAR_CACHE_CONTROL,
+    },
+  });
+}
+
+async function fetchSiteCalendar(url: string, waitUntil: MiddlewareContext['waitUntil']): Promise<string> {
+  const cached = await caches.default.match(url);
+  if (cached) {
+    return cached.text();
+  }
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!res.ok) {
+    throw new Error(`fetch failed: ${url} (${res.status})`);
+  }
+  const ics = await res.text();
+  // HTML などを渡すと、登録済みの予定が消えることがあるため、カレンダーでなければ返さない
+  if (!ics.startsWith('BEGIN:VCALENDAR')) {
+    throw new Error(`unexpected response: ${url}`);
+  }
+  waitUntil(caches.default.put(url, new Response(ics, { headers: { 'cache-control': SITE_CALENDAR_CACHE_CONTROL } })));
+  return ics;
 }
 
 // 間に合わなければ null

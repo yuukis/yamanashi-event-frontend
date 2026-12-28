@@ -20,7 +20,7 @@
 | 機能 | リポジトリ | 使わないとき |
 |---|---|---|
 | connpass にない過去のイベント | [yamanashi-event-archive](https://github.com/yuukis/yamanashi-event-archive) | API の設定から `scope.archives` を消し、`archiveSource` を `null` にする |
-| カレンダーの購読（iCalendar） | [yamanashi-event-icalendar](https://github.com/yuukis/yamanashi-event-icalendar) | `icalUrl` を `null` にする |
+| カレンダーの購読（iCalendar） | [yamanashi-event-icalendar](https://github.com/yuukis/yamanashi-event-icalendar) | `icalUrl` と `icalSourceUrl` を `null` にする |
 | RSS フィード | [yamanashi-event-feed](https://github.com/yuukis/yamanashi-event-feed) | `feedOrigin` を `null` にする |
 | ブラウザへのプッシュ通知 | [yamanashi-event-notify-backend](https://github.com/yuukis/yamanashi-event-notify-backend) | `notifyOrigin` を `null` にする |
 | 星を付けた記録の、ほかの端末への引き継ぎ | [yamanashi-event-sync-backend](https://github.com/yuukis/yamanashi-event-sync-backend) | `syncOrigin` を `null` にする |
@@ -81,7 +81,8 @@ API の「[ほかの地域で使う](https://github.com/yuukis/yamanashi-event-a
 
 - `features.archiveSource`：アーカイブのリポジトリ名と同じにします。違っていると、アーカイブのイベントのページが開きません
 - `features.analyticsToken`：自分の Cloudflare Web Analytics のトークンか、`null` にします
-- `features.icalUrl`：カレンダーのファイルを開ける URL にします。ファイルの配信は、このリポジトリには含まれていません
+- `features.icalSourceUrl`：カレンダーのファイルを置いた URL にします。このサイトの `/event.ics` で、その中身を返します
+- `features.icalUrl`：購読用に案内する URL です。`https://（サイトのホスト名）/event.ics` にします。登録した人が使い続けるので、公開した後は変えないでください
 - `region.areas` の `key`：URL に使われるので、公開した後は変えないでください
 
 ### 2. 開催レポート

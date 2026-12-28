@@ -33,6 +33,14 @@ describe('site.config.ts', () => {
     expect(found).toEqual([]);
   });
 
+  it('does not fetch the calendar from the site itself', () => {
+    const { site, features } = siteConfig;
+
+    if (features.icalSourceUrl) {
+      expect(new URL(features.icalSourceUrl).host).not.toBe(new URL(site.url).host);
+    }
+  });
+
   it('has area keys that do not collide', () => {
     const keys = [...siteConfig.region.areas.map(({ key }) => key), 'online', 'other'];
 
