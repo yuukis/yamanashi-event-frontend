@@ -222,11 +222,12 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
   return (
     // 画面幅いっぱいに置き、富士山を画面の右下の角に裾まで収める。
     // ページ側は縦並びの flex にしてあり、中身が短いページでも mt=auto でページの下端に寄せる。
+    // フッターに isolation は付けない。付けると GitHub の吹き出しの重なり順がフッターの中に閉じ込められ、
+    // 本文側のアイコンなどが吹き出しの上に出てしまう。山はページ側の isolation の中で文字の奥に入る。
     <Box as={'footer'}
          mt={'auto'}
          pt={'8'}
          position={'relative'}
-         isolation={'isolate'}
          >
       {/* はみ出しを隠すのは山だけ。フッター全体で隠すと GitHub ボタンの吹き出しが切れる */}
       <Box position={'absolute'} inset={'0'} overflow={'hidden'} zIndex={-1} pointerEvents={'none'}>
