@@ -227,9 +227,11 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
          pt={'8'}
          position={'relative'}
          isolation={'isolate'}
-         overflow={'hidden'}
          >
-      <FujiBackdrop />
+      {/* はみ出しを隠すのは山だけ。フッター全体で隠すと GitHub ボタンの吹き出しが切れる */}
+      <Box position={'absolute'} inset={'0'} overflow={'hidden'} zIndex={-1} pointerEvents={'none'}>
+        <FujiBackdrop />
+      </Box>
       <Box maxW={CONTENT_MAX_W} mx={'auto'} px={'4'}>
         <Box borderTop={'1px solid'} borderColor={'border.subtle'} />
       </Box>
