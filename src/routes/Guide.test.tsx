@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import Guide from './Guide';
-import { GUIDE_SYNC_ANCHOR, OPERATOR_X_URL } from '../utils/site';
+import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, OPERATOR_X_URL } from '../utils/site';
 
 vi.mock('../components/Site', () => ({
   SiteHeader: () => null,
@@ -65,5 +65,11 @@ describe('Guide', () => {
     renderWithChakra(<Guide />);
 
     expect(screen.getByRole('link', { name: 'スライドモードを開く' })).toHaveAttribute('href', '/slides');
+  });
+
+  it('links to the guide for building a site for another region', () => {
+    renderWithChakra(<Guide />);
+
+    expect(screen.getByRole('link', { name: /移植の手引き/ })).toHaveAttribute('href', CUSTOMIZE_GUIDE_URL);
   });
 });
