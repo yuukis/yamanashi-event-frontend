@@ -21,6 +21,7 @@ export const API_ORIGIN = siteConfig.apiOrigin;
 // 使わない機能は null
 export const ARCHIVE_SOURCE = features.archiveSource;
 export const ICAL_URL = features.icalUrl;
+export const ICAL_SOURCE_URL = features.icalSourceUrl;
 export const FEED_ORIGIN = features.feedOrigin;
 export const NOTIFY_ORIGIN = features.notifyOrigin;
 export const SYNC_ORIGIN = features.syncOrigin;

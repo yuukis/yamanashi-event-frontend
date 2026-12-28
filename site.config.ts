@@ -92,6 +92,7 @@ export const siteConfig: SiteConfig = {
   features: {
     archiveSource: 'yamanashi-event-archive',
     icalUrl: 'https://hub.yamanashi.dev/event.ics',
+    icalSourceUrl: 'https://calendar.yamanashi.dev/event.ics',
     feedOrigin: 'https://feed.event.yamanashi.dev',
     notifyOrigin: 'https://notify.event.yamanashi.dev',
     syncOrigin: 'https://sync.event.yamanashi.dev',

@@ -48,8 +48,11 @@ export type SiteConfig = {
   features: {
     // connpass 以外の過去のイベントを持つ、アーカイブのリポジトリ名(uid の @ より後ろ)
     archiveSource: string | null;
-    // サイト全体のカレンダー(iCalendar)の URL
+    // サイト全体のカレンダー(iCalendar)を購読する URL。登録した人が使い続けるので、公開後は変えないこと
     icalUrl: string | null;
+    // カレンダーのファイルが実際に置いてある URL。このサイトの /event.ics で、その中身を返す。
+    // icalUrl でファイルを直接案内するときは null にする
+    icalSourceUrl: string | null;
     // RSS を配信するサーバー
     feedOrigin: string | null;
     // プッシュ通知のサーバー。使うときは .env.sample の環境変数も設定する
