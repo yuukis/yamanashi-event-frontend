@@ -37,6 +37,8 @@ const FILTER_BUTTON_DISPLAY = { base: 'inline-flex', md: 'none', lg: 'inline-fle
 
 type EventFilterBarProps = {
   selectedGroup: string | null;
+  // 選んだコミュニティがメニューに無いとき(星の絞り込みで0件になったときなど)のボタンの表示名
+  selectedGroupName?: string | null;
   selectedKeyword: string | null;
   selectedArea: AreaKey | null;
   onGroupSelect: (group: string | null) => void;
@@ -113,6 +115,7 @@ function FilterMenu({
 
 export function EventFilterBar({
   selectedGroup,
+  selectedGroupName,
   selectedKeyword,
   selectedArea,
   onGroupSelect,
@@ -137,7 +140,7 @@ export function EventFilterBar({
     badge: getGroupBadge(group.events, now, trackingData),
   }));
   const selectedGroupLabel = selectedGroup
-    ? (groups.find((group) => group.key === selectedGroup)?.name ?? selectedGroup)
+    ? (groups.find((group) => group.key === selectedGroup)?.name ?? selectedGroupName ?? selectedGroup)
     : null;
   const selectedAreaLabel = selectedArea ? AREA_LABELS[selectedArea] : null;
   const activeType: FilterType | null = selectedGroup ? 'group' : selectedKeyword ? 'keyword' : selectedArea ? 'area' : null;

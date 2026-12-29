@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -7,6 +7,7 @@ import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
 import { MarkedFilterToggle } from '../components/MarkedFilterToggle';
 import { useMarkedFilterUids } from '../components/useMarkedFilterUids';
+import { useFilterSearchParams } from '../components/useFilterSearchParams';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { StructuredData } from '../components/StructuredData';
 import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
@@ -27,7 +28,7 @@ import { sortByStartedAtAsc } from '../utils/eventSort';
 import { enrichEventsWithGroups, isVisibleEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
-import { MARKED_FILTER_PARAM, countMarkedEvents, filterEventsByUids, isMarkedFilterActive, withMarkedFilterParam } from '../utils/markedFilter';
+import { countMarkedEvents, filterEventsByUids, isMarkedFilterActive, replacePickedFilter, toggleMarkedFilter, withMarkedFilterParam } from '../utils/markedFilter';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { jumpToAnchorInPage, settleAfterListRendered } from '../utils/hashScroll';
 import { getEventDateAnchorId } from '../utils/eventAnchors';
@@ -64,7 +65,7 @@ function List({ startYear} : {startYear: number}) {
   const { year: paramYear } = useParams();
   const year = parseInt(paramYear as string);
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams, updateFilterParams] = useFilterSearchParams();
   const selectedGroup = searchParams.get('group');
   // keyword と group と area は排他。手入力やブックマークなど、複数の
   // クエリが同時に付いた URL が渡された場合は group > keyword > area の
@@ -119,37 +120,29 @@ function List({ startYear} : {startYear: number}) {
   }, [searchParams, setSearchParams]);
 
   const handleKeywordSelect = (keyword: string | null) => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(withMarkedFilterParam(keyword ? { keyword } : {}, isMarkedOnly), { replace: true });
+    updateFilterParams((current) => replacePickedFilter(current, keyword ? { keyword } : {}));
   };
   const handleKeywordClick = (keyword: string) => {
     handleKeywordSelect(selectedKeyword === keyword ? null : keyword);
   };
 
   const handleGroupSelect = (group: string | null) => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(withMarkedFilterParam(group ? { group } : {}, isMarkedOnly), { replace: true });
+    updateFilterParams((current) => replacePickedFilter(current, group ? { group } : {}));
   };
 
   const handleAreaSelect = (area: string | null) => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(withMarkedFilterParam(area ? { area } : {}, isMarkedOnly), { replace: true });
+    updateFilterParams((current) => replacePickedFilter(current, area ? { area } : {}));
   };
 
   const handleMarkedOnlyToggle = () => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    const next = new URLSearchParams(searchParams);
-    if (isMarkedOnly) {
-      next.delete(MARKED_FILTER_PARAM);
-    } else {
-      next.set(MARKED_FILTER_PARAM, '1');
-    }
-    setSearchParams(next, { replace: true });
+    updateFilterParams(toggleMarkedFilter);
   };
 
-  const keywordCounts = countKeywords(data.events);
-  const areaCounts = countAreas(data.events);
-  const groupCounts = countGroups(data.events, data.groups);
+  // 星の絞り込みと重ねて選ぶので、メニューの件数と項目は星の絞り込みの後のイベントで数える
+  const markedEvents = filterEventsByUids(data.events, markedFilterUids);
+  const keywordCounts = countKeywords(markedEvents);
+  const areaCounts = countAreas(markedEvents);
+  const groupCounts = countGroups(markedEvents, data.groups);
   const groupSelectorItems = groupCounts.map((group) => ({ key: group.key, name: group.name, imageUrl: group.imageUrl, events: group.events }));
   const selectedGroupName = selectedGroup
     ? (data.groups.find((group) => group.key === selectedGroup)?.title ?? selectedGroup)
@@ -318,6 +311,7 @@ function List({ startYear} : {startYear: number}) {
                   <MarkedFilterToggle isActive={isMarkedOnly} count={markedCount} onToggle={handleMarkedOnlyToggle} />
                 )}
                 <EventFilterBar selectedGroup={selectedGroup}
+                                selectedGroupName={selectedGroupName}
                                 selectedKeyword={selectedKeyword}
                                 selectedArea={selectedArea}
                                 onGroupSelect={handleGroupSelect}

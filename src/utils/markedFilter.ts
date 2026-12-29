@@ -19,3 +19,19 @@ export function filterEventsByUids<T extends { uid: string }>(events: T[], uids:
 export function countMarkedEvents(events: { uid: string }[], records: Record<string, unknown>): number {
   return events.filter((event) => event.uid in records).length;
 }
+
+// コミュニティ・キーワード・エリアのどれか1つを選び直した URL。星の絞り込みは今の URL から引き継ぐ
+export function replacePickedFilter(current: URLSearchParams, picked: Record<string, string>): URLSearchParams {
+  return new URLSearchParams(withMarkedFilterParam(picked, isMarkedFilterActive(current)));
+}
+
+// 星の絞り込みだけを切り替えた URL。ほかの条件はそのまま残す
+export function toggleMarkedFilter(current: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(current);
+  if (isMarkedFilterActive(current)) {
+    next.delete(MARKED_FILTER_PARAM);
+  } else {
+    next.set(MARKED_FILTER_PARAM, MARKED_FILTER_VALUE);
+  }
+  return next;
+}

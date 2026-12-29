@@ -250,6 +250,46 @@ describe('Root starred-only filter', () => {
     expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
   });
 
+  it('clears both filters when the two badges are cleared one right after the other', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=React&marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    // バッジは押してから少し後に解除する。その間にもう1つを押す
+    const aside = screen.getByRole('complementary', { name: '補助情報' });
+    fireEvent.click(within(aside).getByRole('button', { name: '絞り込みを解除' }));
+    fireEvent.click(within(aside).getByRole('button', { name: '星付きの絞り込みを解除' }));
+    await advance(1000);
+
+    expect(screen.queryByRole('button', { name: '絞り込みを解除' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '星付きの絞り込みを解除' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^星を付けたイベントだけ表示/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('counts the menu entries among the starred events only', async () => {
+    const python = makeEvent({ uid: 'py', title: 'Python の会', keywords: ['Python'], started_at: '2026-01-22T10:00:00+09:00', ended_at: '2026-01-22T12:00:00+09:00' });
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED, python], lastModified: null });
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    // スマホ幅の「絞り込み」の引き出しで、キーワードの候補を見る
+    fireEvent.click(screen.getByRole('button', { name: '絞り込み' }));
+    await advance(500);
+    expect(screen.queryByRole('button', { name: 'Python' })).not.toBeInTheDocument();
+  });
+
+  it('counts the menu entries among all events without the starred-only filter', async () => {
+    const python = makeEvent({ uid: 'py', title: 'Python の会', keywords: ['Python'], started_at: '2026-01-22T10:00:00+09:00', ended_at: '2026-01-22T12:00:00+09:00' });
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED, python], lastModified: null });
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    await renderRoot();
+
+    fireEvent.click(screen.getByRole('button', { name: '絞り込み' }));
+    await advance(500);
+    expect(screen.getByRole('button', { name: 'Python' })).toBeInTheDocument();
+  });
+
   it('stacks on top of the keyword filter and carries both over to the archive', async () => {
     updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
     renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&area=kofu&marked=1']}><Root /></MemoryRouter>);
