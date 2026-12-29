@@ -266,6 +266,33 @@ describe('Root starred-only filter', () => {
     expect(screen.getByRole('button', { name: /^星を付けたイベントだけ表示/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('keeps the starred-only filter off when the switch is pressed right after the badge is cleared', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    // バッジの×は少し後に動く。その間に見出しのスイッチで外しても、×がまた付け直さない
+    const aside = screen.getByRole('complementary', { name: '補助情報' });
+    fireEvent.click(within(aside).getByRole('button', { name: '星付きの絞り込みを解除' }));
+    fireEvent.click(screen.getByRole('button', { name: /^星を付けたイベントだけの表示をやめる/ }));
+    await advance(1000);
+
+    expect(screen.getByRole('button', { name: /^星を付けたイベントだけ表示/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the picked keyword in the choices even when no starred event has it', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    fireEvent.click(screen.getByRole('button', { name: '絞り込み' }));
+    await advance(500);
+    // 選択中と分かり、押して外せる
+    fireEvent.click(screen.getByRole('button', { name: 'Python' }));
+    await advance(500);
+    expect(screen.queryByText(/で絞り込み中/)).not.toBeInTheDocument();
+  });
+
   it('counts the menu entries among the starred events only', async () => {
     const python = makeEvent({ uid: 'py', title: 'Python の会', keywords: ['Python'], started_at: '2026-01-22T10:00:00+09:00', ended_at: '2026-01-22T12:00:00+09:00' });
     vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED, python], lastModified: null });

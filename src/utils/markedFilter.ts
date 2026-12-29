@@ -25,6 +25,13 @@ export function replacePickedFilter(current: URLSearchParams, picked: Record<str
   return new URLSearchParams(withMarkedFilterParam(picked, isMarkedFilterActive(current)));
 }
 
+// 星の絞り込みだけを外した URL。バッジの×は押してから少し後に動くので、切り替えではなく外すだけにする
+export function clearMarkedFilter(current: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(current);
+  next.delete(MARKED_FILTER_PARAM);
+  return next;
+}
+
 // 星の絞り込みだけを切り替えた URL。ほかの条件はそのまま残す
 export function toggleMarkedFilter(current: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(current);

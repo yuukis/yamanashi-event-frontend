@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countMarkedEvents, filterEventsByUids, isMarkedFilterActive, replacePickedFilter, toggleMarkedFilter, withMarkedFilterParam } from './markedFilter';
+import { countMarkedEvents, filterEventsByUids, isMarkedFilterActive, replacePickedFilter, toggleMarkedFilter, clearMarkedFilter, withMarkedFilterParam } from './markedFilter';
 
 describe('markedFilter', () => {
   it('reads the starred-only switch from the query', () => {
@@ -29,6 +29,11 @@ describe('markedFilter URL updates', () => {
   it('replaces the picked filter and keeps the starred-only switch from the current URL', () => {
     expect(replacePickedFilter(new URLSearchParams('keyword=React&marked=1'), { area: 'kofu' }).toString()).toBe('area=kofu&marked=1');
     expect(replacePickedFilter(new URLSearchParams('keyword=React'), {}).toString()).toBe('');
+  });
+
+  it('only removes the starred-only switch when it is cleared', () => {
+    expect(clearMarkedFilter(new URLSearchParams('keyword=React&marked=1')).toString()).toBe('keyword=React');
+    expect(clearMarkedFilter(new URLSearchParams('keyword=React')).toString()).toBe('keyword=React');
   });
 
   it('toggles only the starred-only switch', () => {

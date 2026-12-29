@@ -37,8 +37,9 @@ const FILTER_BUTTON_DISPLAY = { base: 'inline-flex', md: 'none', lg: 'inline-fle
 
 type EventFilterBarProps = {
   selectedGroup: string | null;
-  // 選んだコミュニティがメニューに無いとき(星の絞り込みで0件になったときなど)のボタンの表示名
+  // 選んだコミュニティが候補に無いとき(星の絞り込みで0件になったときなど)に、候補に足す名前とロゴ
   selectedGroupName?: string | null;
+  selectedGroupImageUrl?: string | null;
   selectedKeyword: string | null;
   selectedArea: AreaKey | null;
   onGroupSelect: (group: string | null) => void;
@@ -116,6 +117,7 @@ function FilterMenu({
 export function EventFilterBar({
   selectedGroup,
   selectedGroupName,
+  selectedGroupImageUrl,
   selectedKeyword,
   selectedArea,
   onGroupSelect,
@@ -135,12 +137,20 @@ export function EventFilterBar({
     return null;
   }
 
-  const groups = groupSelectorItems.map((group) => ({
+  // 選んでいる条件が候補に無いとき(星の絞り込みと重ねて0件になったときなど)も、
+  // 選択中と分かり、押して外せるよう、0件の項目として末尾に足す
+  const groupItems = selectedGroup && !groupSelectorItems.some((group) => group.key === selectedGroup)
+    ? [...groupSelectorItems, { key: selectedGroup, name: selectedGroupName ?? selectedGroup, imageUrl: selectedGroupImageUrl, events: [] }]
+    : groupSelectorItems;
+  const keywordItems: [string, number][] = selectedKeyword && !keywordCounts.some(([keyword]) => keyword === selectedKeyword)
+    ? [...keywordCounts, [selectedKeyword, 0]]
+    : keywordCounts;
+  const groups = groupItems.map((group) => ({
     ...group,
     badge: getGroupBadge(group.events, now, trackingData),
   }));
   const selectedGroupLabel = selectedGroup
-    ? (groups.find((group) => group.key === selectedGroup)?.name ?? selectedGroupName ?? selectedGroup)
+    ? (groups.find((group) => group.key === selectedGroup)?.name ?? selectedGroup)
     : null;
   const selectedAreaLabel = selectedArea ? AREA_LABELS[selectedArea] : null;
   const activeType: FilterType | null = selectedGroup ? 'group' : selectedKeyword ? 'keyword' : selectedArea ? 'area' : null;
@@ -213,7 +223,7 @@ export function EventFilterBar({
         <FilterMenu label={'キーワード'} icon={<FiTag />} selectedLabel={selectedKeyword}>
           <>{clearItem('keyword')}</>
           <>
-            {keywordCounts.map(([keyword, count]) => (
+            {keywordItems.map(([keyword, count]) => (
               <MenuItem key={keyword}
                         onClick={() => toggle('keyword', keyword, selectedKeyword)}
                         fontWeight={selectedKeyword === keyword ? 'bold' : 'normal'}
@@ -310,7 +320,7 @@ export function EventFilterBar({
               <Stack spacing={'2'}>
                 <Heading as={'h4'} fontSize={'sm'} color={'fg.muted'}>キーワード</Heading>
                 <Wrap spacing={'2'}>
-                  {keywordCounts.map(([keyword]) => chip(
+                  {keywordItems.map(([keyword]) => chip(
                     keyword,
                     keyword,
                     selectedKeyword === keyword,

@@ -37,7 +37,7 @@ import { useEventsByTiming } from '../utils/eventTiming';
 import { enrichEventsWithGroups, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
-import { countMarkedEvents, filterEventsByUids, isMarkedFilterActive, replacePickedFilter, toggleMarkedFilter, withMarkedFilterParam } from '../utils/markedFilter';
+import { countMarkedEvents, filterEventsByUids, isMarkedFilterActive, replacePickedFilter, toggleMarkedFilter, clearMarkedFilter, withMarkedFilterParam } from '../utils/markedFilter';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { fetchEvents, fetchGroups } from '../utils/api';
 import { useAutoRefresh } from '../utils/autoRefresh';
@@ -348,6 +348,7 @@ function Root() {
                 )}
                 <EventFilterBar selectedGroup={selectedGroup}
                                 selectedGroupName={selectedGroupName}
+                                selectedGroupImageUrl={selectedGroupDetail?.image_url}
                                 selectedKeyword={selectedKeyword}
                                 selectedArea={selectedArea}
                                 onGroupSelect={handleGroupSelect}
@@ -479,7 +480,7 @@ function Root() {
                                                      onClearKeyword={() => handleKeywordSelect(null)}
                                                      onClearGroup={() => handleGroupSelect(null)}
                                                      onClearArea={() => handleAreaSelect(null)}
-                                                     onClearMarked={handleMarkedOnlyToggle}
+                                                     onClearMarked={() => updateFilterParams(clearMarkedFilter)}
                                                      />
                                 ) : null}
                                 isLoading={data.isLoading}

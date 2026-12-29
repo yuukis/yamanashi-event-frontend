@@ -144,9 +144,10 @@ function List({ startYear} : {startYear: number}) {
   const areaCounts = countAreas(markedEvents);
   const groupCounts = countGroups(markedEvents, data.groups);
   const groupSelectorItems = groupCounts.map((group) => ({ key: group.key, name: group.name, imageUrl: group.imageUrl, events: group.events }));
-  const selectedGroupName = selectedGroup
-    ? (data.groups.find((group) => group.key === selectedGroup)?.title ?? selectedGroup)
+  const selectedGroupDetail = selectedGroup
+    ? data.groups.find((group) => group.key === selectedGroup)
     : null;
+  const selectedGroupName = selectedGroup ? (selectedGroupDetail?.title ?? selectedGroup) : null;
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
   // 「絞り込み中」の行に出すのはコミュニティ・キーワード・エリアだけ。星はすぐ上のスイッチ自体が状態を示す
   const hasPickedFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
@@ -312,6 +313,7 @@ function List({ startYear} : {startYear: number}) {
                 )}
                 <EventFilterBar selectedGroup={selectedGroup}
                                 selectedGroupName={selectedGroupName}
+                                selectedGroupImageUrl={selectedGroupDetail?.image_url}
                                 selectedKeyword={selectedKeyword}
                                 selectedArea={selectedArea}
                                 onGroupSelect={handleGroupSelect}
