@@ -10,6 +10,8 @@ This application is available at the following URL.
 
 https://hub.yamanashi.dev
 
+Want a site like this for your own region? See [ほかの地域で使う](docs/customize.ja.md) (Japanese).
+
 ## Features
 
 - **Event listing** - Browse upcoming and past tech events in Yamanashi, grouped by year, with today's/ongoing events highlighted.

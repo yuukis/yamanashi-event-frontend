@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attachGroupDates, buildSearchPath, getEventMatchReason, searchEvents, searchGroups } from './siteSearch';
+import { attachGroupDates, buildSearchPath, getEventMatchReason, getGroupMatchedKeywords, putNameMatchesFirst, searchEvents, searchGroups } from './siteSearch';
 import { parseSearchQuery } from './searchText';
 import { makeEvent, makeGroup } from '../test/fixtures';
 
@@ -54,6 +54,16 @@ describe('searchGroups', () => {
     expect(searchGroups(groups, parseSearchQuery('python')).map((group) => group.key)).toEqual(['shingen']);
     expect(searchGroups(groups, parseSearchQuery('thon'))).toEqual([]);
   });
+
+  it('コミュニティ自身のキーワードでも当て、名前で分からないときだけキーワードを示す', () => {
+    const kofurb = makeGroup({ key: 'kofurb', title: 'Kofu.rb', keywords: ['Ruby', 'LT会'] });
+    const none = makeGroup({ key: 'none', title: '山梨SPA', keywords: null });
+    const ruby = parseSearchQuery('ルビー');
+    expect(searchGroups([kofurb, none], ruby)).toEqual([kofurb]);
+    expect(getGroupMatchedKeywords(kofurb, ruby)).toEqual(['Ruby']);
+    expect(getGroupMatchedKeywords(kofurb, parseSearchQuery('kofu'))).toEqual([]);
+    expect(getGroupMatchedKeywords(none, ruby)).toEqual([]);
+  });
 });
 
 describe('getEventMatchReason', () => {
@@ -68,6 +78,16 @@ describe('getEventMatchReason', () => {
     expect(getEventMatchReason(makeEvent({ keywords: ['AWS', 'LT'] }), terms).keywords).toEqual(['AWS']);
     expect(getEventMatchReason(makeEvent({ group_name: 'JAWS-UG山梨' }), terms).isGroupName).toBe(true);
     expect(getEventMatchReason(makeEvent({ catch: 'AWS を学ぶ' }), terms).isCatch).toBe(true);
+  });
+});
+
+describe('putNameMatchesFirst', () => {
+  it('すべての語が名前に入っているものを先にし、それぞれの中の順は変えない', () => {
+    const items = ['もくもく会', 'AI BASE', 'JAWS-UG山梨', '東京-山梨 AI ミートアップ']
+      .map((title) => ({ group: makeGroup({ key: title, title, keywords: ['AI'] }), nextEvent: null, lastEvent: null }));
+    const titles = (query: string) => putNameMatchesFirst(items, parseSearchQuery(query)).map(({ group }) => group.title);
+    expect(titles('AI')).toEqual(['AI BASE', '東京-山梨 AI ミートアップ', 'もくもく会', 'JAWS-UG山梨']);
+    expect(titles('AI 山梨')).toEqual(['東京-山梨 AI ミートアップ', 'もくもく会', 'AI BASE', 'JAWS-UG山梨']);
   });
 });
 

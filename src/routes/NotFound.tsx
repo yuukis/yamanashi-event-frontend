@@ -8,13 +8,14 @@ import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
 import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { REGION_NAME, SITE_NAME } from '../utils/site';
 
 type Destination = { href: string; title: string; description: string; icon: ReactNode };
 
 const DESTINATIONS: Destination[] = [
   { href: SEARCH_PATH, title: 'イベントを検索', description: '名前や場所、キーワードから探す', icon: <FiSearch size={20} /> },
-  { href: '/', title: '今後の開催予定', description: 'これから山梨で開かれるイベント', icon: <FiCalendar size={20} /> },
-  { href: '/groups', title: 'コミュニティ', description: '山梨で活動しているコミュニティ', icon: <FiGrid size={20} /> },
+  { href: '/', title: '今後の開催予定', description: `これから${REGION_NAME}で開かれるイベント`, icon: <FiCalendar size={20} /> },
+  { href: '/groups', title: 'コミュニティ', description: `${REGION_NAME}で活動しているコミュニティ`, icon: <FiGrid size={20} /> },
   { href: '/events', title: 'イベントアーカイブ', description: '過去のイベントを年ごとに', icon: <FiArchive size={20} /> },
   { href: '/guide', title: 'はじめての方へ', description: 'このサイトの使い方と参加のしかた', icon: <FiBookOpen size={20} /> },
 ];
@@ -23,11 +24,11 @@ function NotFound() {
   useNoIndex();
 
   useEffect(() => {
-    document.title = 'ページが見つかりませんでした - Yamanashi Developer Hub';
+    document.title = `ページが見つかりませんでした - ${SITE_NAME}`;
   }, []);
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '6', md: '10' }}>
         <PageIntro title={'ページが見つかりませんでした'}
@@ -71,8 +72,8 @@ function NotFound() {
             ))}
           </SimpleGrid>
         </Box>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

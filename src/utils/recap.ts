@@ -1,5 +1,5 @@
 import type { ApiEvent } from '../types/events';
-import { SITE_URL } from './site';
+import { REGION_NAME, SITE_URL } from './site';
 
 export const RECAP_YEAR = 2026;
 
@@ -160,11 +160,11 @@ export function buildRecapStats(events: RecapEventInput[]): RecapStats {
 
 export function buildRecapShareText(year: number, stats: RecapStats): string {
   const head = stats.groups.length === 0
-    ? `${year}年は山梨のITコミュニティのイベントに${stats.eventCount}回参加しました!`
-    : `${year}年は山梨のITコミュニティ${stats.groups.length}つで、${stats.eventCount}回のイベントに参加しました!`;
+    ? `${year}年は${REGION_NAME}のITコミュニティのイベントに${stats.eventCount}回参加しました!`
+    : `${year}年は${REGION_NAME}のITコミュニティ${stats.groups.length}つで、${stats.eventCount}回のイベントに参加しました!`;
   return stats.style ? `${head}\n参加スタイルは「${stats.style.name}」` : head;
 }
 
 export function buildRecapHashtag(year: number): string {
-  return `山梨ITコミュニティ${year}`;
+  return `${REGION_NAME}ITコミュニティ${year}`;
 }

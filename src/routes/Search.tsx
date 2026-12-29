@@ -28,6 +28,7 @@ import { CommunityLogo } from '../components/CommunityLogo';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { HighlightedText } from '../components/HighlightedText';
+import { MatchedKeywords } from '../components/MatchedKeywords';
 import { EmptyStateBox, PageIntro, SectionHeading } from '../components/PageLayout';
 import '../style.css';
 import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
@@ -38,9 +39,10 @@ import { settleAfterListRendered } from '../utils/hashScroll';
 import { CONTENT_MAX_W, MAIN_CONTENT_ID, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { loadSearchData, SEARCH_DATA_MAX_AGE_MS, type SearchData } from '../utils/searchData';
 import { dropUnfinishedRomaji, parseSearchQuery, type SearchTerm } from '../utils/searchText';
-import { attachGroupDates, SEARCH_INPUT_ID, searchEvents, searchGroups, type GroupWithDates } from '../utils/siteSearch';
+import { attachGroupDates, getGroupMatchedKeywords, putNameMatchesFirst, SEARCH_INPUT_ID, searchEvents, searchGroups, type GroupWithDates } from '../utils/siteSearch';
 import { useNoIndex } from '../utils/useNoIndex';
 import type { EventWithGroup } from '../types/events';
+import { SITE_NAME } from '../utils/site';
 
 const PAST_PAGE_SIZE = 10;
 // 1文字ごとに URL を書き換えると、Safari では短い時間の回数の上限に掛かる
@@ -149,6 +151,7 @@ function CommunityLink({ item, terms }: { item: GroupWithDates; terms?: SearchTe
           <HighlightedText text={group.title} terms={terms} mode={'anywhere'} />
         </LinkOverlay>
         {dateText && <Text fontSize={'xs'} color={'fg.muted'}>{dateText}</Text>}
+        {terms && <MatchedKeywords keywords={getGroupMatchedKeywords(group, terms)} terms={terms} mt={'1'} />}
       </Box>
       <Box as={FiChevronRight} flexShrink={0} color={'fg.muted'} aria-hidden />
     </LinkBox>
@@ -257,7 +260,7 @@ function Search() {
   );
 
   useEffect(() => {
-    document.title = `${query ? `「${query}」の検索結果` : 'イベントを検索'} - Yamanashi Developer Hub`;
+    document.title = `${query ? `「${query}」の検索結果` : 'イベントを検索'} - ${SITE_NAME}`;
   }, [query]);
 
   useEffect(() => {
@@ -322,7 +325,7 @@ function Search() {
   const groups = useMemo(() => attachGroupDates(data.groups, futureEvents, pastEvents), [data.groups, futureEvents, pastEvents]);
   const foundGroups = useMemo(() => {
     const found = new Set(searchGroups(data.groups, terms));
-    return groups.filter((item) => found.has(item.group));
+    return putNameMatchesFirst(groups.filter((item) => found.has(item.group)), terms);
   }, [data.groups, groups, terms]);
 
   const hasQuery = terms.length > 0;
@@ -347,7 +350,7 @@ function Search() {
   }
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <Container as={'main'} id={MAIN_CONTENT_ID} maxW={CONTENT_MAX_W} px={{ base: '0', md: '4' }} pt={{ base: '5', md: '7' }}>
         <Stack spacing={{ base: '3', md: '4' }} maxW={{ lg: 'calc(100% - 20.5rem)' }} px={{ base: '4', md: '0' }}>
@@ -454,8 +457,8 @@ function Search() {
             </Grid>
           )}
         </Box>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

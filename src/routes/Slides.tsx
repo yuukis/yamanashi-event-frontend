@@ -28,6 +28,7 @@ import { usePointerIdle } from '../utils/pointerIdle';
 import { useWakeLock } from '../utils/wakeLock';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import '../slides.css';
+import { REGION_NAME, SITE_NAME } from '../utils/site';
 
 type SlidesData = {
   isLoading: boolean;
@@ -36,7 +37,7 @@ type SlidesData = {
   errorMessage: string;
 };
 
-const DEFAULT_HEADING = 'これからの山梨のテックイベント';
+const DEFAULT_HEADING = `これからの${REGION_NAME}のテックイベント`;
 
 function getFilterLabel(options: SlidesOptions, groups: ApiGroup[]): string | null {
   if (options.group) {
@@ -90,7 +91,7 @@ function Slides() {
   const [data, setData] = useState<SlidesData>({ isLoading: true, events: [], groups: [], errorMessage: '' });
   const now = useSyncExternalStore(subscribeNow, getNow);
 
-  document.title = 'スライドモード - Yamanashi Developer Hub';
+  document.title = `スライドモード - ${SITE_NAME}`;
 
   const isUnmountedRef = useRef(false);
   const loadedGroupsRef = useRef<ApiGroup[] | null>(null);

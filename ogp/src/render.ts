@@ -3,6 +3,7 @@ import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } 
 import { EVENT_OGP_HEIGHT as HEIGHT, EVENT_OGP_WIDTH as WIDTH, type OgpEvent } from '../../shared/eventOgp';
 import { readImageSize } from './imageSize';
 import { cleanText, fitScale, formatPeriod, layoutTitle, TITLE_BOX_FULL, TITLE_BOX_WITH_IMAGE, truncateToWidth } from './text';
+import { SITE_NAME_EMPHASIS, SITE_NAME_REST } from '../../src/utils/site';
 
 const COLORS = {
   background: '#ffffff',
@@ -127,7 +128,7 @@ function drawFooter(ctx: SKRSContext2D): void {
   const baseline = FOOTER_TOP + FOOTER_HEIGHT / 2 + size * 0.36;
   let x = RIGHT;
   ctx.fillStyle = COLORS.text;
-  for (const [text, weight] of [[' Developer Hub', 'Regular'], ['Yamanashi', 'Bold']] as const) {
+  for (const [text, weight] of [[SITE_NAME_REST, 'Regular'], [SITE_NAME_EMPHASIS, 'Bold']] as const) {
     setFont(ctx, weight, size);
     x -= ctx.measureText(text).width;
     ctx.fillText(text, x, baseline);

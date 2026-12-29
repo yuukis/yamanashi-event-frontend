@@ -3,6 +3,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import type { SlideTheme } from '../../utils/slides';
 import { getSlideTapAction } from '../../utils/slideTap';
 import type { SlideTapAction } from '../../utils/slideTap';
+import { SHOW_FUJI } from '../../utils/site';
 
 const CANVAS_WIDTH = 1920;
 const CANVAS_HEIGHT = 1080;
@@ -66,7 +67,7 @@ export function SlideStage({ children, overlay, hidesCursor = false, theme = 'da
       style={{ '--slides-scale': scale } as CSSProperties}
     >
       {/* キャンバスより先に置き、キャンバスの下に敷く */}
-      <div className={'slides-fuji-base'} aria-hidden={true} />
+      {SHOW_FUJI && <div className={'slides-fuji-base'} aria-hidden={true} />}
       <div
         className={'slides-canvas'}
         style={{ transform: `translate(-50%, -50%) scale(${scale})` }}

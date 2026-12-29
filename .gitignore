@@ -27,6 +27,9 @@ bower_components
 
 # ビルド時に scripts/generate-sitemap.mjs が生成する(npm run dev/build の pre フックで自動生成)
 /public/sitemap.xml
+# 同じく scripts/generate-site-files.mjs が site.config.ts から生成する
+/public/manifest.json
+/public/robots.txt
 
 *.sublime*
 

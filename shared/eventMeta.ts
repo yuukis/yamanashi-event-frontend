@@ -2,7 +2,7 @@ import { formatEventPeriod } from '../src/utils/eventDetail';
 import { isVisibleEvent } from '../src/utils/eventGroups';
 import { buildEventPageUrl } from '../src/utils/eventPage';
 import { truncateText } from '../src/utils/htmlText';
-import { SITE_URL } from '../src/utils/site';
+import { SITE_NAME, SITE_URL } from '../src/utils/site';
 import type { ApiEvent } from '../src/types/events';
 import { buildEventOgpPath, EVENT_OGP_HEIGHT, EVENT_OGP_WIDTH } from './eventOgp';
 
@@ -51,7 +51,7 @@ export function buildEventMeta(event: ApiEvent): EventMeta {
   const imagePath = buildEventOgpPath(event);
 
   return {
-    title: `${ogTitle} - Yamanashi Developer Hub`,
+    title: `${ogTitle} - ${SITE_NAME}`,
     ogTitle,
     description: truncateText(description, 160),
     ogUrl: buildEventPageUrl(event.uid) ?? SITE_URL,

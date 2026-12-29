@@ -1,11 +1,12 @@
 import axios from 'axios';
 import type { ApiEvent, ApiGroup, ApiGroupDetail, ApiEventsSummary } from '../types/events';
 import { sanitizeEventUrls, sanitizeGroupUrls } from './safeUrl';
+import { API_ORIGIN, FIRST_EVENT_YEAR } from './site';
 
-export const EVENTS_API_URL = 'https://api.event.yamanashi.dev/events';
-export const GROUPS_API_URL = 'https://api.event.yamanashi.dev/groups';
-export const EVENTS_SUMMARY_API_URL = 'https://api.event.yamanashi.dev/summary/events';
-export const GROUPS_SUMMARY_API_URL = 'https://api.event.yamanashi.dev/summary/groups';
+export const EVENTS_API_URL = `${API_ORIGIN}/events`;
+export const GROUPS_API_URL = `${API_ORIGIN}/groups`;
+export const EVENTS_SUMMARY_API_URL = `${API_ORIGIN}/summary/events`;
+export const GROUPS_SUMMARY_API_URL = `${API_ORIGIN}/summary/groups`;
 
 export const EVENTS_FIELDS = [
   'uid',
@@ -126,9 +127,6 @@ export async function fetchEventsByYear(year: number): Promise<{ events: ApiEven
     lastModified: res.headers['last-modified'] ?? null,
   };
 }
-
-// 記録のある最初の年。main.tsx の START_YEAR と同じ
-const FIRST_EVENT_YEAR = 2010;
 
 // 過去から今後の予定まで、全期間のイベント。API では重い部類の処理なので、検索ページでだけ使い、
 // 続けて使うときは取り直さない(searchData.ts)。

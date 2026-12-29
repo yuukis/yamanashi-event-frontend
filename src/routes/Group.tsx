@@ -43,6 +43,7 @@ import { htmlToText } from '../utils/htmlText';
 import { CommunityLogo } from '../components/CommunityLogo';
 import { GroupDescriptionExcerpt } from '../components/GroupDescriptionExcerpt';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { FEED_ORIGIN, REGION_NAME, SITE_NAME } from '../utils/site';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
 // 未来のイベントは通常この件数を大きく下回るため、1ページ目だけで
@@ -387,14 +388,15 @@ function Group() {
   }, [pendingAnchorId, data]);
 
   useEffect(() => {
-    if (!group) {
+    const feedUrl = group && buildGroupFeedUrl(group.key);
+    if (!feedUrl) {
       return;
     }
     const link = document.createElement('link');
     link.rel = 'alternate';
     link.type = 'application/rss+xml';
     link.title = buildGroupFeedTitle(group.title);
-    link.href = buildGroupFeedUrl(group.key);
+    link.href = feedUrl;
     document.head.appendChild(link);
     return () => {
       document.head.removeChild(link);
@@ -422,10 +424,10 @@ function Group() {
     .map(([keyword]) => keyword);
 
   document.title = group
-    ? `${group.title} - 山梨のITコミュニティ | Yamanashi Developer Hub`
+    ? `${group.title} - ${REGION_NAME}のITコミュニティ | ${SITE_NAME}`
     : data.isNotFound
-      ? 'コミュニティが見つかりません - Yamanashi Developer Hub'
-      : 'コミュニティ - Yamanashi Developer Hub';
+      ? `コミュニティが見つかりません - ${SITE_NAME}`
+      : `コミュニティ - ${SITE_NAME}`;
 
   const structuredData = group
     ? buildGroupPageJsonLd(group, [...upcomingEvents, ...pastEvents])
@@ -447,7 +449,7 @@ function Group() {
                       />
   );
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <StructuredData id={'structured-data-group'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       {!hasBand && breadcrumbEl}
@@ -624,18 +626,20 @@ function Group() {
                     フォロー・共有
                   </Heading>
                   <Wrap spacing={'2'}>
-                    <WrapItem>
-                      <Button as={'a'}
-                              href={buildGroupFeedUrl(group.key)}
-                              target={'_blank'}
-                              rel={'noopener'}
-                              size={'sm'}
-                              variant={'tool'}
-                              leftIcon={<FiRss color={'#f26522'} />}
-                              >
-                        RSS
-                      </Button>
-                    </WrapItem>
+                    {FEED_ORIGIN && (
+                      <WrapItem>
+                        <Button as={'a'}
+                                href={buildGroupFeedUrl(group.key) ?? undefined}
+                                target={'_blank'}
+                                rel={'noopener'}
+                                size={'sm'}
+                                variant={'tool'}
+                                leftIcon={<FiRss color={'#f26522'} />}
+                                >
+                          RSS
+                        </Button>
+                      </WrapItem>
+                    )}
                     <WrapItem>
                       <Button as={'a'}
                               href={`#${BLOG_PARTS_ANCHOR_ID}`}
@@ -651,7 +655,7 @@ function Group() {
                   <HStack spacing={'2'} mt={'3'}>
                     <Text fontSize={'xs'} color={'fg.muted'}>このページをシェア</Text>
                     <ShareContextIconRow ctx={{
-                                           title: `${group.title} - 山梨のITコミュニティ | Yamanashi Developer Hub`,
+                                           title: `${group.title} - ${REGION_NAME}のITコミュニティ | ${SITE_NAME}`,
                                            url: buildGroupPageUrl(group.key),
                                          }}
                                          nativeShareLabel={'このページを共有'}
@@ -752,8 +756,8 @@ function Group() {
             </Grid>
           </>
         )}
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

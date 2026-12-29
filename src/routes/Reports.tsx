@@ -11,6 +11,7 @@ import { getEventReports, groupReportsByYear, REPORTS_PATH } from '../utils/even
 import { buildReportsJsonLd } from '../utils/structuredData';
 import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { REGION_NAME, SITE_NAME } from '../utils/site';
 
 const REPORTS = getEventReports();
 const REPORT_YEARS = groupReportsByYear(REPORTS);
@@ -20,17 +21,17 @@ function Reports() {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
 
   useEffect(() => {
-    document.title = '開催レポート - Yamanashi Developer Hub';
+    document.title = `開催レポート - ${SITE_NAME}`;
   }, []);
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <StructuredData id={'structured-data-reports'} data={REPORTS_JSON_LD} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: '開催レポート', href: REPORTS_PATH }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={'開催レポート'}
-                   description={'山梨のITコミュニティが公開した、イベントの開催レポートを紹介しています。記事は掲載元のサイトで開きます。'}
+                   description={`${REGION_NAME}のITコミュニティが公開した、イベントの開催レポートを紹介しています。記事は掲載元のサイトで開きます。`}
                    />
         <Box ref={headerBoundaryRef} />
         <Box as={'main'} id={MAIN_CONTENT_ID}>
@@ -43,8 +44,8 @@ function Reports() {
             </Box>
           ))}
         </Box>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

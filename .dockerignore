@@ -2,6 +2,7 @@
 *
 !ogp
 !shared
+!site.config.ts
 !src/types
 !src/utils
 **/node_modules

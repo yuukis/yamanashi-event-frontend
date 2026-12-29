@@ -30,7 +30,7 @@ import {
   type RecapStyle,
 } from '../utils/recap';
 import { buildXShareUrl } from '../utils/share';
-import { GUIDE_SYNC_PATH } from '../utils/site';
+import { GUIDE_SYNC_PATH, REGION_KANA, REGION_NAME, REGION_ROMAJI, SITE_NAME, SITE_NAME_EMPHASIS, SITE_NAME_REST, SYNC_ORIGIN } from '../utils/site';
 import type { EventWithGroup } from '../types/events';
 
 type RecapState = {
@@ -127,7 +127,7 @@ function RecapPage({ year }: { year: number }) {
   const [excluded, setExcluded] = useState<Set<string>>(() => loadRecapExclusions(year));
   const [data, setData] = useState<RecapState>({ isLoading: true, events: [], errorMessage: '' });
 
-  document.title = `${year}年のふりかえり - Yamanashi Developer Hub`;
+  document.title = `${year}年のふりかえり - ${SITE_NAME}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -181,7 +181,7 @@ function RecapPage({ year }: { year: number }) {
 
       <header className={'recap-topbar'}>
         <a href={'/'} className={'recap-brand'}>
-          <strong>Yamanashi</strong> Developer Hub
+          <strong>{SITE_NAME_EMPHASIS}</strong>{SITE_NAME_REST}
         </a>
       </header>
 
@@ -190,7 +190,7 @@ function RecapPage({ year }: { year: number }) {
           <p className={'recap-eyebrow'}>YEAR IN REVIEW</p>
           <h1 className={'recap-year'}>{year}</h1>
           <p className={'recap-hero-lead'}>
-            あなたの、<br className={'recap-sp-only'} />山梨のITコミュニティでの1年。
+            あなたの、<br className={'recap-sp-only'} />{REGION_NAME}のITコミュニティでの1年。
           </p>
           {hasContent && (
             <>
@@ -233,8 +233,8 @@ function RecapPage({ year }: { year: number }) {
       </main>
 
       <footer className={'recap-footer'}>
-        <a href={'/'}>Yamanashi Developer Hub</a>
-        <span>山梨のITコミュニティが見つかる</span>
+        <a href={'/'}>{SITE_NAME}</a>
+        <span>{REGION_NAME}のITコミュニティが見つかる</span>
       </footer>
     </div>
   );
@@ -257,7 +257,7 @@ function RecapOnboarding({ year }: { year: number }) {
           </a>
         </div>
         <p className={'recap-sub recap-note'}>
-          ★はこの端末のブラウザに保存されます。別の端末でつけた★は、<a href={GUIDE_SYNC_PATH}>はじめての方へ</a>のページから引き継げます。
+          ★はこの端末のブラウザに保存されます。{SYNC_ORIGIN && (<>別の端末でつけた★は、<a href={GUIDE_SYNC_PATH}>はじめての方へ</a>のページから引き継げます。</>)}
         </p>
       </Reveal>
     </section>
@@ -460,7 +460,7 @@ function RecapFinale({ year, stats }: { year: number; stats: RecapStats }) {
   const [nameInput, setNameInput] = useState(loadRecapName);
   const name = normalizeRecapName(nameInput);
   const { image, isRendering } = useRecapImage(year, stats, name);
-  const fileName = `yamanashi-recap-${year}.png`;
+  const fileName = `${REGION_ROMAJI.toLowerCase()}-recap-${year}.png`;
   const shareText = buildRecapShareText(year, stats);
   const hashtag = buildRecapHashtag(year);
   const file = useMemo(() => (image ? new File([image.blob], fileName, { type: 'image/png' }) : null), [image, fileName]);
@@ -494,7 +494,7 @@ function RecapFinale({ year, stats }: { year: number; stats: RecapStats }) {
             type={'text'}
             value={nameInput}
             maxLength={MAX_RECAP_NAME_LENGTH}
-            placeholder={'例: やまなし太郎、@yamanashi'}
+            placeholder={`例: ${REGION_KANA}太郎、@${REGION_ROMAJI.toLowerCase()}`}
             autoComplete={'nickname'}
             enterKeyHint={'done'}
             onChange={(event) => {

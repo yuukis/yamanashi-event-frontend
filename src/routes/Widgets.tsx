@@ -15,6 +15,7 @@ import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
 import type { ApiGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { REGION_NAME, SITE_NAME } from '../utils/site';
 
 function Widgets() {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
@@ -24,7 +25,7 @@ function Widgets() {
   const [selectedBannerGroupKey, setSelectedBannerGroupKey] = useState('');
 
   useEffect(() => {
-    document.title = 'ブログパーツ - Yamanashi Developer Hub';
+    document.title = `ブログパーツ - ${SITE_NAME}`;
   }, []);
 
   useEffect(() => {
@@ -78,7 +79,7 @@ function Widgets() {
       description: '直近開催・終了したイベントを一覧表示。コミュニティで絞り込むこともできます。',
       previewPath: listWidgetPath,
       embedPath: listWidgetPath,
-      iframeTitle: selectedGroup ? `${selectedGroup.title} イベント情報` : '山梨イベント情報',
+      iframeTitle: selectedGroup ? `${selectedGroup.title} イベント情報` : `${REGION_NAME}イベント情報`,
       elementId: selectedGroup ? `yamanashi-hub-widget-events-${selectedGroup.key}` : 'yamanashi-hub-widget-events',
       controls: (
         <Select size={'sm'} aria-label={'プレビューするコミュニティを選択'} value={selectedGroupKey} onChange={(event) => setSelectedGroupKey(event.target.value)}>
@@ -93,7 +94,7 @@ function Widgets() {
       description: 'イベントのある日がひと目で分かる月間カレンダーです。',
       previewPath: '/widget/calendar',
       embedPath: '/widget/calendar',
-      iframeTitle: '山梨イベントカレンダー',
+      iframeTitle: `${REGION_NAME}イベントカレンダー`,
       elementId: 'yamanashi-hub-widget-calendar',
     },
     ...(selectedBannerGroupKey ? [{
@@ -114,12 +115,12 @@ function Widgets() {
   ];
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'ブログパーツ', href: '/widgets' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={'ブログパーツ'}
-                   description={'コミュニティのサイトやブログに、山梨のイベント情報を埋め込めます。ブログパーツを選ぶと、プレビューと埋め込み用のコードを確認できます。'}
+                   description={`コミュニティのサイトやブログに、${REGION_NAME}のイベント情報を埋め込めます。ブログパーツを選ぶと、プレビューと埋め込み用のコードを確認できます。`}
                    />
         <Box ref={headerBoundaryRef} />
         {/* ブログパーツのカードは外側のカードで包まずに直接並べる(コミュニティのページと同じ) */}
@@ -157,8 +158,8 @@ function Widgets() {
             スライドモードを開く
           </Button>
         </Stack>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
 import type { useToast } from '@chakra-ui/react';
-import { createSyncCode, fetchSyncUids, mergeUidsAndNotify, SYNC_API_URL } from './sync';
+import { createSyncCode, fetchSyncUids, mergeUidsAndNotify } from './sync';
+import { SYNC_ORIGIN } from './site';
 import { updateMarkedEventsData } from './markedEventsStore';
 import { EMPTY_MARKED_EVENTS_DATA, markEvent } from './markedEvents';
 
@@ -23,7 +24,7 @@ describe('createSyncCode', () => {
 
     const result = await createSyncCode(['e1', 'e2']);
 
-    expect(axios.post).toHaveBeenCalledWith(`${SYNC_API_URL}/sync`, { version: 1, uids: ['e1', 'e2'] });
+    expect(axios.post).toHaveBeenCalledWith(`${SYNC_ORIGIN}/sync`, { version: 1, uids: ['e1', 'e2'] });
     expect(result).toEqual({ code: 'A3K9P2', expiresAt: '2026-07-18T20:33:37+09:00' });
   });
 
@@ -57,7 +58,7 @@ describe('fetchSyncUids', () => {
 
     const result = await fetchSyncUids('a3k9p2');
 
-    expect(axios.get).toHaveBeenCalledWith(`${SYNC_API_URL}/sync/a3k9p2`);
+    expect(axios.get).toHaveBeenCalledWith(`${SYNC_ORIGIN}/sync/a3k9p2`);
     expect(result).toEqual(['e1', 'e2']);
   });
 

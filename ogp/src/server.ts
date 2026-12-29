@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { siteConfig } from '../../site.config';
 import { normalizeEventOgpVersion } from '../../shared/eventOgp';
 import { createRenderer } from './render';
 import { createOgpService } from './service';
@@ -6,7 +7,7 @@ import { createOgpService } from './service';
 const {
   PORT = '8002',
   HOST = '127.0.0.1',
-  API_ORIGIN = 'https://api.event.yamanashi.dev',
+  API_ORIGIN = siteConfig.apiOrigin,
   FONTS_DIR = 'fonts',
   CACHE_DIR = 'cache',
 } = process.env;

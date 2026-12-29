@@ -1,3 +1,5 @@
+import { PREFECTURE_NAME } from './site';
+
 type SummarizerAvailability = 'unavailable' | 'downloadable' | 'downloading' | 'available';
 
 type SummarizerOptions = {
@@ -40,7 +42,7 @@ const SUMMARIZER_OPTIONS: SummarizerOptions = {
   format: 'markdown',
   length: 'short',
   sharedContext: [
-    '山梨県内または近隣のIT勉強会・技術イベント情報を、参加検討中の人に向けて日本語で要約してください。',
+    `${PREFECTURE_NAME}内または近隣のIT勉強会・技術イベント情報を、参加検討中の人に向けて日本語で要約してください。`,
     'イベント名、コミュニティ名、主催者名、開催日時は、本文の理解に不可欠な場合を除いて要約に含めないでください。',
     'イベントの内容、対象者、参加すると得られることが伝わるようにしてください。',
   ].join(' '),

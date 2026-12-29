@@ -35,6 +35,7 @@ import { buildGroupsIndexJsonLd } from '../utils/structuredData';
 import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { settleAfterListRendered } from '../utils/hashScroll';
 import type { ApiEvent, ApiGroup } from '../types/events';
+import { PREFECTURE_NAME, SITE_NAME } from '../utils/site';
 
 const SKELETON_COUNT = 3;
 const ACTIVE_SECTION_TITLE_ID = 'active-communities-title';
@@ -68,7 +69,7 @@ function Groups() {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: toolbarRef, isStuck: isToolbarStuck } = useIsHeadingStuck<HTMLDivElement>();
 
-  document.title = 'コミュニティ一覧 - Yamanashi Developer Hub';
+  document.title = `コミュニティ一覧 - ${SITE_NAME}`;
 
   useEffect(() => {
     let cancelled = false;
@@ -144,14 +145,14 @@ function Groups() {
   const hasNoMatch = isLoaded && visibleShelves.length === 0 && visibleOtherGroups.length === 0;
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <StructuredData id={'structured-data-groups'} data={structuredData} />
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'コミュニティ一覧', href: '/groups' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         {/* 活動中・このほかの件数は各セクションの見出しに出すので、ここでは総数を文中に含めるだけにする。 */}
         <PageIntro title={'コミュニティ'}
-                   description={`山梨県内で活動する${isLoaded ? `${data.groups.length}の` : ''}ITコミュニティを紹介しています。最近のイベントから、雰囲気の合いそうなコミュニティを見つけてみてください。`}
+                   description={`${PREFECTURE_NAME}内で活動する${isLoaded ? `${data.groups.length}の` : ''}ITコミュニティを紹介しています。最近のイベントから、雰囲気の合いそうなコミュニティを見つけてみてください。`}
                    />
       </Container>
 
@@ -270,8 +271,8 @@ function Groups() {
             )}
           </Stack>
         )}
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

@@ -43,7 +43,7 @@ import {
   getTrackingDataSnapshot,
   updateTrackingData,
 } from '../utils/newEventTrackingStore';
-import { X_ACCOUNT_URL } from '../utils/site';
+import { NOTIFY_ORIGIN, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiEvent } from '../types/events';
 import { DayOfWeek } from './DayOfWeek';
 
@@ -481,89 +481,95 @@ export function NotificationButton() {
           </PopoverBody>
         )}
         {/* 押せない読むための欄なので、枠線のない淡い地にする(枠の約束) */}
-        <PopoverFooter bg={'bg.tint'} borderBottomRadius={'md'} px={'4'} pt={'3'} pb={'3.5'}>
-          <Stack spacing={'3'}>
-            <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>新着を受け取る</Text>
-            <HStack spacing={'3'} align={'flex-start'}>
-              <Center boxSize={'8'} flexShrink={0} borderRadius={'lg'} bg={'bg.purpleSubtle'} color={'fg.purple'}>
-                <BellFill boxSize={'3.5'} />
-              </Center>
-              <Box flex={'1'} minW={0}>
-                <Text as={'label'} htmlFor={PUSH_SWITCH_ID} display={'block'} fontSize={'sm'} fontWeight={'bold'}>
-                  Webプッシュ通知
-                </Text>
-                {!isIOS || isNotifyAvailableOnIOS ? (
-                  <>
-                    <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>
-                      新しくイベントが登録されたら通知します
+        {(NOTIFY_ORIGIN || X_ACCOUNT_URL) && (
+          <PopoverFooter bg={'bg.tint'} borderBottomRadius={'md'} px={'4'} pt={'3'} pb={'3.5'}>
+            <Stack spacing={'3'}>
+              <Text fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>新着を受け取る</Text>
+              {NOTIFY_ORIGIN && (
+                <HStack spacing={'3'} align={'flex-start'}>
+                  <Center boxSize={'8'} flexShrink={0} borderRadius={'lg'} bg={'bg.purpleSubtle'} color={'fg.purple'}>
+                    <BellFill boxSize={'3.5'} />
+                  </Center>
+                  <Box flex={'1'} minW={0}>
+                    <Text as={'label'} htmlFor={PUSH_SWITCH_ID} display={'block'} fontSize={'sm'} fontWeight={'bold'}>
+                      Webプッシュ通知
                     </Text>
-                    {/* 処理中は2行目を「設定中…」に差し替える。スイッチの行に足すと説明文の
-                        列が狭まって折り返し、ふきだしの高さが変わるため。両方を同じマス目に
-                        重ね、見えない側も場所を残すので、高さは画面幅によらず変わらない。
-                        許可の確認やサーバーへの登録に時間がかかることがあるため、処理中で
-                        あることを見せる。 */}
-                    <Box display={'grid'} mt={'1'}>
-                      <Text gridArea={'1 / 1'} fontSize={'11px'} color={'fg.subtle'}
-                            visibility={isLoading ? 'hidden' : 'visible'}>
-                        環境によっては届かない場合があります
+                    {!isIOS || isNotifyAvailableOnIOS ? (
+                      <>
+                        <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>
+                          新しくイベントが登録されたら通知します
+                        </Text>
+                        {/* 処理中は2行目を「設定中…」に差し替える。スイッチの行に足すと説明文の
+                            列が狭まって折り返し、ふきだしの高さが変わるため。両方を同じマス目に
+                            重ね、見えない側も場所を残すので、高さは画面幅によらず変わらない。
+                            許可の確認やサーバーへの登録に時間がかかることがあるため、処理中で
+                            あることを見せる。 */}
+                        <Box display={'grid'} mt={'1'}>
+                          <Text gridArea={'1 / 1'} fontSize={'11px'} color={'fg.subtle'}
+                                visibility={isLoading ? 'hidden' : 'visible'}>
+                            環境によっては届かない場合があります
+                          </Text>
+                          <HStack gridArea={'1 / 1'} spacing={'1'} role={'status'} color={'fg.muted'} alignSelf={'start'}>
+                            {isLoading && (
+                              <>
+                                <Spinner size={'xs'} />
+                                <Text fontSize={'11px'} whiteSpace={'nowrap'}>設定中…</Text>
+                              </>
+                            )}
+                          </HStack>
+                        </Box>
+                      </>
+                    ) : (
+                      <Text fontSize={'xs'} color={'fg.muted'} mt={'1'} lineHeight={'1.6'}>
+                        iPhone では、共有メニューから「ホーム画面に追加」して開くと通知を受け取れます
                       </Text>
-                      <HStack gridArea={'1 / 1'} spacing={'1'} role={'status'} color={'fg.muted'} alignSelf={'start'}>
-                        {isLoading && (
-                          <>
-                            <Spinner size={'xs'} />
-                            <Text fontSize={'11px'} whiteSpace={'nowrap'}>設定中…</Text>
-                          </>
-                        )}
-                      </HStack>
+                    )}
+                  </Box>
+                  {(!isIOS || isNotifyAvailableOnIOS) && (
+                    <Box mt={'1'} flexShrink={0}>
+                      {/* 処理中は disabled 属性ではなく aria-disabled にする(isFocusable)。押した
+                          スイッチが disabled になるとブラウザがフォーカスを body へ外し、
+                          ふきだしが closeOnBlur で閉じて「設定中…」が見えなくなるため。
+                          見た目は disabled と同じで、処理中の操作は受け付けない。 */}
+                      <Switch id={PUSH_SWITCH_ID}
+                              colorScheme={'primary'}
+                              isChecked={isNotifyAvailable}
+                              isDisabled={isLoading}
+                              isFocusable
+                              onChange={handleNotifyButtonClick}
+                              />
                     </Box>
-                  </>
-                ) : (
-                  <Text fontSize={'xs'} color={'fg.muted'} mt={'1'} lineHeight={'1.6'}>
-                    iPhone では、共有メニューから「ホーム画面に追加」して開くと通知を受け取れます
-                  </Text>
-                )}
-              </Box>
-              {(!isIOS || isNotifyAvailableOnIOS) && (
-                <Box mt={'1'} flexShrink={0}>
-                  {/* 処理中は disabled 属性ではなく aria-disabled にする(isFocusable)。押した
-                      スイッチが disabled になるとブラウザがフォーカスを body へ外し、
-                      ふきだしが closeOnBlur で閉じて「設定中…」が見えなくなるため。
-                      見た目は disabled と同じで、処理中の操作は受け付けない。 */}
-                  <Switch id={PUSH_SWITCH_ID}
-                          colorScheme={'primary'}
-                          isChecked={isNotifyAvailable}
-                          isDisabled={isLoading}
-                          isFocusable
-                          onChange={handleNotifyButtonClick}
-                          />
-                </Box>
+                  )}
+                </HStack>
               )}
-            </HStack>
-            <Box h={'1px'} bg={'border.subtle'} />
-            <HStack spacing={'3'} align={'center'}>
-              <Center boxSize={'8'} flexShrink={0} borderRadius={'lg'} bg={'bg.muted'}>
-                <FaXTwitter size={14} />
-              </Center>
-              <Box flex={'1'} minW={0}>
-                <Text fontSize={'sm'} fontWeight={'bold'}>X</Text>
-                <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>@ymns_tech_event でお知らせ</Text>
-              </Box>
-              <Button as={'a'}
-                      href={X_ACCOUNT_URL}
-                      target={'_blank'}
-                      rel={'noopener'}
-                      aria-label={'X(@ymns_tech_event)をフォロー'}
-                      leftIcon={<FaXTwitter />}
-                      iconSpacing={'1'}
-                      size={'xs'}
-                      flexShrink={0}
-                      variant={'tool'}
-                      >
-                Follow
-              </Button>
-            </HStack>
-          </Stack>
-        </PopoverFooter>
+              {NOTIFY_ORIGIN && X_ACCOUNT_URL && <Box h={'1px'} bg={'border.subtle'} />}
+              {X_ACCOUNT_URL && (
+                <HStack spacing={'3'} align={'center'}>
+                  <Center boxSize={'8'} flexShrink={0} borderRadius={'lg'} bg={'bg.muted'}>
+                    <FaXTwitter size={14} />
+                  </Center>
+                  <Box flex={'1'} minW={0}>
+                    <Text fontSize={'sm'} fontWeight={'bold'}>X</Text>
+                    <Text fontSize={'xs'} color={'fg.muted'} mt={'0.5'}>@{X_ACCOUNT} でお知らせ</Text>
+                  </Box>
+                  <Button as={'a'}
+                          href={X_ACCOUNT_URL}
+                          target={'_blank'}
+                          rel={'noopener'}
+                          aria-label={`X(@${X_ACCOUNT})をフォロー`}
+                          leftIcon={<FaXTwitter />}
+                          iconSpacing={'1'}
+                          size={'xs'}
+                          flexShrink={0}
+                          variant={'tool'}
+                          >
+                    Follow
+                  </Button>
+                </HStack>
+              )}
+            </Stack>
+          </PopoverFooter>
+        )}
       </PopoverContent>
     </Popover>
   );

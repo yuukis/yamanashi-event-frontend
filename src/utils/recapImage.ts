@@ -3,6 +3,7 @@ import { layoutBubbles, type Bubble } from './recapBubbles';
 import { loadRecapFonts } from './recapFonts';
 import { fitLogoInCircle } from './recapLogo';
 import { getEdgeColor, loadImage, toProxiedImageUrl } from './logoBackground';
+import { REGION_NAME, SITE_HOST, SITE_NAME } from './site';
 
 export const RECAP_IMAGE_WIDTH = 1080;
 export const RECAP_IMAGE_HEIGHT = 1350;
@@ -22,7 +23,7 @@ const BUBBLE_AREA = { x: 60, y: 350, width: RECAP_IMAGE_WIDTH - 120, height: 610
 const MAX_BUBBLE_RADIUS = 230;
 const MAX_BUBBLES = 20;
 const BUBBLE_GAP = 26;
-const HEADER_SUBTITLE = '山梨のITコミュニティでの1年';
+const HEADER_SUBTITLE = `${REGION_NAME}のITコミュニティでの1年`;
 const NAME_JOINER = 'の、';
 const SUBTITLE_SIZE = 40;
 const MIN_SUBTITLE_SIZE = 28;
@@ -242,11 +243,11 @@ function drawSummary(ctx: CanvasRenderingContext2D, stats: RecapStats) {
 function drawFooter(ctx: CanvasRenderingContext2D) {
   ctx.font = font(ctx, 700, 28);
   ctx.fillStyle = TEXT;
-  ctx.fillText('Yamanashi Developer Hub', PADDING_X, RECAP_IMAGE_HEIGHT - 60);
+  ctx.fillText(SITE_NAME, PADDING_X, RECAP_IMAGE_HEIGHT - 60);
   ctx.font = font(ctx, 500, 26);
   ctx.fillStyle = MUTED;
   ctx.textAlign = 'right';
-  ctx.fillText('hub.yamanashi.dev', RECAP_IMAGE_WIDTH - PADDING_X, RECAP_IMAGE_HEIGHT - 60);
+  ctx.fillText(SITE_HOST, RECAP_IMAGE_WIDTH - PADDING_X, RECAP_IMAGE_HEIGHT - 60);
   ctx.textAlign = 'left';
 }
 

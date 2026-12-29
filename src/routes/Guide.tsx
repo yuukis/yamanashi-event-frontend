@@ -34,7 +34,7 @@ import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
 import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
-import { GUIDE_SYNC_ANCHOR, OPERATOR_PROFILE_URL, OPERATOR_X_URL, SOURCE_REPOSITORY_URL, X_ACCOUNT_URL } from '../utils/site';
+import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, ICAL_URL, NOTIFY_ORIGIN, OPERATOR_NAME, OPERATOR_PROFILE_URL, OPERATOR_X_URL, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SOURCE_REPOSITORY_URL, SYNC_ORIGIN, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 押せる行を並べた一覧(よくある質問・使い方)。行を押せるので、枠線のある白い面にする
@@ -51,6 +51,17 @@ const TINT_PROPS = {
   bg: 'bg.tint',
   borderRadius: 'xl',
 } as const;
+
+// 新しいイベントの受け取り方。使わない機能(site.config.ts)の案内は出さない
+const SUBSCRIBE_GUIDE_TEXT = [
+  NOTIFY_ORIGIN && ICAL_URL
+    ? '画面上部のベルからブラウザの通知を、その隣のカレンダーのボタンから Google・Apple・Outlook のカレンダーへの登録を設定できます。'
+    : null,
+  NOTIFY_ORIGIN && !ICAL_URL ? '画面上部のベルからブラウザの通知を設定できます。' : null,
+  !NOTIFY_ORIGIN ? '画面上部のベルに、新しく登録されたイベントが出ます。' : null,
+  !NOTIFY_ORIGIN && ICAL_URL ? 'カレンダーのボタンから Google・Apple・Outlook のカレンダーへの登録を設定できます。' : null,
+  X_ACCOUNT ? 'X でもお知らせしています。' : null,
+].filter(Boolean).join('');
 
 type Faq = { question: string; answer: ReactNode };
 
@@ -74,7 +85,7 @@ const FAQS: Faq[] = [
   },
   {
     question: '申し込みや問い合わせはこのサイトでできますか？',
-    answer: 'できません。このサイトは、山梨のITイベントの情報を集めて紹介しているだけです。申し込み・キャンセル・問い合わせは、各イベントのページから主催のコミュニティへお願いします。',
+    answer: `できません。このサイトは、${REGION_NAME}のITイベントの情報を集めて紹介しているだけです。申し込み・キャンセル・問い合わせは、各イベントのページから主催のコミュニティへお願いします。`,
   },
 ];
 
@@ -169,16 +180,16 @@ function Guide() {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
 
   useEffect(() => {
-    document.title = 'はじめての方へ - Yamanashi Developer Hub';
+    document.title = `はじめての方へ - ${SITE_NAME}`;
   }, []);
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'}>
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
       <SiteHeader contentMaxW={CONTENT_MAX_W} />
       <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: 'はじめての方へ', href: '/guide' }]} />
       <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
         <PageIntro title={'はじめての方へ'}
-                   description={'Yamanashi Developer Hub は、山梨県内で開かれるIT勉強会や開発者向けイベントの情報を集めて紹介しているサイトです。イベントは、それぞれのコミュニティが企画・運営しています。'}
+                   description={`${SITE_NAME} は、${PREFECTURE_NAME}内で開かれるIT勉強会や開発者向けイベントの情報を集めて紹介しているサイトです。イベントは、それぞれのコミュニティが企画・運営しています。`}
                    />
       </Container>
 
@@ -232,13 +243,13 @@ function Guide() {
               <UsageRow id={GUIDE_SYNC_ANCHOR}
                         icon={<FiStar size={20} />}
                         title={'気になるイベントに星を付ける'}
-                        actions={<SyncButton />}
+                        actions={SYNC_ORIGIN ? <SyncButton /> : undefined}
                         >
-                星を付けたイベントはあとでまとめて見られます。星はこの端末のブラウザに保存されるので、別の端末で使うときは下のボタンから引き継いでください。
+                星を付けたイベントはあとでまとめて見られます。{SYNC_ORIGIN ? '星はこの端末のブラウザに保存されるので、別の端末で使うときは下のボタンから引き継いでください。' : '星はこの端末のブラウザに保存されます。'}
               </UsageRow>
               <UsageRow icon={<FiBell size={20} />}
                         title={'新しいイベントを受け取る'}
-                        actions={(
+                        actions={X_ACCOUNT_URL ? (
                           <Button as={'a'}
                                   href={X_ACCOUNT_URL}
                                   target={'_blank'}
@@ -247,11 +258,11 @@ function Guide() {
                                   variant={'tool'}
                                   leftIcon={<FaXTwitter />}
                                   >
-                            @ymns_tech_event
+                            @{X_ACCOUNT}
                           </Button>
-                        )}
+                        ) : undefined}
                         >
-                画面上部のベルからブラウザの通知を、その隣のカレンダーのボタンから Google・Apple・Outlook のカレンダーへの登録を設定できます。X でもお知らせしています。
+                {SUBSCRIBE_GUIDE_TEXT}
               </UsageRow>
               <UsageRow icon={<FiArchive size={20} />} title={'過去のイベントをたどる'} link={<TextLink href={'/events'}>イベントアーカイブ</TextLink>}>
                 このサイトに記録のあるイベントを、年ごとにさかのぼれます。
@@ -305,7 +316,7 @@ function Guide() {
                   <Heading as={'h3'} size={'sm'} {...VOICE_HEADING_PROPS} color={'fg.default'}>スライドモード</Heading>
                 </HStack>
                 <Text fontSize={'sm'} color={'fg.muted'} lineHeight={'tall'}>
-                  勉強会の休憩中や終了後に、これからの山梨のイベントをプロジェクターで流せます。参加申込の QR コードも表示します。
+                  勉強会の休憩中や終了後に、これからの{REGION_NAME}のイベントをプロジェクターで流せます。参加申込の QR コードも表示します。
                 </Text>
                 <Button as={'a'}
                         href={SLIDES_PATH}
@@ -335,21 +346,25 @@ function Guide() {
                  >
               <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>運営</Text>
               <Text as={'dd'} color={'fg.muted'} mb={{ base: '2', md: '0' }}>
-                <ExternalTextLink href={OPERATOR_PROFILE_URL}>しみず ゆうき</ExternalTextLink> が個人で運営しています。
+                <ExternalTextLink href={OPERATOR_PROFILE_URL}>{OPERATOR_NAME}</ExternalTextLink> が個人で運営しています。
               </Text>
               <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>情報の集め方</Text>
               <Text as={'dd'} color={'fg.muted'} mb={{ base: '2', md: '0' }}>
                 connpass や、各コミュニティが公開しているカレンダーなどから集めています。最新の内容は各イベントのページで確認してください。
               </Text>
               <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>ご意見・不具合</Text>
-              <Text as={'dd'} color={'fg.muted'}>
+              <Text as={'dd'} color={'fg.muted'} mb={{ base: '2', md: '0' }}>
                 <ExternalTextLink href={SOURCE_REPOSITORY_URL}>GitHub</ExternalTextLink> または <ExternalTextLink href={OPERATOR_X_URL}>X</ExternalTextLink> からどうぞ。
+              </Text>
+              <Text as={'dt'} fontWeight={'bold'} color={'fg.default'}>ほかの地域で使う</Text>
+              <Text as={'dd'} color={'fg.muted'}>
+                このサイトと API のプログラムは公開しています。ほかの地域で同じようなサイトを作りたい方は、<ExternalTextLink href={CUSTOMIZE_GUIDE_URL}>移植の手引き</ExternalTextLink> をご覧ください。
               </Text>
             </Box>
           </GuideSection>
         </Stack>
-        <SiteFooter />
       </Container>
+      <SiteFooter />
     </Box>
   );
 }

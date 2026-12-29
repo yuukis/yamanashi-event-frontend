@@ -18,6 +18,14 @@ export type EventReport = {
 
 export const EVENT_REPORTS: readonly EventReport[] = [
   {
+    url: 'https://www.kintonecafe.com/activities/20392',
+    title: 'kintone Café 山梨 Vol.3を開催しました',
+    publishedAt: '2026-12-27',
+    community: 'kintone Café 山梨',
+    source: 'kintone Café',
+    imageUrl: 'https://dl.qloba.info/uploads/projects/activity_eyecatch/image/12256/a156be26-b242-45ff-a994-1b18058f93c1.jpg',
+  },
+  {
     url: 'https://note.com/techmujin/n/n79c7cabe5f91',
     title: '【初開催】テック無尽2026 開催レポート',
     publishedAt: '2026-11-30',
