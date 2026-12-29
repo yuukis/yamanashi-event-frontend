@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import {
   GROUP_OGP_FIELDS,
+  GROUP_OGP_KEYWORD_SOURCE_COUNT,
   getGroupOgpContentVersion,
   getGroupOgpVersion,
   parseGroupOgpFile,
@@ -41,8 +42,8 @@ const MAX_GROUPS = 500;
 // どこにでも付く語は、全コミュニティの直近12か月から決まるので、ゆっくりしか変わらない
 const COMMON_TTL_MS = 60 * 60 * 1000;
 const COMMON_RETRY_MS = 60 * 1000;
-// キーワードを数えるのは直近20件。中止のイベントを除いても足りるよう多めに取る
-const EVENTS_PER_PAGE = 40;
+// キーワードを数えるのは直近20件(中止を含めて数える)なので、その件数だけ取る
+const EVENTS_PER_PAGE = GROUP_OGP_KEYWORD_SOURCE_COUNT;
 const EVENT_FIELDS = 'uid,open_status,keywords';
 const DIRECTORY_EVENT_FIELDS = 'uid,started_at,group_key,keywords';
 

@@ -1,5 +1,6 @@
 import { buildEventPagePath, getEventUidFromKey } from '../src/utils/eventPage';
 import type { ApiEvent } from '../src/types/events';
+import { hashOgpContent } from '../src/utils/ogpHash';
 
 // イベントごとの OGP 画像の決まりごと。共有カードの案内(shared/eventMeta.ts)、
 // 画像を返す Pages Function(functions/ogp/event/[file].ts)、画像を作るサーバー(ogp/)が使う。
@@ -29,15 +30,6 @@ const DESIGN_VERSION = 2;
 
 const FILE_PATTERN = /^([\w-]{1,100})\.jpg$/;
 const VERSION_PATTERN = /^[0-9a-z]{1,7}$/;
-
-// FNV-1a。中身が変わったことが分かればよく、推測されても困らない。コミュニティの画像(groupOgp.ts)でも使う
-export function hashOgpContent(text: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i += 1) {
-    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
-  }
-  return (hash >>> 0).toString(36);
-}
 
 // 画像に出る内容から決まる版。タイトルや日時が変わると変わる。
 export function getEventOgpVersion(event: OgpEvent, logoUrl = ''): string {

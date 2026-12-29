@@ -87,7 +87,7 @@ describe('コミュニティのページの共有カード', () => {
     // RSS の案内はページが自分で足すので、二重にしない
     expect(page.querySelector('link[rel="alternate"]')).toBeNull();
     // ブラウザには本文を作らない
-    expect(fetchMock.mock.calls.map(([url]) => String(url)).find((url) => url.includes('/events?'))).toContain('per_page=40');
+    expect(fetchMock.mock.calls.map(([url]) => String(url)).find((url) => url.includes('/events?'))).toContain('per_page=20');
   });
 
   it('続けて開かれたときは、保存したものを使い、API へ問い合わせない', async () => {
