@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { HStack, IconButton, Text } from '@chakra-ui/react';
+import { useState, type ReactNode } from 'react';
+import { Box, HStack, IconButton, Text, VisuallyHidden, Wrap, WrapItem } from '@chakra-ui/react';
+import { StarFill } from '@chakra-icons/bootstrap';
 import { SmallCloseIcon } from '@chakra-ui/icons';
 import '../style.css';
 
@@ -9,32 +10,92 @@ type ActiveFilterBadgeProps = {
   selectedKeyword: string | null;
   selectedGroupName: string | null;
   selectedAreaName: string | null;
+  // 星を付けたイベントだけの表示。ほかの条件と重ねられるので、別のバッジにする
+  isMarkedOnly?: boolean;
   onClearKeyword: () => void;
   onClearGroup: () => void;
   onClearArea: () => void;
+  onClearMarked?: () => void;
 };
+
+type BadgeColors = { bg: string; border: string; text: string; hoverBg: string };
+
+const MARKED_COLORS: BadgeColors = { bg: 'bg.yellowSubtle', border: 'yellow.400', text: 'fg.yellow', hoverBg: 'bg.yellowMuted' };
+
+// 見た目はカードと同じ星のアイコンで「★付き」と見せる。文字の「★」は読み上げで
+// 「黒星」と読まれることがあるため使わず、読み上げには「星」と伝える
+const MARKED_BADGE_TEXT = (
+  <>
+    <Box as={StarFill} display={'inline-block'} verticalAlign={'-0.125em'} aria-hidden />
+    <VisuallyHidden>星</VisuallyHidden>
+    付き
+  </>
+);
 
 export function ActiveFilterBadge({
   selectedKeyword,
   selectedGroupName,
   selectedAreaName,
+  isMarkedOnly = false,
   onClearKeyword,
   onClearGroup,
   onClearArea,
+  onClearMarked,
 }: ActiveFilterBadgeProps) {
-  const [isPressed, setIsPressed] = useState(false);
+  const highlightedText = selectedGroupName ?? selectedAreaName ?? selectedKeyword;
+  const showsMarked = isMarkedOnly && onClearMarked !== undefined;
 
-  if (!selectedKeyword && !selectedGroupName && !selectedAreaName) {
+  if (!highlightedText && !showsMarked) {
     return null;
   }
 
-  const highlightedText = selectedGroupName ?? selectedAreaName ?? selectedKeyword;
   const onClear = selectedGroupName ? onClearGroup : selectedAreaName ? onClearArea : onClearKeyword;
-  const colors = selectedGroupName
+  const colors: BadgeColors = selectedGroupName
     ? { bg: 'bg.impactSubtle', border: 'impact.500', text: 'fg.impact', hoverBg: 'bg.impactMuted' }
     : selectedAreaName
     ? { bg: 'bg.secondarySubtle', border: 'secondary.700', text: 'fg.green', hoverBg: 'bg.secondaryMuted' }
     : { bg: 'bg.primarySubtle', border: 'primary.500', text: 'fg.primarySoft', hoverBg: 'bg.primaryMuted' };
+
+  return (
+    <Wrap spacing={'1.5'} minW={0}>
+      {highlightedText && (
+        <WrapItem minW={0} maxW={'100%'}>
+          <FilterBadge highlightedText={highlightedText}
+                       suffix={' で絞り込み中'}
+                       clearLabel={'絞り込みを解除'}
+                       colors={colors}
+                       onClear={onClear}
+                       />
+        </WrapItem>
+      )}
+      {showsMarked && (
+        <WrapItem minW={0} maxW={'100%'}>
+          <FilterBadge highlightedText={MARKED_BADGE_TEXT}
+                       suffix={'だけ表示中'}
+                       clearLabel={'星付きの絞り込みを解除'}
+                       colors={MARKED_COLORS}
+                       onClear={onClearMarked}
+                       />
+        </WrapItem>
+      )}
+    </Wrap>
+  );
+}
+
+function FilterBadge({
+  highlightedText,
+  suffix,
+  clearLabel,
+  colors,
+  onClear,
+}: {
+  highlightedText: ReactNode;
+  suffix: string;
+  clearLabel: string;
+  colors: BadgeColors;
+  onClear: () => void;
+}) {
+  const [isPressed, setIsPressed] = useState(false);
 
   const handlePress = () => {
     if (isPressed) {
@@ -71,9 +132,9 @@ export function ActiveFilterBadge({
             minW={0}
             >
         <Text as={'span'} fontWeight={'bold'}>{highlightedText}</Text>
-        <Text as={'span'} fontWeight={'normal'}> で絞り込み中</Text>
+        <Text as={'span'} fontWeight={'normal'}>{suffix}</Text>
       </Text>
-      <IconButton aria-label={'絞り込みを解除'}
+      <IconButton aria-label={clearLabel}
                   icon={<SmallCloseIcon />}
                   size={'xs'}
                   variant={'ghost'}

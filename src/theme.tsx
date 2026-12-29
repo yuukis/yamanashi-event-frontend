@@ -111,6 +111,9 @@ const theme = extendTheme({
         secondaryOnTint: { default: 'secondary.400', _dark: 'rgba(165, 222, 140, 0.22)' },
         purpleSubtle: { default: '#f3e8fb', _dark: 'rgba(183, 148, 244, 0.16)' },
         purpleMuted: { default: 'purple.100', _dark: 'rgba(183, 148, 244, 0.24)' },
+        // 星(行きたい・気になる)の絞り込みのバッジ。カードの星と同じ黄色
+        yellowSubtle: { default: 'yellow.50', _dark: 'rgba(250, 240, 137, 0.12)' },
+        yellowMuted: { default: 'yellow.100', _dark: 'rgba(250, 240, 137, 0.22)' },
       },
       fg: {
         strong: { default: 'gray.900', _dark: 'white' },
@@ -128,6 +131,7 @@ const theme = extendTheme({
         impactOnGreen: { default: 'impact.800', _dark: 'impact.300' },
         green: { default: 'secondary.900', _dark: 'secondary.300' },
         purple: { default: 'purple.700', _dark: 'purple.200' },
+        yellow: { default: 'yellow.800', _dark: 'yellow.200' },
         teal: { default: 'teal.700', _dark: 'teal.200' },
         error: { default: 'red.600', _dark: 'red.300' },
       },

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
+import { MarkedFilterToggle } from '../components/MarkedFilterToggle';
+import { useMarkedFilterUids } from '../components/useMarkedFilterUids';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { StructuredData } from '../components/StructuredData';
 import { ActiveFilterRow, EmptyStateBox, PageIntro, SectionHeading, SectionToolbar } from '../components/PageLayout';
@@ -25,6 +27,8 @@ import { sortByStartedAtAsc } from '../utils/eventSort';
 import { enrichEventsWithGroups, isVisibleEvent, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
+import { MARKED_FILTER_PARAM, countMarkedEvents, filterEventsByUids, isMarkedFilterActive, withMarkedFilterParam } from '../utils/markedFilter';
+import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { jumpToAnchorInPage, settleAfterListRendered } from '../utils/hashScroll';
 import { getEventDateAnchorId } from '../utils/eventAnchors';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
@@ -67,8 +71,12 @@ function List({ startYear} : {startYear: number}) {
   // 優先順で扱う。
   const selectedKeyword = selectedGroup ? null : searchParams.get('keyword');
   const selectedArea = (selectedGroup || selectedKeyword) ? null : (searchParams.get('area') as AreaKey | null);
+  // 星を付けたイベントだけの表示は別枠で、上の 3 つと重ねられる
+  const isMarkedOnly = isMarkedFilterActive(searchParams);
+  const markedFilterUids = useMarkedFilterUids(isMarkedOnly);
+  const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
   // 年を切り替えても、選んでいる絞り込み条件はそのまま引き継ぐ
-  const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea };
+  const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea, marked: isMarkedOnly };
   const [data, setData] = useState<ListState>({
     isLoading: true,
     events: [],
@@ -103,13 +111,16 @@ function List({ startYear} : {startYear: number}) {
     const keyword = searchParams.get('keyword');
     const area = searchParams.get('area');
     if ([group, keyword, area].filter(Boolean).length > 1) {
-      setSearchParams(group ? { group } : keyword ? { keyword } : { area: area! }, { replace: true });
+      setSearchParams(
+        withMarkedFilterParam(group ? { group } : keyword ? { keyword } : { area: area! }, isMarkedFilterActive(searchParams)),
+        { replace: true },
+      );
     }
   }, [searchParams, setSearchParams]);
 
   const handleKeywordSelect = (keyword: string | null) => {
     window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(keyword ? { keyword } : {}, { replace: true });
+    setSearchParams(withMarkedFilterParam(keyword ? { keyword } : {}, isMarkedOnly), { replace: true });
   };
   const handleKeywordClick = (keyword: string) => {
     handleKeywordSelect(selectedKeyword === keyword ? null : keyword);
@@ -117,12 +128,23 @@ function List({ startYear} : {startYear: number}) {
 
   const handleGroupSelect = (group: string | null) => {
     window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(group ? { group } : {}, { replace: true });
+    setSearchParams(withMarkedFilterParam(group ? { group } : {}, isMarkedOnly), { replace: true });
   };
 
   const handleAreaSelect = (area: string | null) => {
     window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(area ? { area } : {}, { replace: true });
+    setSearchParams(withMarkedFilterParam(area ? { area } : {}, isMarkedOnly), { replace: true });
+  };
+
+  const handleMarkedOnlyToggle = () => {
+    window.dispatchEvent(new Event('site-header-hold'));
+    const next = new URLSearchParams(searchParams);
+    if (isMarkedOnly) {
+      next.delete(MARKED_FILTER_PARAM);
+    } else {
+      next.set(MARKED_FILTER_PARAM, '1');
+    }
+    setSearchParams(next, { replace: true });
   };
 
   const keywordCounts = countKeywords(data.events);
@@ -133,8 +155,15 @@ function List({ startYear} : {startYear: number}) {
     ? (data.groups.find((group) => group.key === selectedGroup)?.title ?? selectedGroup)
     : null;
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
-  const hasActiveFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
-  const events = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.events, selectedKeyword), selectedGroup), selectedArea);
+  // 「絞り込み中」の行に出すのはコミュニティ・キーワード・エリアだけ。星はすぐ上のスイッチ自体が状態を示す
+  const hasPickedFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
+  const hasActiveFilter = hasPickedFilter || isMarkedOnly;
+  const pickedEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(data.events, selectedKeyword), selectedGroup), selectedArea);
+  const events = filterEventsByUids(pickedEvents, markedFilterUids);
+  // 星のスイッチは、その年に星付きが1件でもあるときだけ出す(付けている間は出し続ける)
+  const isMarkedToggleShown = !data.isLoading && !data.errorMessage
+    && (isMarkedOnly || countMarkedEvents(data.events, markedEventsData.records) > 0);
+  const markedCount = countMarkedEvents(pickedEvents, markedEventsData.records);
 
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: yearHeadingRef, isStuck: isYearHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
@@ -285,6 +314,9 @@ function List({ startYear} : {startYear: number}) {
                   </Text>
                 </SectionHeading>
                 <Spacer />
+                {isMarkedToggleShown && (
+                  <MarkedFilterToggle isActive={isMarkedOnly} count={markedCount} onToggle={handleMarkedOnlyToggle} />
+                )}
                 <EventFilterBar selectedGroup={selectedGroup}
                                 selectedKeyword={selectedKeyword}
                                 selectedArea={selectedArea}
@@ -305,7 +337,7 @@ function List({ startYear} : {startYear: number}) {
                                   flexShrink={0}
                                   />
               </SectionToolbar>
-              {hasActiveFilter && (
+              {hasPickedFilter && (
                 <ActiveFilterRow selectedKeyword={selectedKeyword}
                                  selectedGroupName={selectedGroupName}
                                  selectedAreaName={selectedAreaName}
@@ -321,7 +353,9 @@ function List({ startYear} : {startYear: number}) {
               ) : events.length === 0 ? (
                 <EmptyStateBox>
                   <Text fontSize={'sm'} color={'fg.muted'}>
-                    {hasActiveFilter ? '条件に合うイベントはありません' : `${year}年のイベントはありません`}
+                    {isMarkedOnly && !hasPickedFilter
+                      ? `${year}年に星を付けたイベントはありません`
+                      : hasActiveFilter ? '条件に合うイベントはありません' : `${year}年のイベントはありません`}
                   </Text>
                 </EmptyStateBox>
               ) : (

@@ -1,16 +1,23 @@
-// 年別ページの絞り込み条件。group・keyword・area は排他で、選べるのは 1 つだけ
+import { MARKED_FILTER_PARAM } from './markedFilter';
+
+// 年別ページの絞り込み条件。group・keyword・area は排他で、選べるのは 1 つだけ。
+// marked(星を付けたイベントだけ)は別枠で、どれとも重ねられる
 export type YearArchiveFilter = {
   group?: string | null;
   keyword?: string | null;
   area?: string | null;
+  marked?: boolean;
 };
 
-// 1 つの条件だけを、group > keyword > area の優先順でクエリにする(年別ページの扱いと同じ)
+// group・keyword・area は 1 つだけを、group > keyword > area の優先順でクエリにする
+// (年別ページの扱いと同じ)。星の絞り込みはその後ろに足す
 function buildFilterQuery(filter: YearArchiveFilter): string {
-  if (filter.group) return `?group=${encodeURIComponent(filter.group)}`;
-  if (filter.keyword) return `?keyword=${encodeURIComponent(filter.keyword)}`;
-  if (filter.area) return `?area=${encodeURIComponent(filter.area)}`;
-  return '';
+  const params: string[] = [];
+  if (filter.group) params.push(`group=${encodeURIComponent(filter.group)}`);
+  else if (filter.keyword) params.push(`keyword=${encodeURIComponent(filter.keyword)}`);
+  else if (filter.area) params.push(`area=${encodeURIComponent(filter.area)}`);
+  if (filter.marked) params.push(`${MARKED_FILTER_PARAM}=1`);
+  return params.length > 0 ? `?${params.join('&')}` : '';
 }
 
 // 年を切り替えたらページの先頭(見出しと草)から見せるため、アンカーは付けない

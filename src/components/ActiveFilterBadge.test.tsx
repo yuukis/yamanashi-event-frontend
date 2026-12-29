@@ -181,3 +181,25 @@ describe('ActiveFilterBadge', () => {
     expect(onClearKeyword).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ActiveFilterBadge with the starred-only filter', () => {
+  it('shows a separate badge for the starred-only filter next to the other one', async () => {
+    const onClearMarked = vi.fn();
+    renderWithChakra(
+      <ActiveFilterBadge selectedKeyword={'React'}
+                          selectedGroupName={null}
+                          selectedAreaName={null}
+                          isMarkedOnly
+                          onClearKeyword={() => {}}
+                          onClearGroup={() => {}}
+                          onClearArea={() => {}}
+                          onClearMarked={onClearMarked}
+                          />,
+    );
+
+    expect(getByBadgeText('React で絞り込み中')).toBeInTheDocument();
+    expect(getByBadgeText('星付きだけ表示中')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '星付きの絞り込みを解除' }));
+    await waitFor(() => expect(onClearMarked).toHaveBeenCalledTimes(1));
+  });
+});
