@@ -21,6 +21,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # テストは日本時間で日付・時刻を数える前提で書かれている。実行環境の既定は UTC なので合わせる
+    env:
+      TZ: Asia/Tokyo
     steps:
       # 乗っ取られたタグに差し替えられないよう、Actions はコミットの SHA で固定する
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
