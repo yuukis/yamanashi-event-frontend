@@ -11,13 +11,16 @@ import { cleanText, truncateToWidth, wrapTitle } from './text';
 
 export type GroupRenderer = (group: OgpGroup, keywords: string[], logo: Buffer | null) => Promise<Buffer>;
 
+// サイトの色(src/theme.tsx)に合わせる
 const GROUP_COLORS = {
   label: '#1a6f88',
-  chip: '#edf2f7',
-  // サイトのロゴ枠と同じ線と、ロゴが無いときの地と頭文字の色
+  // ページの帯のキーワードと同じ、淡い地(bg.tint)と文字(fg.secondary = gray.700)
+  chip: '#efebe3',
+  chipText: '#2d3748',
+  // サイトのロゴ枠(CommunityLogo)と同じ線(border.default)と、ロゴが無いときの地(bg.muted)と頭文字(fg.muted)
   frameBorder: '#e2e8f0',
   initialBackground: '#edf2f7',
-  initial: '#718096',
+  initial: '#4a5568',
 };
 
 const CENTER_Y = (BAR_HEIGHT + FOOTER_TOP) / 2;
@@ -157,7 +160,7 @@ function drawText(ctx: SKRSContext2D, group: OgpGroup, keywords: string[]): void
       ctx.beginPath();
       ctx.roundRect(x, y, chip.width, CHIP.height, CHIP.height / 2);
       ctx.fill();
-      ctx.fillStyle = COLORS.subText;
+      ctx.fillStyle = GROUP_COLORS.chipText;
       ctx.fillText(chip.text, x + CHIP.padding, y + CHIP.height / 2 + CHIP.size * 0.36);
       x += chip.width + CHIP.gap;
     }
