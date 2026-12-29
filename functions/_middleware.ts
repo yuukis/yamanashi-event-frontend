@@ -65,8 +65,8 @@ const BOT_UA_PATTERN =
   /bot|spider|crawl|slurp|facebookexternalhit|whatsapp|pinterest|embedly|quora link preview|outbrain|w3c_validator|google-inspectiontool|telegram/i;
 
 const FETCH_TIMEOUT_MS = 5000;
-// ブラウザでイベントのページを開いたときは、これより長くは表示を待たせない
-const EVENT_PAGE_BROWSER_WAIT_MS = 1000;
+// ブラウザでイベントやコミュニティのページを開いたときは、共有用の案内を作るのにこれより長くは表示を待たせない
+const PAGE_META_BROWSER_WAIT_MS = 1000;
 const EVENT_CACHE_CONTROL = 'public, max-age=60';
 // 恒久的な転送はブラウザに長く残るため、直せるように期限を付ける
 const EVENT_REDIRECT_CACHE_CONTROL = 'public, max-age=86400';
@@ -83,6 +83,10 @@ const GROUP_EVENTS_FETCH_PER_PAGE = 200;
 // (直近の活動傾向を示す指標として安定させるため、全件からは集計しない)。
 const GROUP_FEATURED_KEYWORDS_SOURCE_COUNT = 20;
 const FEATURED_KEYWORDS_LIMIT = 5;
+// ブラウザ向けのコミュニティのページの案内に使う、コミュニティとイベントの取得結果を保存する期間
+const GROUP_META_CACHE_CONTROL = 'public, max-age=300';
+// 案内の画像の版は直近20件のキーワードから決まる。中止のイベントを除いても足りるよう多めに取る
+const GROUP_META_EVENTS_PER_PAGE = 40;
 
 type ResolvedPage =
   | { kind: 'root' }
@@ -155,6 +159,9 @@ const handleRequest: PagesFunction = async (context) => {
     if (page?.kind === 'recap') {
       return injectMetaOnly(await next(), buildRecapPageData(page.year));
     }
+    if (page?.kind === 'group') {
+      return handleGroupPageMeta(page.key, ua, context);
+    }
     return next();
   }
 
@@ -201,7 +208,7 @@ async function handleEventPage(pathname: string, ua: string, { next, waitUntil }
   waitUntil(loading);
   const [response, meta] = await Promise.all([
     next(),
-    isPreview ? loading : resolveWithin(loading, EVENT_PAGE_BROWSER_WAIT_MS),
+    isPreview ? loading : resolveWithin(loading, PAGE_META_BROWSER_WAIT_MS),
   ]);
   if (meta) {
     return injectMetaOnly(response, meta);
@@ -213,6 +220,59 @@ async function handleEventPage(pathname: string, ua: string, { next, waitUntil }
     rewriter.on('meta[property="og:url"]', new AttrContentHandler('content', pageUrl));
   }
   return transformHtml(response, rewriter);
+}
+
+// コミュニティのページを、ボットではないものが開いたとき。本文は作らず、共有したときのタイトル・説明・画像だけを入れる
+// (イベントのページと同じく、UA で見分けられない共有先もあるため)。
+async function handleGroupPageMeta(key: string, ua: string, { next, waitUntil }: MiddlewareContext): Promise<Response> {
+  const loading = loadGroupMeta(key, waitUntil);
+  // ブラウザが待つのをやめても、取得は最後まで続けて保存し、次に開いたときに使う
+  waitUntil(loading);
+  const [response, meta] = await Promise.all([
+    next(),
+    isLinkPreviewUserAgent(ua) ? loading : resolveWithin(loading, PAGE_META_BROWSER_WAIT_MS),
+  ]);
+  return meta ? injectMetaOnly(response, meta) : response;
+}
+
+// 取得できなくても、内容がおかしくても、ページは表示できるよう null にする
+async function loadGroupMeta(key: string, waitUntil: MiddlewareContext['waitUntil']): Promise<PageMeta | null> {
+  try {
+    const encodedKey = encodeURIComponent(key);
+    const eventsUrl = new URL(withFields(`${GROUPS_API_URL}/${encodedKey}/events`, 'uid,open_status,keywords'));
+    eventsUrl.searchParams.set('per_page', String(GROUP_META_EVENTS_PER_PAGE));
+    eventsUrl.searchParams.set('order', 'desc');
+    const [group, events] = await Promise.all([
+      fetchCachedJson<ApiGroupDetail>(withFields(`${GROUPS_API_URL}/${encodedKey}`, GROUP_DETAIL_FIELDS), waitUntil),
+      fetchCachedJson<ApiEvent[]>(eventsUrl.toString(), waitUntil),
+    ]);
+    // 不具合でコミュニティではないものが返ったときに使わない
+    if (typeof group?.key !== 'string' || typeof group.title !== 'string') {
+      return null;
+    }
+    return buildGroupMeta(sanitizeGroupUrls(group), rankGroupKeywords(Array.isArray(events) ? events : []));
+  } catch (err) {
+    console.error('group page: failed to build meta', err);
+    return null;
+  }
+}
+
+// ないものは null。続けて開かれたときに API へ問い合わせないよう、しばらく保存する
+async function fetchCachedJson<T>(url: string, waitUntil: MiddlewareContext['waitUntil']): Promise<T | null> {
+  const cached = await caches.default.match(url);
+  if (cached) {
+    return await cached.json() as T;
+  }
+  const res = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`fetch failed: ${url} (${res.status})`);
+  }
+  const data = await res.json() as T;
+  waitUntil(caches.default.put(url, Response.json(data, { headers: { 'cache-control': GROUP_META_CACHE_CONTROL } })));
+  return data;
 }
 
 // 1件だけをカレンダーに登録する .ics。iPhone の Safari では、開くとそのまま追加の画面が出る
@@ -595,29 +655,38 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
   ].filter(Boolean).join('');
 
   const feedUrl = buildGroupFeedUrl(group.key);
-  // 共有カードの画像。キーワードはページの帯と同じく直近のイベントから数える
-  const ogpPath = buildGroupOgpPath(group, rankGroupKeywords(rawEvents));
-  const descriptionText = group.description ? htmlToText(group.description) : '';
-  const description = truncateText(
-    `${group.title}のイベント情報と開催履歴。${descriptionText || `${PREFECTURE_NAME}内で開催されるIT勉強会・イベント情報をまとめています。`}`,
-    160,
-  );
+  const meta = buildGroupMeta(group, rankGroupKeywords(rawEvents));
 
   return {
-    title: `${group.title} - ${REGION_NAME}のITコミュニティ | ${SITE_NAME}`,
-    description,
-    ogUrl: buildGroupPageUrl(group.key),
-    ogImage: ogpPath ? `${SITE_URL}${ogpPath}` : undefined,
+    ...meta,
     jsonLd: buildGroupPageJsonLd(group, [...upcomingEvents, ...pastEvents]),
     bodyHtml,
+    // RSS の案内はボットにだけ入れる。ブラウザではページ(Group.tsx)が自分で足す
     headExtraHtml: [
-      ogpPath ? LARGE_CARD_HTML : '',
+      meta.headExtraHtml ?? '',
       feedUrl
         ? `<link rel="alternate" type="application/rss+xml" ` +
           `title="${escapeHtml(buildGroupFeedTitle(group.title))}" ` +
           `href="${escapeHtml(feedUrl)}">`
         : '',
     ].join('') || undefined,
+  };
+}
+
+// コミュニティのページを共有したときのタイトル・説明・画像。ボット向けの本文と、ブラウザ向けの案内で同じものを使う。
+// 画像のキーワードはページの帯と同じく直近のイベントから数える
+function buildGroupMeta(group: ApiGroupDetail, rankedKeywords: string[]): PageMeta {
+  const ogpPath = buildGroupOgpPath(group, rankedKeywords);
+  const descriptionText = group.description ? htmlToText(group.description) : '';
+  return {
+    title: `${group.title} - ${REGION_NAME}のITコミュニティ | ${SITE_NAME}`,
+    description: truncateText(
+      `${group.title}のイベント情報と開催履歴。${descriptionText || `${PREFECTURE_NAME}内で開催されるIT勉強会・イベント情報をまとめています。`}`,
+      160,
+    ),
+    ogUrl: buildGroupPageUrl(group.key),
+    ogImage: ogpPath ? `${SITE_URL}${ogpPath}` : undefined,
+    headExtraHtml: ogpPath ? LARGE_CARD_HTML : undefined,
   };
 }
 
