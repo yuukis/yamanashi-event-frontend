@@ -18,10 +18,22 @@ describe('rankGroupKeywords', () => {
       makeEvent({ uid: 'cancelled', open_status: 'cancelled', keywords: ['中止', '中止2'] }),
       makeEvent({ uid: 'a', keywords: ['AWS', 'LT会'] }),
       makeEvent({ uid: 'b', keywords: ['AWS'] }),
-      ...Array.from({ length: 18 }, (_, i) => makeEvent({ uid: `c${i}`, keywords: ['AWS'] })),
+      ...Array.from({ length: 17 }, (_, i) => makeEvent({ uid: `c${i}`, keywords: ['AWS'] })),
       makeEvent({ uid: 'old', keywords: ['古い', '古い2'] }),
     ];
     expect(rankGroupKeywords(events)).toEqual(['AWS', 'LT会']);
+  });
+
+  it('中止を含めて20件を切り出すので、中止の分だけ21件目以降を足さない', () => {
+    // ページ(1ページ目の20件)とページの案内・画像サーバー(20件を取る)が同じ版になるよう、
+    // 中止で減った分を21件目から補わない
+    const first = [
+      makeEvent({ uid: 'cancelled', open_status: 'cancelled', keywords: ['中止'] }),
+      ...Array.from({ length: 19 }, (_, i) => makeEvent({ uid: `n${i}`, keywords: ['AWS'] })),
+    ];
+    const next = makeEvent({ uid: 'next', keywords: ['古い'] });
+    expect(rankGroupKeywords([...first, next])).toEqual(rankGroupKeywords(first));
+    expect(rankGroupKeywords([...first, next])).toEqual(['AWS']);
   });
 });
 

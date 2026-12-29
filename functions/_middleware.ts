@@ -11,7 +11,7 @@ import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { isSearchPath, SEARCH_META } from '../shared/searchMeta';
 import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, LARGE_CARD_HTML, type EventMeta } from '../shared/eventMeta';
-import { buildGroupOgpPath, rankGroupKeywords } from '../shared/groupOgp';
+import { buildGroupOgpPath, GROUP_OGP_KEYWORD_SOURCE_COUNT, rankGroupKeywords } from '../shared/groupOgp';
 import { buildEventPageUrl, getEventUidFromCalendarPath, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
 import { buildEventIcs } from '../src/utils/eventCalendar';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
@@ -85,8 +85,8 @@ const GROUP_FEATURED_KEYWORDS_SOURCE_COUNT = 20;
 const FEATURED_KEYWORDS_LIMIT = 5;
 // ブラウザ向けのコミュニティのページの案内に使う、コミュニティとイベントの取得結果を保存する期間
 const GROUP_META_CACHE_CONTROL = 'public, max-age=300';
-// 案内の画像の版は直近20件のキーワードから決まる。中止のイベントを除いても足りるよう多めに取る
-const GROUP_META_EVENTS_PER_PAGE = 40;
+// 案内の画像の版は直近20件(中止を含めて数える)のキーワードから決まるので、その件数だけ取る
+const GROUP_META_EVENTS_PER_PAGE = GROUP_OGP_KEYWORD_SOURCE_COUNT;
 
 type ResolvedPage =
   | { kind: 'root' }

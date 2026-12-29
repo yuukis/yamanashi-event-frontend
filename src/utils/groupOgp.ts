@@ -11,7 +11,10 @@ import type { ApiEvent, ApiGroup } from '../types/events';
 export const GROUP_OGP_FIELDS = ['key', 'title', 'sub_title', 'image_url'] as const;
 export type OgpGroup = Pick<ApiGroup, (typeof GROUP_OGP_FIELDS)[number]>;
 
-// キーワードを数えるイベントの数と、画像に出す数。ページの帯と同じ
+// キーワードを数えるイベントの数と、画像に出す数。ページの帯と同じ。
+// 数えるのは、新しい順の直近20件(中止を含めて数える)。ページ(routes/Group.tsx)が
+// 1ページ目に持つ件数と同じにして、ページの共有カードの見本・ページの案内・画像サーバーが
+// 同じイベントから同じ版を求められるようにする
 export const GROUP_OGP_KEYWORD_SOURCE_COUNT = 20;
 export const GROUP_OGP_KEYWORD_LIMIT = 5;
 // 版に含める順位の数。どこにでも付く語を除いても、画像に出す5件が決まるだけの余裕を持たせる
@@ -23,9 +26,10 @@ const DESIGN_VERSION = 2;
 
 const FILE_PATTERN = /^([\w-]{1,100})\.jpg$/;
 
-// 直近のイベント(新しい順に渡す)に付くキーワードを、多い順に並べる。中止のイベントは数えない
+// 直近20件のイベント(新しい順に渡す)に付くキーワードを、多い順に並べる。
+// 20件を切り出してから中止のイベントを除くので、中止があると数える件数は20件より少なくなる
 export function rankGroupKeywords(eventsNewestFirst: ApiEvent[]): string[] {
-  const events = eventsNewestFirst.filter(isVisibleEvent).slice(0, GROUP_OGP_KEYWORD_SOURCE_COUNT);
+  const events = eventsNewestFirst.slice(0, GROUP_OGP_KEYWORD_SOURCE_COUNT).filter(isVisibleEvent);
   return countKeywords(events).map(([keyword]) => keyword);
 }
 

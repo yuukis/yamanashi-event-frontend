@@ -50,6 +50,8 @@ import { buildGroupOgpPath, rankGroupKeywords } from '../utils/groupOgp';
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
 // 未来のイベントは通常この件数を大きく下回るため、1ページ目だけで
 // 「今後の開催予定」を取りこぼす心配はない。
+// 共有カードの見本の版は1ページ目から求めるので、キーワードを数える件数
+// (GROUP_OGP_KEYWORD_SOURCE_COUNT)より少なくしない
 const GROUP_EVENTS_PAGE_SIZE = 20;
 // 折りたたみ時に見せる説明文の高さ(fontSize sm × lineHeight 1.8 の約5行分)
 const BLOG_PARTS_ANCHOR_ID = 'blog-parts';
