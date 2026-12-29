@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, HStack, IconButton, Text, VisuallyHidden, Wrap, WrapItem } from '@chakra-ui/react';
 import { StarFill } from '@chakra-icons/bootstrap';
 import { SmallCloseIcon } from '@chakra-ui/icons';
@@ -60,7 +60,9 @@ export function ActiveFilterBadge({
     <Wrap spacing={'1.5'} minW={0}>
       {highlightedText && (
         <WrapItem minW={0} maxW={'100%'}>
-          <FilterBadge highlightedText={highlightedText}
+          {/* 条件が変わったら作り直し、前の条件に予約した解除を取り消す */}
+          <FilterBadge key={`${selectedGroupName ? 'group' : selectedAreaName ? 'area' : 'keyword'}:${highlightedText}`}
+                       highlightedText={highlightedText}
                        suffix={' で絞り込み中'}
                        clearLabel={'絞り込みを解除'}
                        colors={colors}
@@ -96,6 +98,15 @@ function FilterBadge({
   onClear: () => void;
 }) {
   const [isPressed, setIsPressed] = useState(false);
+  const clearTimerRef = useRef<number | null>(null);
+
+  // 解除はアニメーションの後に動く。その前にバッジが消えたら(スイッチやメニューで先に
+  // 条件を変えたら)、予約した解除は取り消し、後から別の操作を打ち消さないようにする
+  useEffect(() => () => {
+    if (clearTimerRef.current !== null) {
+      window.clearTimeout(clearTimerRef.current);
+    }
+  }, []);
 
   const handlePress = () => {
     if (isPressed) {
@@ -107,7 +118,10 @@ function FilterBadge({
       return;
     }
     setIsPressed(true);
-    window.setTimeout(onClear, PULSE_ANIMATION_MS);
+    clearTimerRef.current = window.setTimeout(() => {
+      clearTimerRef.current = null;
+      onClear();
+    }, PULSE_ANIMATION_MS);
   };
 
   return (

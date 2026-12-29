@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, fireEvent, waitFor } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { ActiveFilterBadge } from './ActiveFilterBadge';
@@ -201,5 +201,56 @@ describe('ActiveFilterBadge with the starred-only filter', () => {
     expect(getByBadgeText('星付きだけ表示中')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '星付きの絞り込みを解除' }));
     await waitFor(() => expect(onClearMarked).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('ActiveFilterBadge pending clear', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('cancels the pending clear when the badge goes away before it runs', () => {
+    vi.useFakeTimers();
+    const onClearMarked = vi.fn();
+    const badge = (isMarkedOnly: boolean) => (
+      <ActiveFilterBadge selectedKeyword={'React'}
+                          selectedGroupName={null}
+                          selectedAreaName={null}
+                          isMarkedOnly={isMarkedOnly}
+                          onClearKeyword={() => {}}
+                          onClearGroup={() => {}}
+                          onClearArea={() => {}}
+                          onClearMarked={onClearMarked}
+                          />
+    );
+    const { rerender } = renderWithChakra(badge(true));
+
+    fireEvent.click(screen.getByRole('button', { name: '星付きの絞り込みを解除' }));
+    // 解除が動く前に、見出しのスイッチで先に外した
+    rerender(badge(false));
+    vi.advanceTimersByTime(1000);
+
+    expect(onClearMarked).not.toHaveBeenCalled();
+  });
+
+  it('cancels the pending clear of a keyword when another keyword is picked', () => {
+    vi.useFakeTimers();
+    const onClearKeyword = vi.fn();
+    const badge = (keyword: string) => (
+      <ActiveFilterBadge selectedKeyword={keyword}
+                          selectedGroupName={null}
+                          selectedAreaName={null}
+                          onClearKeyword={onClearKeyword}
+                          onClearGroup={() => {}}
+                          onClearArea={() => {}}
+                          />
+    );
+    const { rerender } = renderWithChakra(badge('React'));
+
+    fireEvent.click(screen.getByRole('button', { name: '絞り込みを解除' }));
+    rerender(badge('Python'));
+    vi.advanceTimersByTime(1000);
+
+    expect(onClearKeyword).not.toHaveBeenCalled();
   });
 });
