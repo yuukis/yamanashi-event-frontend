@@ -40,6 +40,18 @@ updates:
       - dependency-name: typescript
         versions: [">=7.0.0"]
 
+  # CI で使う GitHub Actions。SHA で固定しているので、新しい版は Dependabot の PR で受け取る
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+
   # OGP画像サーバー。マージしただけでは反映されず、サーバーでの更新が要る
   # (ogp/README.md の「更新する」)。
   - package-ecosystem: npm
