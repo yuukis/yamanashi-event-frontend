@@ -6,6 +6,7 @@ import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
 import { ShareContextIconRow } from '../components/ShareButtons';
+import { ShareCardPreview } from '../components/ShareCardPreview';
 import { WidgetPartsSection } from '../components/WidgetPartsSection';
 import type { WidgetDefinition } from '../components/WidgetPartsSection';
 import { StructuredData } from '../components/StructuredData';
@@ -43,7 +44,8 @@ import { htmlToText } from '../utils/htmlText';
 import { CommunityLogo } from '../components/CommunityLogo';
 import { GroupDescriptionExcerpt } from '../components/GroupDescriptionExcerpt';
 import { VOICE_HEADING_PROPS } from '../voiceText';
-import { FEED_ORIGIN, REGION_NAME, SITE_NAME } from '../utils/site';
+import { FEED_ORIGIN, REGION_NAME, SITE_NAME, SITE_URL } from '../utils/site';
+import { buildGroupOgpPath, rankGroupKeywords } from '../utils/groupOgp';
 
 // 過去のイベントは新しい順(order=desc)にこの件数ずつAPIから取得する。
 // 未来のイベントは通常この件数を大きく下回るため、1ページ目だけで
@@ -419,6 +421,9 @@ function Group() {
   const hasDescription = Boolean(group?.description && htmlToText(group.description));
   // 説明文の「続きを読む」の行き先。「イベントに参加する」と同じ主催者のページ
   const descriptionSourceUrl = externalLinks.find((link) => link.id === 'group-url')?.url ?? '';
+  // 共有カードの見本。ページの案内(functions/_middleware.ts)と同じく直近のイベントのキーワードから版を決め、
+  // 共有先が読みに来る画像と同じ URL にする(Cloudflare の保存を分け合える)
+  const ogpPath = group ? buildGroupOgpPath(group, rankGroupKeywords(data.initialEvents)) : null;
   const featuredKeywords = countKeywords(data.initialEvents)
     .slice(0, FEATURED_KEYWORDS_LIMIT)
     .map(([keyword]) => keyword);
@@ -661,6 +666,9 @@ function Group() {
                                          nativeShareLabel={'このページを共有'}
                                          />
                   </HStack>
+                  {ogpPath && (
+                    <ShareCardPreview key={ogpPath} imageUrl={`${SITE_URL}${ogpPath}`} pageUrl={buildGroupPageUrl(group.key)} />
+                  )}
                 </Box>
               </Box>
               </Box>

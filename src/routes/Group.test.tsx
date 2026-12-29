@@ -7,6 +7,7 @@ import { makeEvent, makeGroupDetail } from '../test/fixtures';
 import { ANCHOR_NOT_RENDERED_EVENT } from '../utils/hashScroll';
 import { getEventAnchorId } from '../utils/eventAnchors';
 import { fetchGroup, fetchGroupEvents, fetchGroupStartYear } from '../utils/api';
+import { buildGroupOgpPath, rankGroupKeywords } from '../utils/groupOgp';
 
 const FIXED_NOW = new Date('2026-01-10T12:00:00+09:00');
 
@@ -72,7 +73,7 @@ describe('Group', () => {
     }));
     vi.mocked(fetchGroupEvents).mockResolvedValue({
       events: [
-        makeEvent({ uid: 'future-1', title: 'AI BASE #10', group_key: 'aibase', started_at: '2026-02-01T09:00:00+09:00', ended_at: '2026-02-01T10:00:00+09:00', open_status: 'open' }),
+        makeEvent({ uid: 'future-1', title: 'AI BASE #10', group_key: 'aibase', started_at: '2026-02-01T09:00:00+09:00', ended_at: '2026-02-01T10:00:00+09:00', open_status: 'open', keywords: ['生成AI'] }),
         makeEvent({ uid: 'past-1', title: 'AI BASE #9', group_key: 'aibase', started_at: '2025-12-07T09:00:00+09:00', ended_at: '2025-12-07T10:00:00+09:00', open_status: 'close' }),
       ],
       lastModified: null,
@@ -126,6 +127,12 @@ describe('Group', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'ブログパーツ' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'ブログパーツ' })).toHaveAttribute('id', 'blog-parts');
     expect(document.title).toBe('AI BASE - 山梨のITコミュニティ | Yamanashi Developer Hub');
+    // 共有カードの見本は、ページの案内(og:image)と同じ画像の URL にする
+    const preview = screen.getByTestId('share-card-preview').querySelector('img');
+    expect(preview).toHaveAttribute('src', `https://hub.yamanashi.dev${buildGroupOgpPath(
+      { key: 'aibase', title: 'AI BASE', sub_title: '山梨の生成AIコミュニティ', image_url: makeGroupDetail().image_url },
+      rankGroupKeywords([makeEvent({ keywords: ['生成AI'] })]),
+    )}`);
   });
 
   it('omits the about area when neither a description nor external links exist', async () => {
