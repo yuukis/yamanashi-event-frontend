@@ -111,6 +111,32 @@ describe('createGroupOgpService', () => {
     expect(await groupFiles()).toHaveLength(1);
   });
 
+  it('どこにでも付く語の取得が遅くても期限までに返し、取得は打ち切らずに次の依頼で使う', async () => {
+    let finish: () => void = () => {};
+    const arrived = new Promise<void>((resolve) => { finish = resolve; });
+    let yearSignal: AbortSignal | undefined;
+    fetchMock.mockImplementation(async (input: string | URL, init?: RequestInit) => {
+      if (String(input).includes('/events/year/')) {
+        yearSignal = init?.signal ?? undefined;
+        await arrived;
+      }
+      return respond(input);
+    });
+    const service = createService();
+    const version = versionOf();
+    const startedAt = Date.now();
+    expect(await service('g.jpg', version)).toMatchObject({ status: 200, isFinal: false });
+    expect(Date.now() - startedAt).toBeLessThan(3500);
+    expect(render).toHaveBeenLastCalledWith(expect.anything(), ['初心者歓迎', 'Perl', 'LT会'], expect.anything());
+    expect(yearSignal?.aborted).toBe(false);
+
+    finish();
+    await vi.waitFor(async () => {
+      expect(await service('g.jpg', version)).toMatchObject({ status: 200, isFinal: true });
+    });
+    expect(render).toHaveBeenLastCalledWith(expect.anything(), ['Perl', 'LT会'], expect.anything());
+  });
+
   it('どこにでも付く語が変わると、同じ版でも作り直して古い画像を消す', async () => {
     const version = versionOf();
     await createService()('g.jpg', version);

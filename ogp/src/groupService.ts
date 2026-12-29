@@ -28,7 +28,8 @@ import type { GroupRenderer } from './groupRender';
 // Pages Function(functions/ogp/group/[file].ts)が待つ4秒までに返す。
 const TOTAL_TIMEOUT_MS = 3000;
 const GROUP_TIMEOUT_MS = 2000;
-const COMMON_TIMEOUT_MS = 2000;
+// どこにでも付く語の取得は、依頼の期限では打ち切らない。API が遅くても最後まで取り、次の依頼から使う
+const COMMON_TIMEOUT_MS = 10 * 1000;
 
 const MAX_LOOKUPS = 30;
 const MAX_RENDERS = 8;
@@ -85,14 +86,15 @@ export function createGroupOgpService({ apiOrigin, cacheDir, render, queue = cre
     });
   }
 
-  // /groups のテーマと同じ決まりで、どこにでも付く語を決める。取れなくても画像は作る(語は除かない)
-  function refreshCommonKeywords(deadline: number): Promise<void> {
+  // /groups のテーマと同じ決まりで、どこにでも付く語を決める。取れなくても画像は作る(語は除かない)。
+  // 依頼は期限までしか待たず、取得はそのまま続ける
+  async function refreshCommonKeywords(deadline: number): Promise<void> {
     if (common.expiresAt > Date.now()) {
-      return Promise.resolve();
+      return;
     }
-    return dedupeCommon('common', async () => {
+    const loading = dedupeCommon('common', async () => {
       try {
-        const signal = timeoutUntil(deadline, COMMON_TIMEOUT_MS);
+        const signal = AbortSignal.timeout(COMMON_TIMEOUT_MS);
         const now = new Date();
         const year = now.getFullYear();
         const [allGroups, lastYear, thisYear, upcoming] = await Promise.all([
@@ -108,6 +110,15 @@ export function createGroupOgpService({ apiOrigin, cacheDir, render, queue = cre
         common = { ...common, expiresAt: Date.now() + COMMON_RETRY_MS };
       }
     });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const giveUp = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, Math.max(0, deadline - Date.now()));
+    });
+    try {
+      await Promise.race([loading, giveUp]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function getImage(key: string, { group, rankedKeywords }: GroupData, deadline: number): Promise<OgpImage> {
