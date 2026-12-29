@@ -182,14 +182,26 @@ export function buildCommunityShelves(groups: ApiGroup[], events: ApiEvent[], no
   });
 }
 
-// 複数のコミュニティに共通し、かつ大半には付いていないキーワードを
-// テーマとして返す。付いているコミュニティが多い順。
-export function buildThemes(shelves: CommunityShelf[]): string[] {
+// キーワードごとに、付いているコミュニティの数と、テーマにできる上限の数。
+function countKeywordGroups(shelves: CommunityShelf[]): { groupCounts: Map<string, number>; maxCount: number } {
   const groupCounts = new Map<string, number>();
   for (const shelf of shelves) {
     shelf.keywords.forEach((keyword) => groupCounts.set(keyword, (groupCounts.get(keyword) ?? 0) + 1));
   }
-  const maxCount = Math.max(1, Math.floor(shelves.length * THEME_MAX_COVERAGE));
+  return { groupCounts, maxCount: Math.max(1, Math.floor(shelves.length * THEME_MAX_COVERAGE)) };
+}
+
+// 大半のコミュニティに付いていて、テーマにしないキーワード(例: 「初心者歓迎」)。
+// コミュニティの OGP 画像(shared/groupOgp.ts)でも、そのコミュニティらしさを表さない語として除く。
+export function buildCommonKeywords(shelves: CommunityShelf[]): Set<string> {
+  const { groupCounts, maxCount } = countKeywordGroups(shelves);
+  return new Set([...groupCounts.entries()].filter(([, count]) => count > maxCount).map(([keyword]) => keyword));
+}
+
+// 複数のコミュニティに共通し、かつ大半には付いていないキーワードを
+// テーマとして返す。付いているコミュニティが多い順。
+export function buildThemes(shelves: CommunityShelf[]): string[] {
+  const { groupCounts, maxCount } = countKeywordGroups(shelves);
   return [...groupCounts.entries()]
     .filter(([, count]) => count >= 2 && count <= maxCount)
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'))

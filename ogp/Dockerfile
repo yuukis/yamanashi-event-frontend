@@ -19,6 +19,9 @@ FROM node:24.24.0-slim
 
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8002 FONTS_DIR=/app/fonts CACHE_DIR=/app/cache
+# 年や直近12か月の区切りを、サイト(ブラウザ)と同じ日本時間で決める(groupService.ts の、どこにでも付く語)。
+# Node は時刻帯のデータを持っているので、tzdata は要らない
+ENV TZ=Asia/Tokyo
 
 COPY --from=build /repo/ogp/package.json ./
 COPY --from=build /repo/ogp/node_modules ./node_modules

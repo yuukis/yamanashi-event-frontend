@@ -11,8 +11,9 @@ import { buildEventOgpPath, EVENT_OGP_HEIGHT, EVENT_OGP_WIDTH } from './eventOgp
 // 検索結果には出さない。主催者のページと競わず、検索した人が直接そちらへ行けるように。
 export const EVENT_META_HEAD_HTML = '<meta name="robots" content="noindex" />';
 
-// 大きさも書いておくと、初めて共有されたときから大きなカードになる共有先がある
-const LARGE_CARD_HTML =
+// 大きさも書いておくと、初めて共有されたときから大きなカードになる共有先がある。
+// コミュニティのページ(functions/_middleware.ts)でも使う
+export const LARGE_CARD_HTML =
   '<meta name="twitter:card" content="summary_large_image" />' +
   `<meta property="og:image:width" content="${EVENT_OGP_WIDTH}" />` +
   `<meta property="og:image:height" content="${EVENT_OGP_HEIGHT}" />`;

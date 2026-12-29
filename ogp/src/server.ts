@@ -1,6 +1,9 @@
 import { createServer } from 'node:http';
 import { siteConfig } from '../../site.config';
 import { normalizeEventOgpVersion } from '../../shared/eventOgp';
+import { createRenderQueue } from './common';
+import { createGroupRenderer } from './groupRender';
+import { createGroupOgpService } from './groupService';
 import { createRenderer } from './render';
 import { createOgpService } from './service';
 
@@ -12,16 +15,17 @@ const {
   CACHE_DIR = 'cache',
 } = process.env;
 
-const PATH_PATTERN = /^\/ogp\/event\/([^/]+)$/;
+const PATH_PATTERN = /^\/ogp\/(event|group)\/([^/]+)$/;
 const FINAL_CACHE_CONTROL = 'public, max-age=86400';
 // 画像やロゴが取れなかったときや、頼まれた版と違うものを返すときは、すぐに取り直せるようにする
 const TEMPORARY_CACHE_CONTROL = 'public, max-age=300';
 
-const getOgpImage = createOgpService({
-  apiOrigin: API_ORIGIN,
-  cacheDir: CACHE_DIR,
-  render: createRenderer(FONTS_DIR),
-});
+// 描くのはイベントとコミュニティを合わせて1枚ずつ
+const queue = createRenderQueue();
+const services = {
+  event: createOgpService({ apiOrigin: API_ORIGIN, cacheDir: CACHE_DIR, render: createRenderer(FONTS_DIR), queue }),
+  group: createGroupOgpService({ apiOrigin: API_ORIGIN, cacheDir: CACHE_DIR, render: createGroupRenderer(FONTS_DIR), queue }),
+};
 
 const server = createServer(async (req, res) => {
   const [path, query] = (req.url ?? '').split('?');
@@ -33,13 +37,13 @@ const server = createServer(async (req, res) => {
     res.writeHead(200).end('ok');
     return;
   }
-  const file = PATH_PATTERN.exec(path)?.[1];
+  const [, kind, file] = PATH_PATTERN.exec(path) ?? [];
   if (!file) {
     res.writeHead(404).end();
     return;
   }
   try {
-    const result = await getOgpImage(file, normalizeEventOgpVersion(new URLSearchParams(query).get('v')));
+    const result = await services[kind as keyof typeof services](file, normalizeEventOgpVersion(new URLSearchParams(query).get('v')));
     if (result.status !== 200) {
       res.writeHead(result.status, { 'Cache-Control': 'no-store' }).end();
       return;
@@ -51,7 +55,7 @@ const server = createServer(async (req, res) => {
       'X-Content-Type-Options': 'nosniff',
     }).end(req.method === 'HEAD' ? undefined : result.body);
   } catch (err) {
-    console.error(`failed to create ${file}`, err);
+    console.error(`failed to create ${kind}/${file}`, err);
     res.writeHead(500, { 'Cache-Control': 'no-store' }).end();
   }
 });

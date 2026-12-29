@@ -1,28 +1,29 @@
 import { join } from 'node:path';
-import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } from '@napi-rs/canvas';
+import { createCanvas, GlobalFonts, loadImage, type Canvas, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { EVENT_OGP_HEIGHT as HEIGHT, EVENT_OGP_WIDTH as WIDTH, type OgpEvent } from '../../shared/eventOgp';
 import { readImageSize } from './imageSize';
 import { cleanText, fitScale, formatPeriod, layoutTitle, TITLE_BOX_FULL, TITLE_BOX_WITH_IMAGE, truncateToWidth } from './text';
 import { SITE_NAME_EMPHASIS, SITE_NAME_REST } from '../../src/utils/site';
 
-const COLORS = {
+export const COLORS = {
   background: '#ffffff',
   bars: ['#ff6f61', '#7cc36a', '#3aa9d0'],
   text: '#1a202c',
   subText: '#4a5568',
   date: '#1a6f88',
-  // サイトの背景と同じ色
-  footer: '#edf2f7',
+  // サイトの地と同じ生成り(src/theme.tsx の bg.page)
+  footer: '#f7f5f0',
   imageBackground: '#edf2f7',
   cancelled: '#c53030',
 };
 
-const LEFT = 60;
-const RIGHT = WIDTH - 60;
+export const BAR_HEIGHT = 14;
+export const LEFT = 60;
+export const RIGHT = WIDTH - 60;
 // X は共有カードの左下、端から少し離れたところにタイトルを重ねて表示する。
 // その文字がフッターの上下中央あたりに来る高さにし、左側には何も置かない。
 const FOOTER_HEIGHT = 120;
-const FOOTER_TOP = HEIGHT - FOOTER_HEIGHT;
+export const FOOTER_TOP = HEIGHT - FOOTER_HEIGHT;
 const CONTENT_CENTER_Y = 312;
 const IMAGE = { x: 628, y: CONTENT_CENTER_Y - 156, width: 512, height: 312, radius: 18 };
 const LOGO = { y: 34, height: 80, maxWidth: 160, radius: 16 };
@@ -31,11 +32,17 @@ const JPEG_QUALITY = 88;
 // 縦横がこれより大きい画像は、展開するとメモリを使い切るおそれがあるため使わない
 const MAX_IMAGE_PIXELS = 4096 * 4096;
 
-type Weight = 'Regular' | 'Medium' | 'Bold';
+export type Weight = 'Regular' | 'Medium' | 'Bold';
 
 export type Renderer = (event: OgpEvent, image: Buffer | null, logo: Buffer | null) => Promise<Buffer>;
 
-function registerFonts(dir: string): void {
+let registeredFontsDir: string | null = null;
+
+// イベントとコミュニティの描画で1回だけ読み込む
+export function registerFonts(dir: string): void {
+  if (registeredFontsDir === dir) {
+    return;
+  }
   for (const [file, family] of [
     ['Roboto-Regular.woff2', 'OgpRobotoRegular'],
     ['Roboto-Medium.woff2', 'OgpRobotoMedium'],
@@ -43,20 +50,23 @@ function registerFonts(dir: string): void {
     ['NotoSansJP-Medium.otf', 'OgpNotoMedium'],
     ['NotoSansJP-Bold.otf', 'OgpNotoBold'],
     ['NotoColorEmoji.ttf', 'OgpEmoji'],
+    ['Nunito-ExtraBold.woff2', 'OgpNunitoExtraBold'],
+    ['ZenMaruGothic-Bold.ttf', 'OgpZenMaruBold'],
   ]) {
     if (!GlobalFonts.registerFromPath(join(dir, file), family)) {
       throw new Error(`フォントを読み込めません: ${file}`);
     }
   }
+  registeredFontsDir = dir;
 }
 
-function setFont(ctx: SKRSContext2D, weight: Weight, size: number): void {
+export function setFont(ctx: SKRSContext2D, weight: Weight, size: number): void {
   const japanese = weight === 'Bold' ? 'OgpNotoBold' : 'OgpNotoMedium';
   ctx.font = `${size}px OgpRoboto${weight}, ${japanese}, OgpEmoji`;
 }
 
 // 使えない画像は、それだけを省く
-async function decodeImage(data: Buffer | null): Promise<Image | null> {
+export async function decodeImage(data: Buffer | null): Promise<Image | null> {
   if (!data) {
     return null;
   }
@@ -73,7 +83,7 @@ async function decodeImage(data: Buffer | null): Promise<Image | null> {
   }
 }
 
-function clipRoundRect(ctx: SKRSContext2D, x: number, y: number, width: number, height: number, radius: number): void {
+export function clipRoundRect(ctx: SKRSContext2D, x: number, y: number, width: number, height: number, radius: number): void {
   ctx.beginPath();
   ctx.roundRect(x, y, width, height, radius);
   ctx.clip();
@@ -121,7 +131,7 @@ function drawGroup(ctx: SKRSContext2D, name: string, logo: Image | null): void {
   ctx.fillText(truncateToWidth((text) => ctx.measureText(text).width, name, RIGHT - x), x, LOGO.y + LOGO.height / 2 + 14);
 }
 
-function drawFooter(ctx: SKRSContext2D): void {
+export function drawFooter(ctx: SKRSContext2D): void {
   ctx.fillStyle = COLORS.footer;
   ctx.fillRect(0, FOOTER_TOP, WIDTH, FOOTER_HEIGHT);
   const size = 32;
@@ -194,22 +204,27 @@ function drawDetails(ctx: SKRSContext2D, event: OgpEvent, hasImage: boolean): vo
   }
 }
 
+// 白い地と、上の3色の帯。イベントとコミュニティの画像で同じ
+export function createBaseCanvas(): { canvas: Canvas; ctx: SKRSContext2D } {
+  const canvas = createCanvas(WIDTH, HEIGHT);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = COLORS.background;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  const barWidth = WIDTH / COLORS.bars.length;
+  COLORS.bars.forEach((color, index) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(index * barWidth, 0, barWidth, BAR_HEIGHT);
+  });
+  return { canvas, ctx };
+}
+
 export function createRenderer(fontsDir: string): Renderer {
   registerFonts(fontsDir);
 
   return async (event, imageData, logoData) => {
     const image = await decodeImage(imageData);
     const logo = await decodeImage(logoData);
-    const canvas = createCanvas(WIDTH, HEIGHT);
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = COLORS.background;
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    const barWidth = WIDTH / COLORS.bars.length;
-    COLORS.bars.forEach((color, index) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(index * barWidth, 0, barWidth, 14);
-    });
+    const { canvas, ctx } = createBaseCanvas();
 
     const groupName = cleanText(event.group_name);
     if (groupName) {
@@ -222,4 +237,8 @@ export function createRenderer(fontsDir: string): Renderer {
     drawFooter(ctx);
     return canvas.encode('jpeg', JPEG_QUALITY);
   };
+}
+
+export function encodeJpeg(canvas: Canvas): Promise<Buffer> {
+  return canvas.encode('jpeg', JPEG_QUALITY);
 }
