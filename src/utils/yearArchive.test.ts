@@ -18,6 +18,12 @@ describe('yearArchive', () => {
     expect(buildYearArchivePath(2024, { group: null, keyword: null, area: null })).toBe('/events/2024');
   });
 
+  it('adds the starred-only filter on top of the one filter', () => {
+    expect(buildYearArchivePath(2024, { marked: true })).toBe('/events/2024?marked=1');
+    expect(buildYearArchivePath(2024, { area: 'kofu', marked: true })).toBe('/events/2024?area=kofu&marked=1');
+    expect(buildYearArchivePath(2024, { group: 'g', marked: false })).toBe('/events/2024?group=g');
+  });
+
   it('opens the current year, also right after the new year', () => {
     expect(buildCurrentYearArchivePath(new Date(2026, 11, 24))).toBe('/events/2026');
     expect(buildCurrentYearArchivePath(new Date(2027, 0, 2))).toBe('/events/2027');

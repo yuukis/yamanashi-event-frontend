@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { SiteHeader, SiteFooter, FooterLastModified, ICalendarSubscribeOptions } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventFilterBar } from '../components/EventFilterBar';
+import { MarkedFilterToggle } from '../components/MarkedFilterToggle';
+import { useMarkedFilterUids } from '../components/useMarkedFilterUids';
+import { useFilterSearchParams } from '../components/useFilterSearchParams';
 import { ActiveFilterRow, EmptyStateBox, SectionHeading, SectionToolbar } from '../components/PageLayout';
 import { GroupMoreEventsLink } from '../components/GroupMoreEventsLink';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
@@ -35,6 +37,8 @@ import { useEventsByTiming } from '../utils/eventTiming';
 import { enrichEventsWithGroups, countGroups, filterEventsByGroup } from '../utils/eventGroups';
 import { countKeywords, filterEventsByKeyword } from '../utils/eventKeywords';
 import { countAreas, filterEventsByArea, AREA_LABELS, type AreaKey } from '../utils/eventAreas';
+import { countMarkedEvents, filterEventsByUids, isMarkedFilterActive, replacePickedFilter, toggleMarkedFilter, clearMarkedFilter, withMarkedFilterParam } from '../utils/markedFilter';
+import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
 import { fetchEvents, fetchGroups } from '../utils/api';
 import { useAutoRefresh } from '../utils/autoRefresh';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
@@ -93,16 +97,20 @@ type RootState = {
 };
 
 function Root() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams, updateFilterParams] = useFilterSearchParams();
   const selectedGroup = searchParams.get('group');
   // keyword と group と area は排他。手入力やブックマークなど、複数の
   // クエリが同時に付いた URL が渡された場合は group > keyword > area の
   // 優先順で扱う。
   const selectedKeyword = selectedGroup ? null : searchParams.get('keyword');
   const selectedArea = (selectedGroup || selectedKeyword) ? null : (searchParams.get('area') as AreaKey | null);
+  // 星を付けたイベントだけの表示は別枠で、上の 3 つと重ねられる
+  const isMarkedOnly = isMarkedFilterActive(searchParams);
+  const markedFilterUids = useMarkedFilterUids(isMarkedOnly);
+  const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
   // 一覧の続きとして年別ページへ案内するときは、選んでいる絞り込み条件を引き継ぐ。
   // ページ上部のナビ(ヘッダーの代わり)からの「アーカイブ」は条件を付けない。
-  const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea };
+  const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea, marked: isMarkedOnly };
   const [data, setData] = useState<RootState>({
     isLoading: true,
     events: [],
@@ -127,7 +135,10 @@ function Root() {
     const keyword = searchParams.get('keyword');
     const area = searchParams.get('area');
     if ([group, keyword, area].filter(Boolean).length > 1) {
-      setSearchParams(group ? { group } : keyword ? { keyword } : { area: area! }, { replace: true });
+      setSearchParams(
+        withMarkedFilterParam(group ? { group } : keyword ? { keyword } : { area: area! }, isMarkedFilterActive(searchParams)),
+        { replace: true },
+      );
     }
   }, [searchParams, setSearchParams]);
 
@@ -224,39 +235,51 @@ function Root() {
   }, [pendingJumpAnchorId, isPastExpanded]);
 
   const handleKeywordSelect = (keyword: string | null) => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(keyword ? { keyword } : {}, { replace: true });
+    updateFilterParams((current) => replacePickedFilter(current, keyword ? { keyword } : {}));
   };
   const handleKeywordClick = (keyword: string) => {
     handleKeywordSelect(selectedKeyword === keyword ? null : keyword);
   };
 
   const handleGroupSelect = (group: string | null) => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(group ? { group } : {}, { replace: true });
+    updateFilterParams((current) => replacePickedFilter(current, group ? { group } : {}));
   };
 
   const handleAreaSelect = (area: string | null) => {
-    window.dispatchEvent(new Event('site-header-hold'));
-    setSearchParams(area ? { area } : {}, { replace: true });
+    updateFilterParams((current) => replacePickedFilter(current, area ? { area } : {}));
   };
 
-  const keywordCounts = countKeywords([...allFutureEvents, ...allPastEvents]);
-  const areaCounts = countAreas([...allFutureEvents, ...allPastEvents]);
+  const handleMarkedOnlyToggle = () => {
+    updateFilterParams(toggleMarkedFilter);
+  };
+
+  // 星の絞り込みと重ねて選ぶので、メニューの件数と項目は星の絞り込みの後のイベントで数える
+  const markedFutureEvents = filterEventsByUids(allFutureEvents, markedFilterUids);
+  const markedPastEvents = filterEventsByUids(allPastEvents, markedFilterUids);
+  const keywordCounts = countKeywords([...markedFutureEvents, ...markedPastEvents]);
+  const areaCounts = countAreas([...markedFutureEvents, ...markedPastEvents]);
   const groupSelectorItems = orderGroupsForRoot(
-    countGroups(allFutureEvents, data.groups),
-    countGroups(allPastEvents, data.groups),
+    countGroups(markedFutureEvents, data.groups),
+    countGroups(markedPastEvents, data.groups),
   );
   const selectedGroupDetail = selectedGroup
     ? data.groups.find((group) => group.key === selectedGroup)
     : null;
   const selectedGroupName = selectedGroup ? (selectedGroupDetail?.title ?? selectedGroup) : null;
   const selectedAreaName = selectedArea ? (AREA_LABELS[selectedArea] ?? selectedArea) : null;
-  const hasActiveFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
-  const futureEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allFutureEvents, selectedKeyword), selectedGroup), selectedArea);
+  // 「絞り込み中」の行に出すのはコミュニティ・キーワード・エリアだけ。星はすぐ上のスイッチ自体が状態を示す
+  const hasPickedFilter = Boolean(selectedGroup || selectedKeyword || selectedArea);
+  const hasActiveFilter = hasPickedFilter || isMarkedOnly;
+  const pickedFutureEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allFutureEvents, selectedKeyword), selectedGroup), selectedArea);
+  const futureEvents = filterEventsByUids(pickedFutureEvents, markedFilterUids);
   // 過去欄の「これより前」は、カレンダーと同じく絞り込みに関係なく、読み込んだ過去のいちばん古い年
   const archiveYearBeforePast = getYearBeforeLoadedEvents(allPastEvents);
-  const pastEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allPastEvents, selectedKeyword), selectedGroup), selectedArea);
+  const pickedPastEvents = filterEventsByArea(filterEventsByGroup(filterEventsByKeyword(allPastEvents, selectedKeyword), selectedGroup), selectedArea);
+  const pastEvents = filterEventsByUids(pickedPastEvents, markedFilterUids);
+  // 星のスイッチは、読み込んだイベントに星付きが1件でもあるときだけ出す(付けている間は出し続ける)
+  const isMarkedToggleShown = !data.isLoading && !data.errorMessage
+    && (isMarkedOnly || countMarkedEvents([...allFutureEvents, ...allPastEvents], markedEventsData.records) > 0);
+  const markedCount = countMarkedEvents([...pickedFutureEvents, ...pickedPastEvents], markedEventsData.records);
 
   const anchoredDateKeys = new Set<string>();
 
@@ -320,7 +343,12 @@ function Root() {
                   今後の開催予定
                 </SectionHeading>
                 <Spacer />
+                {isMarkedToggleShown && (
+                  <MarkedFilterToggle isActive={isMarkedOnly} count={markedCount} onToggle={handleMarkedOnlyToggle} />
+                )}
                 <EventFilterBar selectedGroup={selectedGroup}
+                                selectedGroupName={selectedGroupName}
+                                selectedGroupImageUrl={selectedGroupDetail?.image_url}
                                 selectedKeyword={selectedKeyword}
                                 selectedArea={selectedArea}
                                 onGroupSelect={handleGroupSelect}
@@ -337,7 +365,7 @@ function Root() {
                                   selectedArea={selectedArea}
                                   />
               </SectionToolbar>
-              {hasActiveFilter && (
+              {hasPickedFilter && (
                 <ActiveFilterRow selectedKeyword={selectedKeyword}
                                  selectedGroupName={selectedGroupName}
                                  selectedAreaName={selectedAreaName}
@@ -353,7 +381,9 @@ function Root() {
               ) : futureEvents.length === 0 ? (
                 <EmptyStateBox>
                   <Text fontSize={'sm'} color={'fg.muted'}>
-                    {hasActiveFilter ? '条件に合う開催予定のイベントはありません' : '開催予定のイベントはまだありません'}
+                    {isMarkedOnly && !hasPickedFilter
+                      ? '星を付けた開催予定のイベントはありません'
+                      : hasActiveFilter ? '条件に合う開催予定のイベントはありません' : '開催予定のイベントはまだありません'}
                   </Text>
                 </EmptyStateBox>
               ) : (
@@ -446,9 +476,11 @@ function Root() {
                                   <ActiveFilterBadge selectedKeyword={selectedKeyword}
                                                      selectedGroupName={selectedGroupName}
                                                      selectedAreaName={selectedAreaName}
+                                                     isMarkedOnly={isMarkedOnly}
                                                      onClearKeyword={() => handleKeywordSelect(null)}
                                                      onClearGroup={() => handleGroupSelect(null)}
                                                      onClearArea={() => handleAreaSelect(null)}
+                                                     onClearMarked={() => updateFilterParams(clearMarkedFilter)}
                                                      />
                                 ) : null}
                                 isLoading={data.isLoading}

@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { renderWithChakra } from '../test/test-utils';
 import { makeEvent } from '../test/fixtures';
 import { fetchEvents, fetchGroups, fetchUpcomingEvents } from '../utils/api';
 import { AUTO_REFRESH_INTERVAL_MS } from '../utils/autoRefresh';
 import { settleAfterListRendered } from '../utils/hashScroll';
+import { updateMarkedEventsData } from '../utils/markedEventsStore';
+import { EMPTY_MARKED_EVENTS_DATA, markEvent, unmarkEvent } from '../utils/markedEvents';
 import Root from './Root';
 
 vi.mock('../utils/api', () => ({
@@ -184,6 +186,144 @@ describe('Root links to the yearly archive', () => {
     expect(archiveLinks).toHaveLength(2);
     for (const link of archiveLinks) {
       expect(link).toHaveAttribute('href', '/events/2026?group=shingenpy');
+    }
+  });
+});
+
+describe('Root starred-only filter', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-10T12:00:00+09:00'));
+    vi.mocked(fetchEvents).mockReset().mockResolvedValue({ events: [FIRST, ADDED], lastModified: null });
+    vi.mocked(fetchUpcomingEvents).mockReset().mockResolvedValue({ events: [FIRST, ADDED], lastModified: null });
+    vi.mocked(fetchGroups).mockReset().mockResolvedValue([]);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+  });
+
+  afterEach(() => {
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.useRealTimers();
+  });
+
+  it('hides the switch while nothing is starred', async () => {
+    await renderRoot();
+    expect(screen.queryByRole('button', { name: /星を付けたイベントだけ表示/ })).not.toBeInTheDocument();
+  });
+
+  it('turns the switch on from the heading', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    await renderRoot();
+
+    const toggle = screen.getByRole('button', { name: '星を付けたイベントだけ表示(1件)' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(toggle);
+    await advance(100);
+
+    expect(screen.getByRole('button', { name: '星を付けたイベントだけの表示をやめる(1件)' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('lists only the starred events while the switch is on', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    // 切り替えた直後は一覧の退場アニメーションが jsdom では終わらないため、URL から開いて確かめる
+    renderWithChakra(<MemoryRouter initialEntries={['/?marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    const main = screen.getByRole('main');
+    expect(within(main).getAllByText('最初のイベント').length).toBeGreaterThan(0);
+    expect(within(main).queryByText('追加されたイベント')).not.toBeInTheDocument();
+  });
+
+  it('keeps a card that is unstarred while filtering, until the filter is turned off', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    act(() => {
+      updateMarkedEventsData((data) => unmarkEvent(data, 'first'));
+    });
+    expect(screen.getAllByText('最初のイベント').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: '星を付けたイベントだけの表示をやめる' }));
+    await advance(100);
+    // 星付きが無くなったので、解除するとスイッチも消える
+    expect(screen.queryByRole('button', { name: /星を付けたイベントだけ/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText('追加されたイベント').length).toBeGreaterThan(0);
+  });
+
+  it('clears both filters when the two badges are cleared one right after the other', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=React&marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    // バッジは押してから少し後に解除する。その間にもう1つを押す
+    const aside = screen.getByRole('complementary', { name: '補助情報' });
+    fireEvent.click(within(aside).getByRole('button', { name: '絞り込みを解除' }));
+    fireEvent.click(within(aside).getByRole('button', { name: '星付きの絞り込みを解除' }));
+    await advance(1000);
+
+    expect(screen.queryByRole('button', { name: '絞り込みを解除' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '星付きの絞り込みを解除' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^星を付けたイベントだけ表示/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the starred-only filter off when the switch is pressed right after the badge is cleared', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    // バッジの×は少し後に動く。その間に見出しのスイッチで外しても、×がまた付け直さない
+    const aside = screen.getByRole('complementary', { name: '補助情報' });
+    fireEvent.click(within(aside).getByRole('button', { name: '星付きの絞り込みを解除' }));
+    fireEvent.click(screen.getByRole('button', { name: /^星を付けたイベントだけの表示をやめる/ }));
+    await advance(1000);
+
+    expect(screen.getByRole('button', { name: /^星を付けたイベントだけ表示/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps the picked keyword in the choices even when no starred event has it', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    fireEvent.click(screen.getByRole('button', { name: '絞り込み' }));
+    await advance(500);
+    // 選択中と分かり、押して外せる
+    fireEvent.click(screen.getByRole('button', { name: 'Python' }));
+    await advance(500);
+    expect(screen.queryByText(/で絞り込み中/)).not.toBeInTheDocument();
+  });
+
+  it('counts the menu entries among the starred events only', async () => {
+    const python = makeEvent({ uid: 'py', title: 'Python の会', keywords: ['Python'], started_at: '2026-01-22T10:00:00+09:00', ended_at: '2026-01-22T12:00:00+09:00' });
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED, python], lastModified: null });
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    // スマホ幅の「絞り込み」の引き出しで、キーワードの候補を見る
+    fireEvent.click(screen.getByRole('button', { name: '絞り込み' }));
+    await advance(500);
+    expect(screen.queryByRole('button', { name: 'Python' })).not.toBeInTheDocument();
+  });
+
+  it('counts the menu entries among all events without the starred-only filter', async () => {
+    const python = makeEvent({ uid: 'py', title: 'Python の会', keywords: ['Python'], started_at: '2026-01-22T10:00:00+09:00', ended_at: '2026-01-22T12:00:00+09:00' });
+    vi.mocked(fetchEvents).mockResolvedValue({ events: [FIRST, ADDED, python], lastModified: null });
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    await renderRoot();
+
+    fireEvent.click(screen.getByRole('button', { name: '絞り込み' }));
+    await advance(500);
+    expect(screen.getByRole('button', { name: 'Python' })).toBeInTheDocument();
+  });
+
+  it('stacks on top of the keyword filter and carries both over to the archive', async () => {
+    updateMarkedEventsData((data) => markEvent(data, 'first', new Date()));
+    renderWithChakra(<MemoryRouter initialEntries={['/?keyword=Python&area=kofu&marked=1']}><Root /></MemoryRouter>);
+    await advance(1000);
+
+    for (const link of screen.getAllByRole('link', { name: 'これより前は 2026年のアーカイブへ' })) {
+      expect(link).toHaveAttribute('href', '/events/2026?keyword=Python&marked=1');
     }
   });
 });
