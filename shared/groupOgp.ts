@@ -17,7 +17,8 @@ export const GROUP_OGP_KEYWORD_LIMIT = 5;
 const VERSIONED_KEYWORD_COUNT = 10;
 
 // 画像のデザインを変えたら増やす。URL が変わり、保存済みの古い画像が使われなくなる。
-const DESIGN_VERSION = 1;
+// 2: キーワードの札と頭文字の色を、サイトと同じにした
+const DESIGN_VERSION = 2;
 
 const FILE_PATTERN = /^([\w-]{1,100})\.jpg$/;
 
