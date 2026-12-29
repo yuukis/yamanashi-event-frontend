@@ -10,7 +10,8 @@ import { API_ORIGIN, FIRST_EVENT_YEAR, ICAL_SOURCE_URL, PREFECTURE_NAME, REGION_
 import { withSecurityHeaders } from '../shared/securityHeaders';
 import { buildSlidesShareUrl, isSlidesPath, SLIDES_META_DESCRIPTION, SLIDES_META_HEAD_HTML, SLIDES_META_IMAGE, SLIDES_META_TITLE } from '../shared/slidesMeta';
 import { isSearchPath, SEARCH_META } from '../shared/searchMeta';
-import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, type EventMeta } from '../shared/eventMeta';
+import { buildEventMeta, EVENT_META_HEAD_HTML, isLinkPreviewUserAgent, LARGE_CARD_HTML, type EventMeta } from '../shared/eventMeta';
+import { buildGroupOgpPath, rankGroupKeywords } from '../shared/groupOgp';
 import { buildEventPageUrl, getEventUidFromCalendarPath, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
 import { buildEventIcs } from '../src/utils/eventCalendar';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
@@ -594,6 +595,8 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
   ].filter(Boolean).join('');
 
   const feedUrl = buildGroupFeedUrl(group.key);
+  // 共有カードの画像。キーワードはページの帯と同じく直近のイベントから数える
+  const ogpPath = buildGroupOgpPath(group, rankGroupKeywords(rawEvents));
   const descriptionText = group.description ? htmlToText(group.description) : '';
   const description = truncateText(
     `${group.title}のイベント情報と開催履歴。${descriptionText || `${PREFECTURE_NAME}内で開催されるIT勉強会・イベント情報をまとめています。`}`,
@@ -604,13 +607,17 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
     title: `${group.title} - ${REGION_NAME}のITコミュニティ | ${SITE_NAME}`,
     description,
     ogUrl: buildGroupPageUrl(group.key),
+    ogImage: ogpPath ? `${SITE_URL}${ogpPath}` : undefined,
     jsonLd: buildGroupPageJsonLd(group, [...upcomingEvents, ...pastEvents]),
     bodyHtml,
-    headExtraHtml: feedUrl
-      ? `<link rel="alternate" type="application/rss+xml" ` +
-        `title="${escapeHtml(buildGroupFeedTitle(group.title))}" ` +
-        `href="${escapeHtml(feedUrl)}">`
-      : undefined,
+    headExtraHtml: [
+      ogpPath ? LARGE_CARD_HTML : '',
+      feedUrl
+        ? `<link rel="alternate" type="application/rss+xml" ` +
+          `title="${escapeHtml(buildGroupFeedTitle(group.title))}" ` +
+          `href="${escapeHtml(feedUrl)}">`
+        : '',
+    ].join('') || undefined,
   };
 }
 

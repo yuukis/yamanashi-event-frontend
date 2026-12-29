@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { makeEvent, makeGroup } from '../test/fixtures';
 import {
+  buildCommonKeywords,
   buildCommunityShelves,
   buildEventPageShelf,
   buildOtherCommunities,
@@ -107,6 +108,28 @@ describe('buildThemes', () => {
 
     // 「初心者歓迎」は全コミュニティに付くので除き、1つにしか付かない「Python」も除く。
     expect(themes).toEqual(['AI', 'LT会']);
+  });
+});
+
+describe('buildCommonKeywords', () => {
+  function shelf(key: string, keywords: string[]): CommunityShelf {
+    return { group: makeGroup({ key }), keywords: new Set(keywords) } as CommunityShelf;
+  }
+
+  it('returns the keywords that themes leave out for being on most communities', () => {
+    const shelves = [
+      shelf('a', ['初心者歓迎', 'AI', 'LT会']),
+      shelf('b', ['初心者歓迎', 'AI', 'LT会']),
+      shelf('c', ['初心者歓迎', 'AI']),
+      shelf('d', ['初心者歓迎', 'Python']),
+    ];
+
+    // 4つのうち3つまでならテーマにできる(75%)。4つ全部に付く語だけが当たる
+    expect([...buildCommonKeywords(shelves)]).toEqual(['初心者歓迎']);
+  });
+
+  it('returns nothing for a single community', () => {
+    expect(buildCommonKeywords([shelf('a', ['AI'])]).size).toBe(0);
   });
 });
 

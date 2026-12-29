@@ -24,13 +24,14 @@ export const EVENT_OGP_FIELDS = [
 export type OgpEvent = Pick<ApiEvent, (typeof EVENT_OGP_FIELDS)[number]>;
 
 // 画像のデザインを変えたら増やす。URL が変わり、保存済みの古い画像が使われなくなる。
-const DESIGN_VERSION = 1;
+// 2: フッターをサイトの地の色(生成り)にした
+const DESIGN_VERSION = 2;
 
 const FILE_PATTERN = /^([\w-]{1,100})\.jpg$/;
 const VERSION_PATTERN = /^[0-9a-z]{1,7}$/;
 
-// FNV-1a。中身が変わったことが分かればよく、推測されても困らない
-function hashText(text: string): string {
+// FNV-1a。中身が変わったことが分かればよく、推測されても困らない。コミュニティの画像(groupOgp.ts)でも使う
+export function hashOgpContent(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i += 1) {
     hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
@@ -40,7 +41,7 @@ function hashText(text: string): string {
 
 // 画像に出る内容から決まる版。タイトルや日時が変わると変わる。
 export function getEventOgpVersion(event: OgpEvent, logoUrl = ''): string {
-  return hashText(JSON.stringify([
+  return hashOgpContent(JSON.stringify([
     DESIGN_VERSION,
     event.title,
     event.started_at,
