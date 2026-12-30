@@ -68,8 +68,14 @@ export function EventReportCard({ report }: { report: EventReport }) {
 }
 
 // トップページのパネルの中身。サイドバーでは縦に、スマホ・タブレットでは
-// 高さを抑えるため画像を左に小さく置く。
-export function EventReportSummary({ report, layout }: { report: EventReport; layout: 'stacked' | 'inline' }) {
+// 高さを抑えるため画像を左に小さく置く。コミュニティのページでは、どれも同じ名前に
+// なるコミュニティ名を出さず(showCommunity)、狭い右の列に合わせて画像を小さくする(imageW)。
+export function EventReportSummary({ report, layout, showCommunity = true, imageW = '7.5rem' }: {
+  report: EventReport;
+  layout: 'stacked' | 'inline';
+  showCommunity?: boolean;
+  imageW?: string;
+}) {
   const isInline = layout === 'inline';
   return (
     <LinkBox role={'group'}
@@ -78,7 +84,7 @@ export function EventReportSummary({ report, layout }: { report: EventReport; la
              alignItems={isInline ? 'center' : 'stretch'}
              gap={isInline ? '3' : '2'}
              >
-      <ReportImage src={report.imageUrl} w={isInline ? '7.5rem' : '100%'} borderRadius={'md'} />
+      <ReportImage src={report.imageUrl} w={isInline ? imageW : '100%'} borderRadius={'md'} />
       <Box flex={'1'} minW={0}>
         <Text fontSize={'sm'} fontWeight={'bold'} lineHeight={'1.45'} color={'fg.default'} _groupHover={{ color: 'fg.primary' }}>
           <LinkOverlay href={report.url} isExternal textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
@@ -86,7 +92,7 @@ export function EventReportSummary({ report, layout }: { report: EventReport; la
           </LinkOverlay>
         </Text>
         <Text fontSize={'xs'} color={'fg.muted'} mt={'1'}>
-          {`${report.community} · `}
+          {showCommunity && `${report.community} · `}
           <time dateTime={report.publishedAt}>{formatReportDate(report.publishedAt, { withYear: true })}</time>
         </Text>
       </Box>

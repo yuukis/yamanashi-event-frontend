@@ -34,6 +34,7 @@ import { countKeywords } from '../utils/eventKeywords';
 import { fetchGroup, fetchGroupEvents, fetchGroupStartYear } from '../utils/api';
 import type { GroupEventsPage } from '../utils/api';
 import { buildGroupPageUrl, buildGroupPagePath, buildGroupExternalLinks, buildGroupFeedUrl, buildGroupFeedTitle } from '../utils/groupPage';
+import { getGroupEventReports } from '../utils/eventReports';
 import { buildGroupPageJsonLd } from '../utils/structuredData';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
 import { getEventDescriptionYear } from '../utils/eventDescriptionYear';
@@ -42,6 +43,7 @@ import { ANCHOR_SCROLL_MARGIN_TOP, CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '.
 import type { ApiGroupDetail, EventWithGroup } from '../types/events';
 import { htmlToText } from '../utils/htmlText';
 import { CommunityLogo } from '../components/CommunityLogo';
+import { GroupReportsPanel } from '../components/GroupReportsPanel';
 import { GroupDescriptionExcerpt } from '../components/GroupDescriptionExcerpt';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { FEED_ORIGIN, REGION_NAME, SITE_NAME, SITE_URL } from '../utils/site';
@@ -93,8 +95,9 @@ function GroupStatSkeleton({ label, testId }: { label: string; testId: string })
   );
 }
 
-// lg 以上は本文の右の列(side)に「リンク」と「フォロー・共有」をまとめ、トップページと同じく
+// lg 以上は本文の右の列(side)に「リンク」「開催レポート」「フォロー・共有」をまとめ、トップページと同じく
 // スクロールしても上に残す。モバイルはリンクを一覧より前に、フォロー・共有を最後に置く。
+// 開催レポートは、モバイルでは過去のイベントのすぐ後(ブログパーツの前)に出すので、本文の中に別に置く。
 const GROUP_GRID_AREAS = {
   base: `"about" "main" "tools"`,
   lg: `"main side"`,
@@ -420,6 +423,7 @@ function Group() {
     : startYearSummary.year;
   const isFirstEventYearLoading = firstEventYear === null && startYearSummary.isLoading;
   const externalLinks = group ? buildGroupExternalLinks(group) : [];
+  const reports = group ? getGroupEventReports(group.key) : [];
   const hasDescription = Boolean(group?.description && htmlToText(group.description));
   // 説明文の「続きを読む」の行き先。「イベントに参加する」と同じ主催者のページ
   const descriptionSourceUrl = externalLinks.find((link) => link.id === 'group-url')?.url ?? '';
@@ -627,6 +631,12 @@ function Group() {
                 </Box>
               )}
 
+              {reports.length > 0 && (
+                <Box display={{base: 'none', lg: 'block'}}>
+                  <GroupReportsPanel key={group.key} reports={reports} />
+                </Box>
+              )}
+
               <Box gridArea={{base: 'tools', lg: 'auto'}} px={{base: '4', md: '0'}}>
                 <Box as={'section'} bg={'bg.tint'} borderRadius={'xl'} p={{base: '4', md: '5'}} aria-labelledby={'group-tools-title'}>
                   <Heading as={'h2'} id={'group-tools-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'} mb={'3'}>
@@ -647,7 +657,7 @@ function Group() {
                         </Button>
                       </WrapItem>
                     )}
-                    <WrapItem>
+                    <WrapItem hideBelow={'md'}>
                       <Button as={'a'}
                               href={`#${BLOG_PARTS_ANCHOR_ID}`}
                               onClick={handleBlogPartsClick}
@@ -745,10 +755,19 @@ function Group() {
                   )}
                 </Box>
 
+                {/* PC では右の列に出す */}
+                {reports.length > 0 && (
+                  <Box display={{base: 'block', lg: 'none'}} mt={'8'} px={{base: '4', md: '0'}} data-testid={'group-reports-mobile'}>
+                    <GroupReportsPanel key={group.key} reports={reports} />
+                  </Box>
+                )}
+
                 {/* 見出しはほかの節(今後の開催予定・過去のイベント)とそろえて外に出し、
-                    ウィジェットのカードは外側のカードで包まずに直接並べる */}
+                    ウィジェットのカードは外側のカードで包まずに直接並べる。
+                    埋め込みの作業は PC でするものなので、スマホでは「フォロー・共有」のボタンごと出さない */}
                 <Box id={BLOG_PARTS_ANCHOR_ID}
                      as={'section'}
+                     hideBelow={'md'}
                      aria-labelledby={BLOG_PARTS_TITLE_ID}
                      px={{base: '4', md: '0'}}
                      mt={'10'}

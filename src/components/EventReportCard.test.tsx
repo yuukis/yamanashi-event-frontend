@@ -9,6 +9,7 @@ const REPORT: EventReport = {
   title: '初夏の会を開催しました',
   publishedAt: '2026-07-07',
   community: '裏テック無尽',
+  communityKey: 'ura-techmujin',
   source: 'note',
   author: '著者',
   imageUrl: 'https://example.com/image.png',

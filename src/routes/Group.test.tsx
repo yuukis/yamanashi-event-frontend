@@ -206,6 +206,35 @@ describe('Group', () => {
     expect(await screen.findByText('現在予定されているイベントはありません。')).toBeInTheDocument();
   });
 
+  describe('event reports', () => {
+    const emptyEventsPage = { events: [], lastModified: null, page: 1, perPage: 20, totalCount: 0, totalPages: 1 };
+
+    it('shows the reports in the sidebar on PC, and right after the past events on phones', async () => {
+      vi.mocked(fetchGroup).mockResolvedValue(makeGroupDetail({ key: 'ura-techmujin', title: '裏テック無尽' }));
+      vi.mocked(fetchGroupEvents).mockResolvedValue(emptyEventsPage);
+
+      renderGroupPage('ura-techmujin');
+
+      const sidebar = await screen.findByTestId('group-sidebar');
+      expect(within(sidebar).getByText('開催レポート')).toBeInTheDocument();
+      expect(within(sidebar).getByText('初夏の裏テック無尽を開催しました')).toBeInTheDocument();
+      const mobile = screen.getByTestId('group-reports-mobile');
+      expect(within(mobile).getByText('初夏の裏テック無尽を開催しました')).toBeInTheDocument();
+      expect(mobile.previousElementSibling).toContainElement(screen.getByRole('heading', { name: '過去のイベント' }));
+      expect(mobile.nextElementSibling).toHaveAttribute('id', 'blog-parts');
+    });
+
+    it('shows no heading for a community without reports', async () => {
+      vi.mocked(fetchGroup).mockResolvedValue(makeGroupDetail({ key: 'aibase', title: 'AI BASE' }));
+      vi.mocked(fetchGroupEvents).mockResolvedValue(emptyEventsPage);
+
+      renderGroupPage();
+
+      await screen.findByTestId('group-sidebar');
+      expect(screen.queryByText('開催レポート')).not.toBeInTheDocument();
+    });
+  });
+
   describe('featured keywords', () => {
     it('shows up to 5 keywords ordered by frequency across the first page of events', async () => {
       vi.mocked(fetchGroup).mockResolvedValue(makeGroupDetail({ key: 'aibase', title: 'AI BASE' }));

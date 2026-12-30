@@ -15,7 +15,7 @@ import { buildGroupOgpPath, GROUP_OGP_KEYWORD_SOURCE_COUNT, rankGroupKeywords } 
 import { buildEventPageUrl, getEventUidFromCalendarPath, getEventUidFromPath, isEventCalendarPath, isEventPagePath, resolveEventUidRedirect } from '../src/utils/eventPage';
 import { buildEventIcs } from '../src/utils/eventCalendar';
 import { sanitizeEventUrls, sanitizeGroupUrls } from '../src/utils/safeUrl';
-import { formatReportDate, formatReportSource, getEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
+import { formatReportDate, formatReportSource, getEventReports, getGroupEventReports, groupReportsByYear, REPORTS_PATH } from '../src/utils/eventReports';
 import { isRecapYear } from '../src/utils/recap';
 import type { ApiEvent, ApiEventsSummary, ApiGroup, ApiGroupDetail, EventWithGroup } from '../src/types/events';
 
@@ -638,6 +638,13 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
     .map((link) => `<li><a href="${escapeHtml(link.url)}" rel="nofollow">${escapeHtml(link.label)}</a></li>`)
     .join('');
 
+  const reports = getGroupEventReports(group.key)
+    .map((report) => (
+      `<li><a href="${escapeHtml(report.url)}">${escapeHtml(report.title)}</a>` +
+      `<time datetime="${escapeHtml(report.publishedAt)}">${formatReportDate(report.publishedAt, { withYear: true })}</time></li>`
+    ))
+    .join('');
+
   const featuredKeywords = countKeywords(events.slice(0, GROUP_FEATURED_KEYWORDS_SOURCE_COUNT))
     .slice(0, FEATURED_KEYWORDS_LIMIT)
     .map(([keyword]) => keyword);
@@ -652,6 +659,7 @@ async function buildGroupPageData(key: string): Promise<BotPageData> {
     buildEventListHtml(upcomingEvents),
     '<h2>過去のイベント</h2>',
     buildEventListHtml(pastEvents),
+    reports ? `<h2>開催レポート</h2><ul>${reports}</ul>` : '',
   ].filter(Boolean).join('');
 
   const feedUrl = buildGroupFeedUrl(group.key);
