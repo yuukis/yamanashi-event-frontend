@@ -141,7 +141,7 @@ export function SyncButton() {
                 <Collapse in={!issued} animateOpacity unmountOnExit>
                   <Stack spacing={'2'}>
                     <Text fontSize={'xs'} color={'fg.subtle'}>
-                      「気になる」「行きたい」マークを、コードまたはQRコードで他の端末に一度だけ引き継げます。
+                      「気になる」「行きたい」マークを、コードまたはQRコードで他の端末に引き継げます。
                     </Text>
                     {issueError && <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>{issueError}</Text>}
                     <Button size={'sm'} variant={'primary'} onClick={handleIssue} isLoading={isIssuing} isDisabled={markedCount === 0}>
@@ -169,7 +169,7 @@ export function SyncButton() {
                                   />
                     </HStack>
                     <Text fontSize={'xs'} color={'fg.subtle'} textAlign={'center'}>
-                      別の端末のカメラでQRコードを読み取るか、コードを入力すると取り込まれます(10分間有効・一度のみ)
+                      別の端末のカメラでQRコードを読み取るか、コードを入力すると取り込まれます(10分間有効)
                     </Text>
                   </Stack>
                 </Collapse>
