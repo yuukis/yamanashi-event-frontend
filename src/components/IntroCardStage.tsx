@@ -4,7 +4,7 @@ import { PiCardsThreeFill } from 'react-icons/pi';
 import icon from '../assets/images/icon.png';
 import '../introCard.css';
 import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
-import { SITE_NAME } from '../utils/site';
+import { SITE_NAME_EMPHASIS, SITE_NAME_REST } from '../utils/site';
 import { getCardEventDateParts } from '../utils/introCard';
 import { DayOfWeek } from './DayOfWeek';
 
@@ -21,7 +21,8 @@ export function IntroCardStage({ children, footer }: { children: ReactNode; foot
         <Box as={'header'} className={'ic-content'} px={'4'} py={'3'}>
           <Link href={'/'} display={'inline-flex'} alignItems={'center'} gap={'2'} color={'whiteAlpha.800'} textDecoration={'none'} _hover={{ color: 'white' }} fontSize={'sm'}>
             <Image src={icon} boxSize={'6'} alt={''} />
-            {SITE_NAME}
+            {/* サイトのほかの頭の帯と同じく、地域の名前(Yamanashi)だけ太字 */}
+            <span><strong>{SITE_NAME_EMPHASIS}</strong>{SITE_NAME_REST}</span>
           </Link>
         </Box>
         <Container className={'ic-content'} maxW={STAGE_MAX_W} px={'4'} pt={{ base: '2', md: '6' }} pb={'16'} flex={'1'}>
