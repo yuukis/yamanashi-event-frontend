@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { EVENT_REPORTS, type EventReport } from '../data/eventReports';
-import { formatReportDate, formatReportSource, groupReportsByYear, sortReportsByNewest } from './eventReports';
+import { formatReportDate, formatReportSource, getGroupEventReports, groupReportsByYear, sortReportsByNewest } from './eventReports';
 
 function makeReport(overrides: Partial<EventReport> = {}): EventReport {
   return {
@@ -8,6 +8,7 @@ function makeReport(overrides: Partial<EventReport> = {}): EventReport {
     title: '開催しました',
     publishedAt: '2026-07-07',
     community: 'テック無尽',
+    communityKey: 'techmujin',
     source: 'note',
     ...overrides,
   };
@@ -26,7 +27,7 @@ describe('EVENT_REPORTS', () => {
     }
     // 2026-02-30 のような存在しない日付は、変換すると別の日付になるか例外になる
     expect(new Date(`${report.publishedAt}T00:00:00Z`).toISOString().slice(0, 10)).toBe(report.publishedAt);
-    for (const value of [report.title, report.community, report.source]) {
+    for (const value of [report.title, report.community, report.communityKey, report.source]) {
       expect(value.trim()).not.toBe('');
     }
   });
@@ -40,6 +41,21 @@ describe('sortReportsByNewest', () => {
 
     expect(sortReportsByNewest(input)).toEqual([newer, older]);
     expect(input).toEqual([older, newer]);
+  });
+});
+
+describe('getGroupEventReports', () => {
+  it('returns only the reports of the community, newest first', () => {
+    const reports = getGroupEventReports('ura-techmujin');
+
+    expect(reports.length).toBeGreaterThan(0);
+    expect(reports.every((report) => report.communityKey === 'ura-techmujin')).toBe(true);
+    expect(reports).toEqual(sortReportsByNewest(reports));
+    expect(reports).toHaveLength(EVENT_REPORTS.filter((report) => report.community === '裏テック無尽').length);
+  });
+
+  it('returns nothing for a community without reports', () => {
+    expect(getGroupEventReports('no-reports')).toEqual([]);
   });
 });
 

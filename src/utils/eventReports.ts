@@ -16,6 +16,11 @@ export function getEventReports(): EventReport[] {
   return sortReportsByNewest(EVENT_REPORTS);
 }
 
+// 1つのコミュニティのレポート。公開日の新しい順
+export function getGroupEventReports(groupKey: string): EventReport[] {
+  return getEventReports().filter((report) => report.communityKey === groupKey);
+}
+
 export function groupReportsByYear(reports: readonly EventReport[]): EventReportYear[] {
   const years: EventReportYear[] = [];
   for (const report of sortReportsByNewest(reports)) {
