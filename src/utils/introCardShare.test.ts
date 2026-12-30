@@ -5,7 +5,7 @@ import {
   buildIntroCardPayload,
   buildIntroCardUrl,
   createIntroCardCode,
-  formatPlaceStart,
+  formatPlaceTime,
   formatRemaining,
   getPlaceCandidates,
   getRemainingRatio,
@@ -122,11 +122,10 @@ describe('formatRemaining', () => {
   });
 });
 
-describe('formatPlaceStart', () => {
-  it('shows only the time today and adds the date otherwise', () => {
-    const now = new Date('2026-12-31T01:00:00+09:00');
-    expect(formatPlaceStart('2026-12-31T00:30:00+09:00', now)).toBe('00:30');
-    expect(formatPlaceStart('2026-12-30T19:00:00+09:00', now)).toBe('12/30 19:00');
+describe('formatPlaceTime', () => {
+  it('is the start time in Japan time', () => {
+    expect(formatPlaceTime('2026-12-31T00:30:00+09:00')).toBe('00:30');
+    expect(formatPlaceTime('2026-12-30T10:00:00Z')).toBe('19:00');
   });
 });
 

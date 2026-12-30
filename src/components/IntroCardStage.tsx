@@ -130,7 +130,8 @@ export function CardStackIcon({ size = 18 }: { size?: number }) {
 
 // 会の日付。トップページのイベントカード(コンパクト)と同じ字: 年(今年でないときだけ)の下に、月/日(Nunito)と曜日を横に並べる。
 // 右に並ぶイベント名(sm・lineHeight short)と、1行目の高さをそろえる
-export function IntroCardEventDate({ startedAt, now }: { startedAt: string; now: Date }) {
+// time: 月/日の下に小さく出す開始時刻(参加中のイベントを選ぶ画面)
+export function IntroCardEventDate({ startedAt, now, time }: { startedAt: string; now: Date; time?: string }) {
   const { year, month, day, dayOfWeek } = getCardEventDateParts(startedAt, now);
   return (
     <Box w={'4.75rem'} flexShrink={0} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }} data-testid={'card-event-date'}>
@@ -144,6 +145,7 @@ export function IntroCardEventDate({ startedAt, now }: { startedAt: string; now:
         </Text>
         <Text as={'span'} fontSize={'xs'} color={'fg.muted'} ml={'1'}><DayOfWeek dayOfWeek={dayOfWeek} /></Text>
       </Text>
+      {time && <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'} mt={'1'}>{time}〜</Text>}
     </Box>
   );
 }

@@ -3,12 +3,19 @@ import { Badge, Box, Button, Flex, HStack, Radio, RadioGroup, Stack, Text } from
 import { QRCodeSVG } from 'qrcode.react';
 import { CommunityLogo } from './CommunityLogo';
 import { IntroCardAvatar } from './IntroCardAvatar';
-import { PaperCard, StageHeading } from './IntroCardStage';
+import { IntroCardEventDate, PaperCard, StageHeading } from './IntroCardStage';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { normalizeIntroCardName } from '../utils/introCard';
-import { buildIntroCardUrl, formatPlaceStart, formatRemaining, getRemainingRatio, type PlaceCandidate, type PlaceTiming } from '../utils/introCardShare';
+import { buildIntroCardUrl, formatPlaceTime, formatRemaining, getRemainingRatio, type PlaceCandidate, type PlaceTiming } from '../utils/introCardShare';
 import { useWakeLock } from '../utils/wakeLock';
 import type { ApiEvent, ApiGroup } from '../types/events';
+
+// 夜空の上の丸。選んでいない丸も見えるよう、縁を明るくする。選んだ丸は、選んだ行の縁と同じ桃色。
+// Radio の sx は外側でなく丸そのもの(chakra-radio__control)に付く
+const RADIO_SX = {
+  borderColor: 'whiteAlpha.700',
+  '&[data-checked], &[data-checked]:hover': { borderColor: '#ff9a8b', bg: '#ff9a8b', color: '#2a1f5c' },
+};
 
 // 「どれにも参加していない」の値
 export const NO_PLACE = 'none';
@@ -41,7 +48,7 @@ export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onB
                  className={'ic-rise'}
                  style={{ animationDelay: `${0.08 * index}s` }}
                  display={'flex'}
-                 alignItems={'center'}
+                 alignItems={'flex-start'}
                  gap={'3'}
                  p={'3.5'}
                  bg={value === key ? 'whiteAlpha.200' : 'whiteAlpha.100'}
@@ -53,17 +60,18 @@ export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onB
                  transition={'background 0.15s, border-color 0.15s, box-shadow 0.15s'}
                  _hover={{ bg: 'whiteAlpha.200' }}
                  >
-              <Radio value={key} colorScheme={'pink'} />
+              {/* 丸は、右の1行目(日付・イベント名)の高さにそろえる */}
+              <Radio value={key} sx={RADIO_SX} mt={'0.5'} />
               {event && timing ? (
-                <Box minW={0}>
-                  <HStack spacing={'2'} fontSize={'xs'} color={'whiteAlpha.800'}>
-                    <Badge colorScheme={TIMING_LABELS[timing].colorScheme} variant={'subtle'}>{TIMING_LABELS[timing].label}</Badge>
-                    <Text as={'span'} fontWeight={'bold'}>{formatPlaceStart(event.started_at, now)}</Text>
-                  </HStack>
-                  <Text fontSize={'sm'} fontWeight={'bold'} color={'white'} lineHeight={'short'} mt={'1'} noOfLines={2}>{event.title}</Text>
-                </Box>
+                <>
+                  <IntroCardEventDate startedAt={event.started_at} now={now} time={formatPlaceTime(event.started_at)} />
+                  <Box minW={0} flex={'1'}>
+                    <Text fontSize={'sm'} fontWeight={'bold'} color={'white'} lineHeight={'short'} noOfLines={2}>{event.title}</Text>
+                    <Badge colorScheme={TIMING_LABELS[timing].colorScheme} variant={'subtle'} mt={'1.5'}>{TIMING_LABELS[timing].label}</Badge>
+                  </Box>
+                </>
               ) : (
-                <Text fontSize={'sm'} fontWeight={'bold'} color={'white'}>どれにも参加していない</Text>
+                <Text fontSize={'sm'} fontWeight={'bold'} color={'white'} lineHeight={'short'}>どれにも参加していない</Text>
               )}
             </Box>
           ))}

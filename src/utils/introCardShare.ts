@@ -129,13 +129,10 @@ export function getRemainingRatio(expiresAt: string, now: Date): number {
 }
 
 const TIME_FORMAT = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
-const DAY_FORMAT = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' });
 
-// 候補の開始時刻。今日なら「18:30」、ほかの日なら「12/29 18:30」
-export function formatPlaceStart(startedAt: string, now: Date): string {
-  const start = new Date(startedAt);
-  const time = TIME_FORMAT.format(start);
-  return DAY_FORMAT.format(start) === DAY_FORMAT.format(now) ? time : `${DAY_FORMAT.format(start)} ${time}`;
+// 候補の開始時刻(日本時間の「18:30」)。日付は、カードの会の日付と同じ字で別に出す
+export function formatPlaceTime(startedAt: string): string {
+  return TIME_FORMAT.format(new Date(startedAt));
 }
 
 // 開発サーバーでだけ、QR の URL をコンソールに出す。QR は本番の URL なので、手元で開ける URL も並べる
