@@ -13,6 +13,10 @@ type ShareCardPreviewProps = {
 // 共有するとどう見えるかが分かるようにする。押して何も起きない画像は作らないので、
 // 押すと隣の「リンクをコピー」と同じくページのリンクをコピーする。押せるので枠線と白い地にする。
 // 画像が読み込めなければ、見本ごと出さない。
+// 大きさは、PC の右の列(18.75rem から欄の余白を除いた幅)に収まる大きさまでにする。
+// 992px 未満では欄が本文の幅に広がるが、見本は「こう見える」が分かればよく、大きいと目立ちすぎる
+const MAX_WIDTH = '16.25rem';
+
 export function ShareCardPreview({ imageUrl, pageUrl }: ShareCardPreviewProps) {
   const toast = useToast();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
@@ -26,6 +30,7 @@ export function ShareCardPreview({ imageUrl, pageUrl }: ShareCardPreviewProps) {
            type={'button'}
            display={'block'}
            w={'100%'}
+           maxW={MAX_WIDTH}
            p={'0'}
            bg={'bg.surface'}
            border={'1px solid'}
