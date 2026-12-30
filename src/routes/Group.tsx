@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from "react-router-dom";
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
-import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
+import { useFixedHeaderBoundary, useIsHeadingStuck, useStickyColumnTop } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { EventListView, SkeletonEventListView } from '../components/EventListView';
@@ -102,7 +102,8 @@ const GROUP_GRID_AREAS = {
   base: `"about" "main" "tools"`,
   lg: `"main side"`,
 };
-// 固定したヘッダーの下に右の列を止める位置。トップページの右の列と同じ
+// 固定したヘッダーの下に右の列を止める位置。トップページの右の列と同じ。
+// 列が画面より長いときは、下端が見えるところまで流してから止める(useStickyColumnTop)
 const SIDEBAR_STICKY_TOP = '5rem';
 
 // 帯にのせるプロフィールの、読み込み中の形
@@ -233,6 +234,7 @@ function Group() {
 
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const { ref: upcomingHeadingRef, isStuck: isUpcomingHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
+  const { ref: sidebarRef, top: sidebarTop } = useStickyColumnTop<HTMLDivElement>(SIDEBAR_STICKY_TOP);
   const { ref: pastHeadingRef, isStuck: isPastHeadingStuck } = useIsHeadingStuck<HTMLDivElement>();
 
   useEffect(() => {
@@ -590,13 +592,14 @@ function Group() {
                   >
               {/* PC では右の列として1つにまとめて上に固定する。モバイルでは箱を消して(contents)、
                   中の2つを一覧の前と後ろの場所にそれぞれ置く */}
-              <Box data-testid={'group-sidebar'}
+              <Box ref={sidebarRef}
+                   data-testid={'group-sidebar'}
                    display={{base: 'contents', lg: 'flex'}}
                    flexDirection={'column'}
                    gap={'4'}
                    gridArea={{lg: 'side'}}
                    position={{lg: 'sticky'}}
-                   top={{lg: SIDEBAR_STICKY_TOP}}
+                   top={{lg: sidebarTop}}
                    pt={{lg: '3'}}
                    >
               {externalLinks.length > 0 && (

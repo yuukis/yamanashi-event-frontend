@@ -55,3 +55,28 @@ export function useIsHeadingStuck<T extends HTMLElement>() {
 
   return { ref, isStuck };
 }
+
+// 上に固定する列(position: sticky)の、止める位置を返す。列が画面に収まるときは top に止める。
+// 画面より長いときは、上に止めると下端が本文の終わりまで見えないので、下端が見えるところまで
+// 流してから止める。画面の高さは CSS の 100vh に任せ、ここでは列の高さだけを測る。
+export function useStickyColumnTop<T extends HTMLElement>(top: string) {
+  const [height, setHeight] = useState(0);
+  const observerRef = useRef<ResizeObserver>();
+
+  const ref = useCallback((el: T | null) => {
+    observerRef.current?.disconnect();
+    observerRef.current = undefined;
+
+    if (!el) {
+      return;
+    }
+
+    const update = () => setHeight(el.offsetHeight);
+    update();
+    // 「もっと見る」や画像の読み込みで列の高さが変わったときにも測り直す
+    observerRef.current = new ResizeObserver(update);
+    observerRef.current.observe(el);
+  }, []);
+
+  return { ref, top: `min(${top}, calc(100vh - ${height}px - 1rem))` };
+}
