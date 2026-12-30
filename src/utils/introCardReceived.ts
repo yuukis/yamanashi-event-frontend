@@ -1,0 +1,186 @@
+import axios from 'axios';
+import { isFutureEvent } from './eventGroups';
+import { sortByStartedAtAsc } from './eventSort';
+import { INTRO_CARD_MAX_EVENTS, INTRO_CARD_MAX_GROUPS, INTRO_CARD_MAX_NAME_LENGTH, isValidProfileUrl } from './introCard';
+import { SYNC_API_ORIGIN } from './syncOrigin';
+import type { ApiEvent } from '../types/events';
+
+// 読み取った人の側(Issue #224): /card/{コード} でカードを受け取り、もらったカードとして端末に残す。
+
+export const RECEIVED_CARDS_PATH = '/cards';
+export const RECEIVED_CARDS_STORAGE_KEY = 'yamanashi-event-hub.received-cards.v1';
+export const MAX_RECEIVED_CARDS = 200;
+
+// sync-backend のコードと同じ: 紛らわしい文字を抜いた31文字から作る6文字
+const CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
+const MAX_ID_LENGTH = 200;
+
+export function buildReceivedCardPath(code: string): string {
+  return `/card/${code}`;
+}
+
+// 手で入れたコード。小文字や前後の空白も受け付ける。形が違えば null
+export function normalizeCardCode(input: string): string | null {
+  const code = input.replace(/\s+/g, '').toUpperCase();
+  return CODE_PATTERN.test(code) ? code : null;
+}
+
+export type ReceivedCardContent = {
+  name: string | null;
+  profileUrl: string | null;
+  groups: string[];
+  events: string[];
+  place: string | null;
+};
+
+export type ReceivedCard = ReceivedCardContent & {
+  code: string;
+  // もらった日時(ISO 8601)
+  receivedAt: string;
+  // もらった場所の会の名前。カードを開いて API から取れたときに覚えておき、一覧で使う
+  placeTitle?: string;
+};
+
+function isIdList(value: unknown, max: number): value is string[] {
+  return Array.isArray(value) && value.length <= max
+    && value.every((id) => typeof id === 'string' && id.length > 0 && id.length <= MAX_ID_LENGTH);
+}
+
+// サーバーから受け取った中身を確かめる。sync-backend でも確かめているが、表示する側でも確かめ直す
+export function parseCardContent(value: unknown): ReceivedCardContent | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const data = value as Record<string, unknown>;
+  if (data.version !== 1 || !isIdList(data.groups, INTRO_CARD_MAX_GROUPS) || !isIdList(data.events, INTRO_CARD_MAX_EVENTS)) {
+    return null;
+  }
+  const name = typeof data.name === 'string' && Array.from(data.name).length <= INTRO_CARD_MAX_NAME_LENGTH ? data.name : null;
+  const profileUrl = typeof data.profile_url === 'string' && isValidProfileUrl(data.profile_url) ? data.profile_url : null;
+  const place = typeof data.place === 'string' && data.place.length > 0 && data.place.length <= MAX_ID_LENGTH ? data.place : null;
+  return { name, profileUrl, groups: data.groups, events: data.events, place };
+}
+
+export type CardFetchResult =
+  | { kind: 'found'; content: ReceivedCardContent }
+  | { kind: 'not-found' }
+  // 待てば読めるかもしれないもの: 回数の制限と、通信の失敗
+  | { kind: 'retryable'; isRateLimited: boolean };
+
+export async function fetchIntroCard(code: string): Promise<CardFetchResult> {
+  if (!SYNC_API_ORIGIN) {
+    return { kind: 'not-found' };
+  }
+  try {
+    const res = await axios.get(`${SYNC_API_ORIGIN}/card/${encodeURIComponent(code)}`);
+    const content = parseCardContent(res.data);
+    return content ? { kind: 'found', content } : { kind: 'not-found' };
+  } catch (err) {
+    const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+    if (status === 404 || status === 400) {
+      return { kind: 'not-found' };
+    }
+    return { kind: 'retryable', isRateLimited: status === 429 };
+  }
+}
+
+// QR を出した直後は、まだほかの拠点に届いていないことがわずかにあるので、見つからなければ1回だけ聞き直す
+export const CARD_REFETCH_DELAY_MS = 3000;
+
+export async function fetchIntroCardWithRetry(code: string, wait: (ms: number) => Promise<void>): Promise<CardFetchResult> {
+  const first = await fetchIntroCard(code);
+  if (first.kind !== 'not-found') {
+    return first;
+  }
+  await wait(CARD_REFETCH_DELAY_MS);
+  return fetchIntroCard(code);
+}
+
+// 端末に残したもらったカード
+
+function isReceivedCard(value: unknown): value is ReceivedCard {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const card = value as Record<string, unknown>;
+  return typeof card.code === 'string' && CODE_PATTERN.test(card.code)
+    && typeof card.receivedAt === 'string' && !Number.isNaN(new Date(card.receivedAt).getTime())
+    && (card.name === null || typeof card.name === 'string')
+    && (card.profileUrl === null || (typeof card.profileUrl === 'string' && isValidProfileUrl(card.profileUrl)))
+    && (card.place === null || typeof card.place === 'string')
+    && (card.placeTitle === undefined || typeof card.placeTitle === 'string')
+    && isIdList(card.groups, INTRO_CARD_MAX_GROUPS)
+    && isIdList(card.events, INTRO_CARD_MAX_EVENTS);
+}
+
+// もらった時刻の新しい順
+export function loadReceivedCards(): ReceivedCard[] {
+  try {
+    const raw = window.localStorage.getItem(RECEIVED_CARDS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed?.version !== 1 || !Array.isArray(parsed.cards)) {
+      return [];
+    }
+    return (parsed.cards as unknown[]).filter(isReceivedCard)
+      .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
+  } catch {
+    return [];
+  }
+}
+
+function saveReceivedCards(cards: ReceivedCard[]) {
+  try {
+    window.localStorage.setItem(RECEIVED_CARDS_STORAGE_KEY, JSON.stringify({ version: 1, cards }));
+  } catch {
+    // 保存できなくても、開いているカードはそのまま見られる
+  }
+}
+
+export function findReceivedCard(code: string): ReceivedCard | null {
+  return loadReceivedCards().find((card) => card.code === code) ?? null;
+}
+
+// 同じコードは1件にまとめる(先にもらったときのものを残す)。200件を超えたら古いものから消す
+export function addReceivedCard(code: string, content: ReceivedCardContent, now: Date): ReceivedCard {
+  const cards = loadReceivedCards();
+  const existing = cards.find((card) => card.code === code);
+  if (existing) {
+    return existing;
+  }
+  const card: ReceivedCard = { ...content, code, receivedAt: now.toISOString() };
+  saveReceivedCards([card, ...cards].slice(0, MAX_RECEIVED_CARDS));
+  return card;
+}
+
+export function setReceivedCardPlaceTitle(code: string, placeTitle: string) {
+  const cards = loadReceivedCards();
+  if (cards.some((card) => card.code === code && card.placeTitle !== placeTitle)) {
+    saveReceivedCards(cards.map((card) => (card.code === code ? { ...card, placeTitle } : card)));
+  }
+}
+
+export function removeReceivedCard(code: string) {
+  saveReceivedCards(loadReceivedCards().filter((card) => card.code !== code));
+}
+
+// 「次の会」: カードのコミュニティごとに、これからの会のうち一番近いもの。コミュニティの順に並べる
+export function pickNextGroupEvents<T extends ApiEvent>(upcoming: T[], groupKeys: string[], now: Date, excludeUids: ReadonlySet<string> = new Set()): T[] {
+  const sorted = upcoming.filter((event) => isFutureEvent(event, now) && !excludeUids.has(event.uid)).sort(sortByStartedAtAsc);
+  return groupKeys
+    .map((key) => sorted.find((event) => event.group_key === key))
+    .filter((event): event is T => event !== undefined);
+}
+
+const RECEIVED_AT_FORMAT = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+// 「12/30 21:40」
+export function formatReceivedAt(receivedAt: string): string {
+  return RECEIVED_AT_FORMAT.format(new Date(receivedAt));
+}
+
+// プロフィールのリンクの文字: 「github.com/yamanashi」
+export function formatProfileLabel(profileUrl: string): string {
+  const url = new URL(profileUrl);
+  const path = url.pathname.replace(/\/+$/, '');
+  return `${url.hostname.replace(/^www\./, '')}${path}`;
+}
