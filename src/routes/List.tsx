@@ -36,7 +36,7 @@ import { buildDateAnchoredItems } from '../utils/eventListItems';
 import { fetchEventsByYear, fetchGroups } from '../utils/api';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { PREFECTURE_NAME, SITE_NAME, SITE_URL } from '../utils/site';
-import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { RecapReturnBar } from '../components/RecapReturnBar';
 import { RECAP_RETURN_PARAM, RECAP_RETURN_VALUE, clearRecapReturnYear, getRecapReturnYear, setRecapReturnYear } from '../utils/recapReturn';
@@ -281,7 +281,7 @@ function List({ startYear} : {startYear: number}) {
             <YearArchiveNav startYear={startYear} selectedYear={year} yearFilter={yearFilter} />
           </Stack>
 
-          <Box as={'main'} minW={0} gridColumn={{ lg: 1 }} gridRow={{ lg: 1 }}>
+          <Box as={'main'} id={MAIN_CONTENT_ID} minW={0} gridColumn={{ lg: 1 }} gridRow={{ lg: 1 }}>
             {/* sticky 化した見出しバーは座標が動かず境界にできないため、目印として使う */}
             <Box ref={headerBoundaryRef} />
             {!data.errorMessage && (

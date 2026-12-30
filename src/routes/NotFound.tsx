@@ -6,7 +6,7 @@ import { PageIntro } from '../components/PageLayout';
 import { useNoIndex } from '../utils/useNoIndex';
 import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
 
@@ -34,7 +34,7 @@ function NotFound() {
         <PageIntro title={'ページが見つかりませんでした'}
                    description={'URLが間違っているか、ページが移動・削除された可能性があります。下のページから探してみてください。'}
                    />
-        <Box as={'main'} mt={{ base: '6', md: '8' }}>
+        <Box as={'main'} id={MAIN_CONTENT_ID} mt={{ base: '6', md: '8' }}>
           <SimpleGrid as={'ul'} listStyleType={'none'} m={'0'} columns={{ base: 1, md: 2 }} spacing={{ base: '2.5', md: '4' }}>
             {DESTINATIONS.map((destination, index) => (
               <LinkBox as={'li'}

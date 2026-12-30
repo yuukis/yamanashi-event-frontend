@@ -42,7 +42,7 @@ import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedE
 import { fetchEvents, fetchGroups } from '../utils/api';
 import { useAutoRefresh } from '../utils/autoRefresh';
 import { buildDateAnchoredItems } from '../utils/eventListItems';
-import { CONTENT_MAX_W, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID, SIDEBAR_GRID_COLUMNS } from '../utils/layout';
 import { ANCHOR_NOT_RENDERED_EVENT, jumpToAnchorInPage, settleAfterListRendered } from '../utils/hashScroll';
 import { buildEventListJsonLd } from '../utils/structuredData';
 import { ICAL_URL, NOTIFY_ORIGIN, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SITE_URL, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
@@ -327,7 +327,7 @@ function Root() {
               gap={'7'}
               alignItems={'start'}
               >
-          <Box as={'main'} minW={0}>
+          <Box as={'main'} id={MAIN_CONTENT_ID} minW={0}>
             <Box display={{ base: 'block', lg: 'none' }} pt={'2'}>
               <RecapBanner />
             </Box>

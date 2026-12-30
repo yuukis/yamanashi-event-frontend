@@ -11,7 +11,7 @@ import '../style.css';
 import { fetchEvents, fetchGroups } from '../utils/api';
 import { buildListWidgetPath, buildNextEventWidgetPath } from '../utils/widgetPaths';
 import { collectActiveGroupKeys, splitGroupsByActivity } from '../utils/groupActivity';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
 import type { ApiGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
@@ -124,7 +124,7 @@ function Widgets() {
                    />
         <Box ref={headerBoundaryRef} />
         {/* ブログパーツのカードは外側のカードで包まずに直接並べる(コミュニティのページと同じ) */}
-        <Box as={'main'} mt={'6'}>
+        <Box as={'main'} id={MAIN_CONTENT_ID} mt={'6'}>
           <WidgetPartsSection widgets={widgetDefinitions} heading={''} description={''} />
         </Box>
         {/* 押せない案内なので、枠線なしの淡い地で囲む(押せるのは中のボタンだけ。はじめての方へのスライドモードの囲みと同じ形) */}

@@ -32,7 +32,7 @@ import { PageIntro } from '../components/PageLayout';
 import { SyncButton } from '../components/Sync';
 import { SEARCH_PATH } from '../utils/siteSearch';
 import '../style.css';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
 import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, ICAL_URL, NOTIFY_ORIGIN, OPERATOR_NAME, OPERATOR_PROFILE_URL, OPERATOR_X_URL, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SOURCE_REPOSITORY_URL, SYNC_ORIGIN, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
 import { VOICE_HEADING_PROPS } from '../voiceText';
@@ -195,7 +195,7 @@ function Guide() {
 
       <Container maxW={CONTENT_MAX_W} p={{ base: '0', md: '4' }} pt={{ base: '8', md: '8' }}>
         <Box ref={headerBoundaryRef} />
-        <Stack as={'main'} spacing={{ base: '9', md: '12' }}>
+        <Stack as={'main'} id={MAIN_CONTENT_ID} spacing={{ base: '9', md: '12' }}>
           <GuideSection id={'guide-steps'} title={'イベントに参加するまで'}>
             <OrderedList styleType={'none'} m={'0'} display={'grid'} gridTemplateColumns={{ base: '1fr', md: 'repeat(3, minmax(0, 1fr))' }} gap={'3'}>
               <Step number={1} title={'イベントを探す'} action={<TextLink href={'/'}>開催予定を見る</TextLink>}>

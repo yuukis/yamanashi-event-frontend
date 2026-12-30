@@ -29,7 +29,8 @@ import {
   Wrap,
   WrapItem,
   useDisclosure,
-  useMediaQuery
+  useMediaQuery,
+  visuallyHiddenStyle,
 } from '@chakra-ui/react';
 import { RepeatClockIcon } from "@chakra-ui/icons";
 import { Github, Calendar3, ChevronRight } from '@chakra-icons/bootstrap';
@@ -60,6 +61,7 @@ import { SEARCH_INPUT_ID, SEARCH_PATH } from '../utils/siteSearch';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 import { formatLastModified } from '../utils/lastModified';
+import { MAIN_CONTENT_ID } from '../utils/layout';
 
 // カレンダーの購読を使わない(ICAL_URL が null)ときは、これらを使う部分を描かない
 const ICAL_CALENDAR_URL = ICAL_URL ?? '';
@@ -72,6 +74,35 @@ const APPLE_CALENDAR_URL = ICAL_WEBCAL_URL;
 export const STICKY_HEADING_TOP = '0';
 
 export const STICKY_HEADING_STUCK_SHADOW = '0 6px 6px -6px rgba(0, 0, 0, 0.2)';
+
+// ヘッダーのナビゲーションを飛ばして本文へ移るためのリンク。普段は読み上げ専用に
+// 隠し、キーボードでフォーカスしたときだけ見えるようにする。
+const SKIP_LINK_SX = {
+  ...visuallyHiddenStyle,
+  _focusVisible: {
+    position: 'fixed',
+    top: '2',
+    left: '2',
+    zIndex: 'tooltip',
+    display: 'inline-block',
+    width: 'auto',
+    height: 'auto',
+    margin: '0',
+    padding: '2',
+    border: '1px solid',
+    borderColor: 'border.emphasized',
+    borderRadius: 'md',
+    bg: 'bg.surface',
+    color: 'fg.primary',
+    clip: 'auto',
+    overflow: 'visible',
+    whiteSpace: 'normal',
+    boxShadow: 'popover',
+    outline: '2px solid',
+    outlineColor: 'primary.500',
+    outlineOffset: '2px',
+  },
+};
 
 // 「アーカイブ」は今年の年別ページを開く。年ごとのまとめ(/events)へはそこから移れる
 function getHeaderNavLinks() {
@@ -186,6 +217,9 @@ export function SiteHeader({ contentMaxW = '980px' }: { contentMaxW?: string } =
 
   return (
     <>
+      <Link href={`#${MAIN_CONTENT_ID}`} sx={SKIP_LINK_SX} fontSize={'sm'} fontWeight={'bold'}>
+        メインコンテンツへ移動
+      </Link>
       {/* 上端付近では最上部ヘッダーを固定ヘッダーより前面にする。慣性
           スクロールの上端到達時、固定ヘッダーの非表示化が処理される前に
           ラバーバンドが始まっても、前面の最上部ヘッダーがページと一緒に

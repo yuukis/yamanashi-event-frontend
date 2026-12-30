@@ -9,7 +9,7 @@ import { StructuredData } from '../components/StructuredData';
 import '../style.css';
 import { getEventReports, groupReportsByYear, REPORTS_PATH } from '../utils/eventReports';
 import { buildReportsJsonLd } from '../utils/structuredData';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
 
@@ -34,7 +34,7 @@ function Reports() {
                    description={`${REGION_NAME}のITコミュニティが公開した、イベントの開催レポートを紹介しています。記事は掲載元のサイトで開きます。`}
                    />
         <Box ref={headerBoundaryRef} />
-        <Box as={'main'}>
+        <Box as={'main'} id={MAIN_CONTENT_ID}>
           {REPORT_YEARS.map(({ year, reports }) => (
             <Box key={year} as={'section'} aria-labelledby={`reports-${year}`} mt={{ base: '6', md: '7' }}>
               <Heading as={'h2'} id={`reports-${year}`} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'} mb={'3'}>{year}年</Heading>

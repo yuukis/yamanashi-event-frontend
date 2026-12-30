@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { renderWithChakra } from '../test/test-utils';
 import { fetchEvents } from '../utils/api';
+import { MAIN_CONTENT_ID } from '../utils/layout';
 import { SEARCH_INPUT_ID } from '../utils/siteSearch';
 import { SiteHeader } from './Site';
 
@@ -32,5 +34,38 @@ describe('ヘッダーの検索アイコン', () => {
     expect(document.getElementById(SEARCH_INPUT_ID)).not.toHaveFocus();
     expect(fireEvent.click(link)).toBe(false);
     expect(document.getElementById(SEARCH_INPUT_ID)).toHaveFocus();
+  });
+});
+
+describe('メインコンテンツへのスキップリンク', () => {
+  beforeEach(() => {
+    vi.mocked(fetchEvents).mockReset().mockResolvedValue({ events: [], lastModified: null });
+  });
+
+  it('最初のフォーカス先で、本文の id へ移動する', async () => {
+    const user = userEvent.setup();
+    renderWithChakra(
+      <MemoryRouter>
+        <SiteHeader />
+        <main id={MAIN_CONTENT_ID}>本文</main>
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole('link', { name: 'メインコンテンツへ移動' });
+    expect(link).toHaveAttribute('href', `#${MAIN_CONTENT_ID}`);
+    expect(document.getElementById(MAIN_CONTENT_ID)).toBeInTheDocument();
+    expect(screen.getAllByRole('link')[0]).toBe(link);
+    await user.tab();
+    expect(link).toHaveFocus();
+  });
+
+  it('普段は視覚的に隠している', () => {
+    renderWithChakra(<MemoryRouter><SiteHeader /></MemoryRouter>);
+    const link = screen.getByRole('link', { name: 'メインコンテンツへ移動' });
+    expect(link).toHaveStyle({
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      overflow: 'hidden',
+    });
   });
 });

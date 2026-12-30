@@ -32,7 +32,7 @@ import {
   mergeEvents,
 } from '../utils/communityDirectory';
 import { buildGroupsIndexJsonLd } from '../utils/structuredData';
-import { CONTENT_MAX_W } from '../utils/layout';
+import { CONTENT_MAX_W, MAIN_CONTENT_ID } from '../utils/layout';
 import { settleAfterListRendered } from '../utils/hashScroll';
 import type { ApiEvent, ApiGroup } from '../types/events';
 import { PREFECTURE_NAME, SITE_NAME } from '../utils/site';
@@ -164,7 +164,7 @@ function Groups() {
             <ErrorEventBody message={data.errorMessage} />
           </Box>
         ) : (
-          <Stack as={'main'} spacing={'8'}>
+          <Stack as={'main'} id={MAIN_CONTENT_ID} spacing={'8'}>
             <Box as={'section'} aria-labelledby={ACTIVE_SECTION_TITLE_ID}>
               <SectionToolbar ref={toolbarRef} isStuck={isToolbarStuck}>
                 <SectionHeading id={ACTIVE_SECTION_TITLE_ID}
