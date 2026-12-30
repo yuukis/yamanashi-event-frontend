@@ -78,6 +78,17 @@ describe('CardView', () => {
     expect(screen.getByRole('link', { name: /自分のカードを作る/ })).toHaveAttribute('href', '/card');
   });
 
+  it('lists recent events newest first, whatever order they were sent in', async () => {
+    const OLDER = event('e0', '○○勉強会 #22', '2026-11-14T13:00:00+09:00', '2026-11-14T17:00:00+09:00', 'a');
+    fetchEvent.mockImplementation(async (uid: string) => ({ event: { e0: OLDER, e1: PAST, p1: LIVE }[uid], lastModified: null }));
+    fetchIntroCardWithRetry.mockResolvedValue({ kind: 'found', content: { ...CONTENT, events: ['e0', 'e1'] } });
+    await renderAt('/card/ABC234');
+
+    const newer = await screen.findByText('○○勉強会 #23');
+    const older = screen.getByText('○○勉強会 #22');
+    expect(newer.compareDocumentPosition(older) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('stars an event from the card', async () => {
     const user = userEvent.setup();
     await renderAt('/card/ABC234');

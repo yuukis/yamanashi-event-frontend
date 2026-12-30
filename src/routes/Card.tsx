@@ -15,19 +15,17 @@ import {
 } from '@chakra-ui/react';
 import { FiArrowRight, FiPlus, FiX } from 'react-icons/fi';
 import { CommunityLogo } from '../components/CommunityLogo';
-import { DayOfWeek } from '../components/DayOfWeek';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { IntroCardAvatarPicker } from '../components/IntroCardAvatar';
 import { IntroCardEventSheet, IntroCardGroupSheet } from '../components/IntroCardSheets';
 import { IntroCardPlacePicker, IntroCardShow } from '../components/IntroCardShare';
-import { CardStackIcon, IntroCardStage, PaperCard, PaperSectionLabel, StageAlert, StageHeading } from '../components/IntroCardStage';
+import { CardStackIcon, IntroCardEventDate, IntroCardStage, PaperCard, PaperSectionLabel, StageAlert, StageHeading } from '../components/IntroCardStage';
 import '../style.css';
 import {
   INTRO_CARD_MAX_EVENTS,
   INTRO_CARD_MAX_GROUPS,
   applyNewMarkedEvents,
   buildInitialIntroCard,
-  formatCardEventDate,
   isValidProfileUrl,
   limitIntroCardNameInput,
   normalizeIntroCardName,
@@ -311,14 +309,11 @@ function Card() {
                     <PaperSectionLabel count={card.events.length} max={INTRO_CARD_MAX_EVENTS}>最近参加したイベント</PaperSectionLabel>
                     <Box as={'ul'} listStyleType={'none'} m={'0'}>
                       {cardEvents.map((event) => {
-                        const { date, dayOfWeek } = formatCardEventDate(event.started_at);
                         return (
-                          <Flex as={'li'} key={event.uid} className={'ic-pop'} align={'center'} gap={'2'} py={'1.5'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
-                            <Text fontSize={'sm'} flexShrink={0} w={'6.5rem'} whiteSpace={'nowrap'}>
-                              <Text as={'span'} fontWeight={'bold'}>{date}</Text>(<DayOfWeek dayOfWeek={dayOfWeek} />)
-                            </Text>
+                          <Flex as={'li'} key={event.uid} className={'ic-pop'} align={'flex-start'} gap={'3'} py={'2'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
+                            <IntroCardEventDate startedAt={event.started_at} now={now} />
                             <Text flex={'1'} minW={0} fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'} noOfLines={2}>{event.title}</Text>
-                            <IconButton aria-label={`${event.title} を外す`} icon={<FiX />} size={'sm'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleEvent(event.uid)} />
+                            <IconButton aria-label={`${event.title} を外す`} icon={<FiX />} size={'sm'} variant={'ghost'} borderRadius={'full'} alignSelf={'center'} onClick={() => toggleEvent(event.uid)} />
                           </Flex>
                         );
                       })}

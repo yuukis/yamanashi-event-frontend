@@ -125,3 +125,13 @@ export function formatCardEventDate(startedAt: string): { date: string; dayOfWee
   const date = new Date(startedAt);
   return { date: CARD_DATE_FORMAT.format(date), dayOfWeek: CARD_WEEKDAY_FORMAT.format(date) };
 }
+
+// カードの会の日付を、トップページのイベントカードと同じ組み方にするための部品。
+// 年は、今年でないときだけ出す(イベントカードと同じ)
+export function getCardEventDateParts(startedAt: string, now: Date): { year: string | null; month: string; day: string; dayOfWeek: string } {
+  const parts = CARD_DATE_FORMAT.formatToParts(new Date(startedAt));
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+  const nowYear = CARD_DATE_FORMAT.formatToParts(now).find((part) => part.type === 'year')?.value;
+  const year = get('year');
+  return { year: year === nowYear ? null : year, month: get('month'), day: get('day'), dayOfWeek: CARD_WEEKDAY_FORMAT.format(new Date(startedAt)) };
+}

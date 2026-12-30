@@ -4,6 +4,7 @@ import {
   applyNewMarkedEvents,
   buildInitialIntroCard,
   formatCardEventDate,
+  getCardEventDateParts,
   isValidProfileUrl,
   limitIntroCardNameInput,
   normalizeIntroCardName,
@@ -184,5 +185,16 @@ describe('sortCardEvents', () => {
 describe('formatCardEventDate', () => {
   it('formats in Japan time', () => {
     expect(formatCardEventDate('2026-12-11T23:30:00Z')).toEqual({ date: '2026/12/12', dayOfWeek: '土' });
+  });
+});
+
+describe('getCardEventDateParts', () => {
+  const now = new Date('2026-12-30T21:00:00+09:00');
+
+  it('splits the date in Japan time and leaves out this year', () => {
+    expect(getCardEventDateParts('2026-09-11T19:00:00+09:00', now)).toEqual({ year: null, month: '9', day: '11', dayOfWeek: '金' });
+    expect(getCardEventDateParts('2027-01-17T10:00:00+09:00', now)).toEqual({ year: '2027', month: '1', day: '17', dayOfWeek: '日' });
+    // 日本時間で次の日になる時刻
+    expect(getCardEventDateParts('2026-12-31T15:30:00Z', now)).toEqual({ year: '2027', month: '1', day: '1', dayOfWeek: '金' });
   });
 });

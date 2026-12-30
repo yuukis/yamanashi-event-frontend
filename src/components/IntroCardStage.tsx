@@ -5,6 +5,8 @@ import icon from '../assets/images/icon.png';
 import '../introCard.css';
 import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 import { SITE_NAME } from '../utils/site';
+import { getCardEventDateParts } from '../utils/introCard';
+import { DayOfWeek } from './DayOfWeek';
 
 const STAGE_MAX_W = '30rem';
 
@@ -124,4 +126,24 @@ export function StageAlert({ children }: { children: ReactNode }) {
 // もらったカード(カードの束)の印
 export function CardStackIcon({ size = 18 }: { size?: number }) {
   return <PiCardsThreeFill aria-hidden size={size} />;
+}
+
+// 会の日付。トップページのイベントカード(コンパクト)と同じ字: 年(今年でないときだけ)の下に、月/日(Nunito)と曜日を横に並べる。
+// 右に並ぶイベント名(sm・lineHeight short)と、1行目の高さをそろえる
+export function IntroCardEventDate({ startedAt, now }: { startedAt: string; now: Date }) {
+  const { year, month, day, dayOfWeek } = getCardEventDateParts(startedAt, now);
+  return (
+    <Box w={'4.75rem'} flexShrink={0} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }} data-testid={'card-event-date'}>
+      {/* 年の字の上端を、右のイベント名の1行目の字の上端にそろえる(実測で 1.5px 高かった) */}
+      {year && <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'1'} pt={'1.5px'} mb={'0.5'}>{year}年</Text>}
+      <Text lineHeight={'short'} fontSize={'sm'} whiteSpace={'nowrap'}>
+        <Text as={'span'} fontSize={'lg'} fontFamily={'date'} fontWeight={'extrabold'} letterSpacing={'tight'} lineHeight={'1'}>
+          {month}
+          <Text as={'span'} fontFamily={'body'} fontWeight={'normal'} color={'fg.faint'} mx={'0.5'}>/</Text>
+          {day}
+        </Text>
+        <Text as={'span'} fontSize={'xs'} color={'fg.muted'} ml={'1'}><DayOfWeek dayOfWeek={dayOfWeek} /></Text>
+      </Text>
+    </Box>
+  );
 }

@@ -19,17 +19,16 @@ import { FaXTwitter } from 'react-icons/fa6';
 import { SiFacebook, SiGithub } from 'react-icons/si';
 import { PiCardsThreeLight } from 'react-icons/pi';
 import { CommunityLogo } from '../components/CommunityLogo';
-import { DayOfWeek } from '../components/DayOfWeek';
 import { CalendarAddMenu } from '../components/EventDetailParts';
 import { IntroCardAvatar } from '../components/IntroCardAvatar';
 import { MarkButton } from '../components/MarkButton';
-import { CardBurst, IntroCardStage, PaperCard, PaperSectionLabel, StageHeading, StageNote } from '../components/IntroCardStage';
+import { CardBurst, IntroCardEventDate, IntroCardStage, PaperCard, PaperSectionLabel, StageHeading, StageNote } from '../components/IntroCardStage';
 import '../style.css';
 import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 import { fetchEvent, fetchGroups, fetchUpcomingEvents, GROUPS_SUMMARY_FIELDS } from '../utils/api';
 import { buildEventPagePath } from '../utils/eventPage';
 import { buildGroupPagePath } from '../utils/groupPage';
-import { formatCardEventDate } from '../utils/introCard';
+import { sortCardEvents } from '../utils/introCard';
 import { INTRO_CARD_PATH, isInPlaceWindow } from '../utils/introCardShare';
 import {
   RECEIVED_CARDS_PATH,
@@ -97,7 +96,8 @@ function useCardDetails(card: ReceivedCard | null, now: Date): Details {
       const shownPlace = place && isInPlaceWindow(place, now) ? place : null;
       setDetails({
         isLoading: false,
-        events: events.filter((event): event is ApiEvent => event !== null),
+        // 送られてきた順(選んだ順)ではなく、作る画面と同じ新しい順に並べる
+        events: sortCardEvents(card.events, events.filter((event): event is ApiEvent => event !== null)),
         place,
         groups: card.groups.map((key) => groups.find((group) => group.key === key)).filter((group): group is ApiGroup => group !== undefined),
         nextEvents: pickNextGroupEvents(upcoming, card.groups, now, new Set(shownPlace ? [shownPlace.uid] : [])),
@@ -137,19 +137,11 @@ function StageSectionTitle({ children }: { children: ReactNode }) {
   return <Heading as={'h2'} fontSize={'md'} {...VOICE_HEADING_PROPS} color={'white'}>{children}</Heading>;
 }
 
-function EventDate({ startedAt }: { startedAt: string }) {
-  const { date, dayOfWeek } = formatCardEventDate(startedAt);
-  return (
-    <Text as={'span'} fontSize={'sm'} flexShrink={0} w={'6.5rem'} whiteSpace={'nowrap'}>
-      <Text as={'span'} fontWeight={'bold'}>{date}</Text>(<DayOfWeek dayOfWeek={dayOfWeek} />)
-    </Text>
-  );
-}
-
 function EventTitle({ event }: { event: ApiEvent }) {
   const path = buildEventPagePath(event.uid);
-  const title = <Text as={'span'} fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'}>{event.title}</Text>;
-  return path ? <Link href={path} textDecoration={'none'} _hover={{ textDecoration: 'underline' }} color={'fg.default'}>{title}</Link> : title;
+  // 塊として置く。行内に置くと外側の行の高さ(1.5)に引っぱられ、左の日付と1行目の高さがずれる
+  const title = <Text fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'}>{event.title}</Text>;
+  return path ? <Link href={path} display={'block'} textDecoration={'none'} _hover={{ textDecoration: 'underline' }} color={'fg.default'}>{title}</Link> : title;
 }
 
 function EventMark({ event }: { event: ApiEvent }) {
@@ -267,8 +259,8 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
                 {details.isLoading ? <Box h={'24'} borderRadius={'lg'} bg={'bg.muted'} /> : (
                   <Box as={'ul'} listStyleType={'none'} m={'0'}>
                     {details.events.map((event) => (
-                      <Flex as={'li'} key={event.uid} gap={'2'} py={'2'} borderBottom={'1px solid'} borderColor={'border.subtle'} _last={{ borderBottom: 'none', pb: '0' }}>
-                        <EventDate startedAt={event.started_at} />
+                      <Flex as={'li'} key={event.uid} gap={'3'} py={'2.5'} borderBottom={'1px solid'} borderColor={'border.subtle'} _last={{ borderBottom: 'none', pb: '0' }}>
+                        <IntroCardEventDate startedAt={event.started_at} now={now} />
                         <Box flex={'1'} minW={0}>
                           <EventTitle event={event} />
                           <Keywords event={event} />
@@ -298,8 +290,8 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
           <StageSectionTitle>よく行くコミュニティの次のイベント</StageSectionTitle>
           <Box as={'ul'} listStyleType={'none'} m={'0'} px={'3.5'} borderRadius={'xl'} bg={'whiteAlpha.100'}>
             {details.nextEvents.map((event, index) => (
-              <Flex as={'li'} key={event.uid} gap={'2'} py={'3'} align={'flex-start'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
-                <EventDate startedAt={event.started_at} />
+              <Flex as={'li'} key={event.uid} gap={'3'} py={'3'} align={'flex-start'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
+                <IntroCardEventDate startedAt={event.started_at} now={now} />
                 <Box flex={'1'} minW={0}>
                   <EventTitle event={event} />
                   <Box mt={'2'}><CalendarAddMenu event={event} /></Box>
