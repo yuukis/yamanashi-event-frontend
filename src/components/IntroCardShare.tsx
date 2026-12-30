@@ -142,11 +142,12 @@ export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, is
 
           <Box className={'ic-flip-face ic-flip-back'}>
             <PaperCard bandHeight={'12'}>
-              <Flex gap={'3'} align={'flex-end'} mt={'-6'}>
-                <Box borderRadius={'full'} border={'3px solid white'} flexShrink={0}>
+              {/* アイコンだけを帯にかけ、名前は帯の下から始める(作る画面・読む画面と同じ形) */}
+              <Flex gap={'3'} align={'flex-start'}>
+                <Box mt={'-7'} borderRadius={'full'} border={'4px solid white'} bg={'white'} flexShrink={0}>
                   <IntroCardAvatar name={displayName} imageSrc={avatar} size={12} />
                 </Box>
-                <Box minW={0} pb={'0.5'}>
+                <Box minW={0} pt={'2'}>
                   {displayName && <Text fontSize={'lg'} fontWeight={'bold'} lineHeight={'short'} noOfLines={1}>{displayName}</Text>}
                   {place && <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{place.title} の会場で</Text>}
                 </Box>
