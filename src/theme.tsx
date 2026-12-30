@@ -282,6 +282,17 @@ const theme = extendTheme({
           _hover: { bg: 'bg.surfaceHover', _disabled: { bg: 'bg.surface' } },
           _active: { bg: 'bg.surfaceActive' },
         }),
+        // 自己紹介カードの舞台(夜空の色、src/introCard.css)での主ボタン。primary の濃い青は夜空に沈むので、
+        // 白いピル型に濃い紫の文字にし、まわりに淡い光を付ける。1画面に1つだけ
+        stage: {
+          bg: 'white',
+          color: '#2a1f5c',
+          borderRadius: 'full',
+          fontWeight: 'bold',
+          boxShadow: '0 0 0 4px rgba(255, 255, 255, 0.14), 0 10px 28px rgba(255, 126, 179, 0.45)',
+          _hover: { bg: '#fff1f4', _disabled: { bg: 'white' } },
+          _active: { bg: '#ffe3ea' },
+        },
       },
     },
   },

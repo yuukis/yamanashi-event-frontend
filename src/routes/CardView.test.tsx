@@ -68,7 +68,7 @@ describe('CardView', () => {
     expect(await screen.findByText('やまなし')).toBeInTheDocument();
     expect(await screen.findByText(/□□もくもく会 #41 の会場でもらいました$/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /github\.com\/yamanashi/ })).toHaveAttribute('href', 'https://github.com/yamanashi');
-    expect(screen.getByRole('heading', { name: 'この会に☆' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'いっしょに参加したイベント' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '□□もくもく会 #41 に☆を付ける' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '○○勉強会' })).toHaveAttribute('href', '/groups/a');
     expect(screen.getByText('○○勉強会 #23')).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('CardView', () => {
     expect(fetchIntroCardWithRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('hides "この会に☆" once the place window has passed', async () => {
+  it('hides "いっしょに参加したイベント" once the place window has passed', async () => {
     fetchEvent.mockImplementation(async (uid: string) => ({
       event: uid === 'p1' ? { ...LIVE, started_at: iso(-30 * HOUR), ended_at: iso(-26 * HOUR) } : PAST,
       lastModified: null,
@@ -107,7 +107,7 @@ describe('CardView', () => {
     await renderAt('/card/ABC234');
 
     expect(await screen.findByText(/□□もくもく会 #41 の会場でもらいました$/)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'この会に☆' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'いっしょに参加したイベント' })).not.toBeInTheDocument();
   });
 
   it('says the card can no longer be read without a retry button', async () => {
@@ -133,7 +133,7 @@ describe('CardView', () => {
     const user = userEvent.setup();
     await renderAt('/card/ABC234');
 
-    await user.click(await screen.findByRole('button', { name: '消す' }));
+    await user.click(await screen.findByRole('button', { name: 'このカードを消す' }));
 
     expect(await screen.findByText('もらったカードの一覧')).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.received-cards.v1') ?? '{}').cards).toEqual([]);

@@ -8,6 +8,7 @@ import {
   formatPlaceStart,
   formatRemaining,
   getPlaceCandidates,
+  getRemainingRatio,
 } from './introCardShare';
 import { EMPTY_INTRO_CARD } from './introCard';
 import type { ApiEvent } from '../types/events';
@@ -135,5 +136,16 @@ describe('buildIntroCardPayload avatar', () => {
   it('sends a valid avatar and drops anything else', () => {
     expect(buildIntroCardPayload({ ...EMPTY_INTRO_CARD, avatar: jpeg }, null)).toHaveProperty('avatar', jpeg);
     expect(buildIntroCardPayload({ ...EMPTY_INTRO_CARD, avatar: 'data:image/svg+xml;base64,PHN2Zz4=' }, null)).not.toHaveProperty('avatar');
+  });
+});
+
+describe('getRemainingRatio', () => {
+  const now = new Date('2026-12-30T21:00:00+09:00');
+
+  it('is the share of the ten minutes left, between 0 and 1', () => {
+    expect(getRemainingRatio('2026-12-30T21:10:00+09:00', now)).toBe(1);
+    expect(getRemainingRatio('2026-12-30T21:05:00+09:00', now)).toBe(0.5);
+    expect(getRemainingRatio('2026-12-30T20:59:00+09:00', now)).toBe(0);
+    expect(getRemainingRatio('2026-12-30T21:20:00+09:00', now)).toBe(1);
   });
 });

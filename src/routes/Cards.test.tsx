@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { renderWithChakra } from '../test/test-utils';
@@ -33,7 +33,7 @@ describe('Cards', () => {
     setReceivedCardPlaceTitle('BBBBBB', '□□もくもく会 #41');
     renderCards();
 
-    const links = screen.getAllByRole('link');
+    const links = within(screen.getByRole('main')).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['やまなし', 'ふじ']);
     expect(links[0]).toHaveAttribute('href', '/card/BBBBBB');
     expect(screen.getByText('12/30 21:40・□□もくもく会 #41 の会場で')).toBeInTheDocument();

@@ -10,12 +10,13 @@ type IntroCardAvatarProps = {
   name: string;
   // 本人が選んだ画像(data: URL)
   imageSrc?: string | null;
-  size?: number;
+  // Chakra の大きさの段階(10・12・14・16・20 など)。段階にない数は px になってしまう
+  size?: 10 | 12 | 14 | 16 | 20;
 };
 
 // 自己紹介カードのアイコン。画像があれば丸の中に出し、無いときと読めなかったときは
 // 頭文字(なまえが無いときは人の形の印)
-export function IntroCardAvatar({ name, imageSrc = null, size = 13 }: IntroCardAvatarProps) {
+export function IntroCardAvatar({ name, imageSrc = null, size = 14 }: IntroCardAvatarProps) {
   const initial = getAvatarInitial(name);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const showImage = Boolean(imageSrc) && imageSrc !== failedSrc;
@@ -29,7 +30,7 @@ export function IntroCardAvatar({ name, imageSrc = null, size = 13 }: IntroCardA
           color={initial ? 'fg.default' : 'fg.muted'}
           align={'center'}
           justify={'center'}
-          fontSize={size >= 13 ? '2xl' : 'lg'}
+          fontSize={size >= 14 ? '2xl' : 'lg'}
           {...VOICE_HEADING_PROPS}
           aria-hidden
           >
@@ -90,7 +91,7 @@ export function IntroCardAvatarPicker({ name, imageSrc, onChange }: AvatarPicker
            >
         <IntroCardAvatar name={name} imageSrc={imageSrc || null} />
         {!imageSrc && (
-          <Flex position={'absolute'} right={'-1'} bottom={'-1'} boxSize={'6'} borderRadius={'full'} bg={'fg.primary'} color={'fg.inverted'} align={'center'} justify={'center'} border={'2px solid'} borderColor={'bg.surface'} aria-hidden>
+          <Flex position={'absolute'} right={'-1'} bottom={'-1'} boxSize={'6'} borderRadius={'full'} bg={'#5b3fd1'} color={'white'} align={'center'} justify={'center'} border={'2px solid'} borderColor={'bg.surface'} aria-hidden>
             <FiCamera size={12} />
           </Flex>
         )}

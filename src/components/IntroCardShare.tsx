@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Badge, Box, Button, Flex, HStack, Radio, RadioGroup, Stack, Text, Wrap, WrapItem } from '@chakra-ui/react';
+import { Badge, Box, Button, Flex, HStack, Radio, RadioGroup, Stack, Text } from '@chakra-ui/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { CommunityLogo } from './CommunityLogo';
-import { DayOfWeek } from './DayOfWeek';
 import { IntroCardAvatar } from './IntroCardAvatar';
-import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
-import { formatCardEventDate, normalizeIntroCardName } from '../utils/introCard';
-import { buildIntroCardUrl, formatPlaceStart, formatRemaining, type PlaceCandidate, type PlaceTiming } from '../utils/introCardShare';
+import { PaperCard, StageHeading } from './IntroCardStage';
+import { VOICE_HEADING_PROPS } from '../voiceText';
+import { normalizeIntroCardName } from '../utils/introCard';
+import { buildIntroCardUrl, formatPlaceStart, formatRemaining, getRemainingRatio, type PlaceCandidate, type PlaceTiming } from '../utils/introCardShare';
 import { useWakeLock } from '../utils/wakeLock';
-import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
+import type { ApiEvent, ApiGroup } from '../types/events';
 
 // 「どれにも参加していない」の値
 export const NO_PLACE = 'none';
@@ -31,44 +31,49 @@ type PlacePickerProps = {
 export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onBack }: PlacePickerProps) {
   const [value, setValue] = useState<string | null>(null);
   return (
-    <Stack spacing={'5'}>
-      <Text as={'h2'} fontSize={'xl'} {...VOICE_HEADING_PROPS} color={'fg.default'}>いま参加しているイベントは？</Text>
+    <Stack spacing={'6'}>
+      <StageHeading as={'h2'}>いま参加している<br />イベントは？</StageHeading>
       <RadioGroup value={value ?? undefined} onChange={setValue}>
         <Stack spacing={'2'}>
-          {[...candidates.map(({ event, timing }) => ({ key: event.uid, event, timing })), { key: NO_PLACE, event: null, timing: null }].map(({ key, event, timing }) => (
+          {[...candidates.map(({ event, timing }) => ({ key: event.uid, event, timing })), { key: NO_PLACE, event: null, timing: null }].map(({ key, event, timing }, index) => (
             <Box as={'label'}
                  key={key}
+                 className={'ic-rise'}
+                 style={{ animationDelay: `${0.08 * index}s` }}
                  display={'flex'}
                  alignItems={'center'}
                  gap={'3'}
-                 p={'3'}
-                 bg={'bg.surface'}
+                 p={'3.5'}
+                 bg={value === key ? 'whiteAlpha.200' : 'whiteAlpha.100'}
                  border={'1px solid'}
-                 borderColor={value === key ? 'fg.primary' : 'border.default'}
+                 borderColor={value === key ? '#ff9a8b' : 'whiteAlpha.300'}
+                 boxShadow={value === key ? '0 0 0 3px rgba(255, 154, 139, 0.25)' : undefined}
                  borderRadius={'xl'}
                  cursor={'pointer'}
+                 transition={'background 0.15s, border-color 0.15s, box-shadow 0.15s'}
+                 _hover={{ bg: 'whiteAlpha.200' }}
                  >
-              <Radio value={key} />
+              <Radio value={key} colorScheme={'pink'} />
               {event && timing ? (
                 <Box minW={0}>
-                  <HStack spacing={'2'} fontSize={'xs'} color={'fg.muted'}>
+                  <HStack spacing={'2'} fontSize={'xs'} color={'whiteAlpha.800'}>
                     <Badge colorScheme={TIMING_LABELS[timing].colorScheme} variant={'subtle'}>{TIMING_LABELS[timing].label}</Badge>
                     <Text as={'span'} fontWeight={'bold'}>{formatPlaceStart(event.started_at, now)}</Text>
                   </HStack>
-                  <Text fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'} mt={'1'} noOfLines={2}>{event.title}</Text>
+                  <Text fontSize={'sm'} fontWeight={'bold'} color={'white'} lineHeight={'short'} mt={'1'} noOfLines={2}>{event.title}</Text>
                 </Box>
               ) : (
-                <Text fontSize={'sm'} fontWeight={'bold'}>どれにも参加していない</Text>
+                <Text fontSize={'sm'} fontWeight={'bold'} color={'white'}>どれにも参加していない</Text>
               )}
             </Box>
           ))}
         </Stack>
       </RadioGroup>
-      <Stack spacing={'2'}>
-        <Button variant={'primary'} size={'lg'} isDisabled={value === null} isLoading={isIssuing} onClick={() => onSubmit(value === NO_PLACE ? null : value)}>
+      <Stack spacing={'3'}>
+        <Button variant={'stage'} size={'lg'} isDisabled={value === null} isLoading={isIssuing} onClick={() => onSubmit(value === NO_PLACE ? null : value)}>
           QR を出す
         </Button>
-        <Button variant={'ghost'} size={'sm'} onClick={onBack} fontWeight={'normal'}>カードに戻る</Button>
+        <Button variant={'ghost'} size={'sm'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'}>カードに戻る</Button>
       </Stack>
     </Stack>
   );
@@ -88,7 +93,6 @@ type ShowCardProps = {
   name: string;
   avatar: string | null;
   groups: ApiGroup[];
-  events: EventWithGroup[];
   place: ApiEvent | null;
   code: string;
   expiresAt: string;
@@ -97,64 +101,77 @@ type ShowCardProps = {
   onBack: () => void;
 };
 
-// 相手に向ける画面。カードの中身と、大きな QR と残り時間
-export function IntroCardShow({ name, avatar, groups, events, place, code, expiresAt, isIssuing, onReissue, onBack }: ShowCardProps) {
+// 残り時間の帯。残り1分を切ったら色を変える
+function RemainingBar({ ratio }: { ratio: number }) {
+  return (
+    <Box w={'full'} h={'1.5'} bg={'bg.muted'} borderRadius={'full'} overflow={'hidden'} aria-hidden>
+      <Box className={`ic-timer${ratio > 0.1 ? ' ic-band' : ''}`} h={'full'} w={`${ratio * 100}%`} bg={ratio > 0.1 ? undefined : 'impact.500'} borderRadius={'full'} />
+    </Box>
+  );
+}
+
+// 相手に向ける画面。カードが裏返って、大きな QR と残り時間の面が出る。
+// 画面の文は、のぞきこんで読む相手に向けて書く
+export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, isIssuing, onReissue, onBack }: ShowCardProps) {
   useWakeLock();
   const now = useSecondTicker();
   const remaining = formatRemaining(expiresAt, now);
+  const ratio = getRemainingRatio(expiresAt, now);
   const displayName = normalizeIntroCardName(name);
 
   return (
     <Stack spacing={'5'}>
-      <Stack spacing={'4'} bg={'bg.surface'} borderRadius={'2xl'} boxShadow={'md'} p={{ base: '4', md: '5' }}>
-        <Flex gap={'3'} align={'center'}>
-          <IntroCardAvatar name={displayName} imageSrc={avatar} />
-          <Box minW={0}>
-            {displayName && <Text fontSize={'lg'} fontWeight={'bold'} noOfLines={1}>{displayName}</Text>}
-            {place && <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{place.title} の会場で</Text>}
+      <Box className={'ic-flip'}>
+        <Box className={'ic-flip-inner'}>
+          {/* 表の面。裏返る前に一瞬だけ見える */}
+          <Box className={'ic-flip-face ic-flip-front'} aria-hidden>
+            <PaperCard h={'full'} bandHeight={'24'}>
+              <Flex direction={'column'} align={'center'} gap={'3'} mt={'-12'}>
+                <Box borderRadius={'full'} border={'4px solid white'}>
+                  <IntroCardAvatar name={displayName} imageSrc={avatar} size={20} />
+                </Box>
+                {displayName && <Text fontSize={'2xl'} fontWeight={'bold'}>{displayName}</Text>}
+                {groups.length > 0 && (
+                  <HStack spacing={'1.5'}>
+                    {groups.map((group) => <CommunityLogo key={group.key} imageUrl={group.image_url} name={group.title} size={32} />)}
+                  </HStack>
+                )}
+              </Flex>
+            </PaperCard>
           </Box>
-        </Flex>
-        {groups.length > 0 && (
-          <Wrap spacing={'1.5'}>
-            {groups.map((group) => (
-              <WrapItem key={group.key}>
-                <HStack spacing={'1.5'} h={'7'} pl={'1'} pr={'2.5'} borderRadius={'full'} bg={'bg.muted'}>
-                  <CommunityLogo imageUrl={group.image_url} name={group.title} size={20} />
-                  <Text fontSize={'xs'} fontWeight={'bold'} noOfLines={1}>{group.title}</Text>
-                </HStack>
-              </WrapItem>
-            ))}
-          </Wrap>
-        )}
-        {events.length > 0 && (
-          <Box as={'ul'} listStyleType={'none'} m={'0'}>
-            {events.map((event) => {
-              const { date, dayOfWeek } = formatCardEventDate(event.started_at);
-              return (
-                <Flex as={'li'} key={event.uid} gap={'2'} py={'1'} fontSize={'xs'}>
-                  <Text flexShrink={0} w={'5.5rem'} whiteSpace={'nowrap'} color={'fg.muted'}>
-                    {date}(<DayOfWeek dayOfWeek={dayOfWeek} />)
-                  </Text>
-                  <Text fontWeight={'bold'} noOfLines={1}>{event.title}</Text>
-                </Flex>
-              );
-            })}
+
+          <Box className={'ic-flip-face ic-flip-back'}>
+            <PaperCard bandHeight={'12'}>
+              <Flex gap={'3'} align={'flex-end'} mt={'-6'}>
+                <Box borderRadius={'full'} border={'3px solid white'} flexShrink={0}>
+                  <IntroCardAvatar name={displayName} imageSrc={avatar} size={12} />
+                </Box>
+                <Box minW={0} pb={'0.5'}>
+                  {displayName && <Text fontSize={'lg'} fontWeight={'bold'} lineHeight={'short'} noOfLines={1}>{displayName}</Text>}
+                  {place && <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{place.title} の会場で</Text>}
+                </Box>
+              </Flex>
+              <Flex direction={'column'} align={'center'} gap={'4'} pt={'5'}>
+                <Box opacity={remaining ? 1 : 0.12} aria-hidden={!remaining} transition={'opacity 0.3s'}>
+                  <QRCodeSVG value={buildIntroCardUrl(code)} size={232} marginSize={2} title={remaining ? 'カードの QR コード' : undefined} />
+                </Box>
+                {remaining ? (
+                  <Stack spacing={'2'} w={'full'} maxW={'232px'} align={'center'}>
+                    <Text fontSize={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>スマホのカメラで読んでください</Text>
+                    <RemainingBar ratio={ratio} />
+                    <Text fontSize={'xs'} color={'fg.muted'} aria-live={'off'}>
+                      あと <Text as={'span'} fontWeight={'bold'} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }}>{remaining}</Text>
+                    </Text>
+                  </Stack>
+                ) : (
+                  <Button variant={'primary'} isLoading={isIssuing} onClick={onReissue}>QR を出し直す</Button>
+                )}
+              </Flex>
+            </PaperCard>
           </Box>
-        )}
-        <Flex direction={'column'} align={'center'} gap={'3'} pt={'2'}>
-          <Box p={'3'} bg={'white'} borderRadius={'xl'} opacity={remaining ? 1 : 0.15} aria-hidden={!remaining}>
-            <QRCodeSVG value={buildIntroCardUrl(code)} size={220} title={remaining ? 'カードの QR コード' : undefined} />
-          </Box>
-          {remaining ? (
-            <Text fontSize={'sm'} color={'fg.muted'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} aria-live={'off'}>
-              あと <Text as={'span'} fontWeight={'bold'} color={'fg.default'}>{remaining}</Text>
-            </Text>
-          ) : (
-            <Button variant={'primary'} isLoading={isIssuing} onClick={onReissue}>QR を出し直す</Button>
-          )}
-        </Flex>
-      </Stack>
-      <Button variant={'ghost'} size={'sm'} onClick={onBack} fontWeight={'normal'}>カードに戻る</Button>
+        </Box>
+      </Box>
+      <Button variant={'ghost'} size={'sm'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'}>カードに戻る</Button>
     </Stack>
   );
 }

@@ -119,6 +119,15 @@ export function formatRemaining(expiresAt: string, now: Date): string | null {
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, '0')}`;
 }
 
+// QR が読める時間(sync-backend と同じ10分)
+export const INTRO_CARD_TTL_MS = 10 * 60 * 1000;
+
+// 残り時間の割合(0〜1)。残り時間の帯の長さに使う
+export function getRemainingRatio(expiresAt: string, now: Date): number {
+  const remainingMs = new Date(expiresAt).getTime() - now.getTime();
+  return Math.min(1, Math.max(0, remainingMs / INTRO_CARD_TTL_MS));
+}
+
 const TIME_FORMAT = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
 const DAY_FORMAT = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric' });
 

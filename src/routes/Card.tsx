@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   Box,
   Button,
-  Container,
   Flex,
   HStack,
   IconButton,
@@ -15,14 +14,13 @@ import {
   WrapItem,
 } from '@chakra-ui/react';
 import { FiArrowRight, FiPlus, FiX } from 'react-icons/fi';
-import { SiteFooter, SiteHeader } from '../components/Site';
 import { CommunityLogo } from '../components/CommunityLogo';
 import { DayOfWeek } from '../components/DayOfWeek';
 import { ErrorEventBody } from '../components/ErrorEventBody';
 import { IntroCardAvatarPicker } from '../components/IntroCardAvatar';
 import { IntroCardEventSheet, IntroCardGroupSheet } from '../components/IntroCardSheets';
 import { IntroCardPlacePicker, IntroCardShow } from '../components/IntroCardShare';
-import { PageIntro } from '../components/PageLayout';
+import { CardStackIcon, IntroCardStage, PaperCard, PaperSectionLabel, StageAlert, StageHeading } from '../components/IntroCardStage';
 import '../style.css';
 import {
   INTRO_CARD_MAX_EVENTS,
@@ -52,7 +50,6 @@ import { fetchEvents } from '../utils/api';
 import { RECEIVED_CARDS_PATH, loadReceivedCards } from '../utils/introCardReceived';
 import { getPickableEvents } from '../utils/introCardPicker';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
-import { CONTENT_MAX_W } from '../utils/layout';
 import { loadSearchData, type SearchData } from '../utils/searchData';
 import { useNoIndex } from '../utils/useNoIndex';
 import { SITE_NAME } from '../utils/site';
@@ -65,35 +62,17 @@ type Step =
   | { kind: 'place'; candidates: PlaceCandidate<ApiEvent>[] }
   | { kind: 'show'; place: ApiEvent | null; issued: IntroCardIssueResult };
 
-const CARD_MAX_W = '30rem';
-
-// 見出しの横の数(2/5)。読み上げでは「2件(5件まで)」
-function CountBadge({ count, max }: { count: number; max: number }) {
-  return (
-    <Text as={'span'} fontSize={'xs'} fontWeight={'bold'} color={'fg.subtle'} aria-label={`${count}件(${max}件まで)`}>
-      {count}/{max}
-    </Text>
-  );
-}
-
-function CardSectionLabel({ children, count, max }: { children: string; count: number; max: number }) {
-  return (
-    <HStack spacing={'2'} align={'baseline'}>
-      <Text as={'h2'} fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>{children}</Text>
-      <CountBadge count={count} max={max} />
-    </HStack>
-  );
-}
-
+// 足すボタン。点線のピル型で「ここに入る」と分かるようにする
 function AddButton({ onClick, children }: { onClick: () => void; children: string }) {
   return (
     <Button size={'sm'}
             variant={'outline'}
             borderStyle={'dashed'}
-            borderColor={'fg.primary'}
-            color={'fg.primary'}
-            bg={'bg.primarySubtle'}
-            _hover={{ bg: 'bg.primaryMuted' }}
+            borderColor={'#c9b8ff'}
+            color={'#5b3fd1'}
+            bg={'#f6f2ff'}
+            _hover={{ bg: '#ede6ff' }}
+            _active={{ bg: '#e2d8ff' }}
             borderRadius={'full'}
             leftIcon={<FiPlus aria-hidden />}
             onClick={onClick}
@@ -229,24 +208,26 @@ function Card() {
   const isEventsFull = (card?.events.length ?? 0) >= INTRO_CARD_MAX_EVENTS;
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
-      <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <Container maxW={CARD_MAX_W} px={'4'} pt={{ base: '6', md: '10' }} pb={'12'} flex={'1'}>
-        <PageIntro title={'自己紹介カード'} />
-        <Box as={'main'} mt={'5'}>
-          {load.errorMessage ? <ErrorEventBody message={load.errorMessage} /> : !card ? (
-            <Skeleton h={'28rem'} borderRadius={'2xl'} />
+    <>
+      <IntroCardStage>
+        <Box as={'main'}>
+          {load.errorMessage ? (
+            <PaperCard><Box pt={'4'}><ErrorEventBody message={load.errorMessage} /></Box></PaperCard>
+          ) : !card ? (
+            <Stack spacing={'6'}>
+              <StageHeading>自己紹介カード</StageHeading>
+              <Skeleton h={'28rem'} borderRadius={'2xl'} startColor={'whiteAlpha.100'} endColor={'whiteAlpha.300'} />
+            </Stack>
           ) : step.kind === 'place' ? (
             <Stack spacing={'3'}>
               <IntroCardPlacePicker candidates={step.candidates} now={new Date()} isIssuing={isIssuing} onSubmit={submitPlace} onBack={backToEdit} />
-              {issueErrorMessage && <Text role={'alert'} fontSize={'sm'} color={'fg.error'} textAlign={'center'}>{issueErrorMessage}</Text>}
+              {issueErrorMessage && <StageAlert>{issueErrorMessage}</StageAlert>}
             </Stack>
           ) : step.kind === 'show' ? (
             <Stack spacing={'3'}>
               <IntroCardShow name={card.name}
                              avatar={card.avatar || null}
                              groups={cardGroups}
-                             events={cardEvents}
                              place={step.place}
                              code={step.issued.code}
                              expiresAt={step.issued.expiresAt}
@@ -254,111 +235,119 @@ function Card() {
                              onReissue={() => void issue(step.place)}
                              onBack={backToEdit}
                              />
-              {issueErrorMessage && <Text role={'alert'} fontSize={'sm'} color={'fg.error'} textAlign={'center'}>{issueErrorMessage}</Text>}
+              {issueErrorMessage && <StageAlert>{issueErrorMessage}</StageAlert>}
             </Stack>
           ) : (
-            <Stack spacing={'5'}>
-              <Stack spacing={'5'} bg={'bg.surface'} borderRadius={'2xl'} boxShadow={'md'} p={{ base: '4', md: '5' }}>
-                <Flex gap={'3'} align={'center'}>
-                  <IntroCardAvatarPicker name={card.name} imageSrc={card.avatar} onChange={(avatar) => update({ avatar })} />
-                  <Stack spacing={'1'} flex={'1'} minW={0}>
-                    <Input value={card.name}
-                           onChange={(e) => update({ name: limitIntroCardNameInput(e.target.value) })}
-                           onBlur={() => update({ name: normalizeIntroCardName(card.name) })}
-                           placeholder={'なまえ'}
-                           aria-label={'なまえ'}
-                           fontSize={'lg'}
-                           fontWeight={'bold'}
-                           borderStyle={'dashed'}
-                           borderColor={'border.strong'}
-                           />
-                    {isEditingUrl || profileUrl ? (
-                      <Input value={profileUrl}
-                             onChange={(e) => update({ profileUrl: e.target.value.trim() })}
-                             onBlur={() => setIsEditingUrl(false)}
-                             autoFocus={isEditingUrl && !profileUrl}
-                             type={'url'}
-                             inputMode={'url'}
-                             placeholder={'https://github.com/…'}
-                             aria-label={'プロフィールの URL'}
-                             isInvalid={isUrlInvalid}
-                             size={'sm'}
-                             borderStyle={'dashed'}
+            <Stack spacing={'7'}>
+              <StageHeading>自己紹介カード</StageHeading>
+              <PaperCard className={'ic-deal-in'}>
+                <Stack spacing={'6'}>
+                  <Flex gap={'3'} align={'flex-start'}>
+                    <Box mt={'-8'} borderRadius={'full'} border={'4px solid white'} bg={'white'} flexShrink={0}>
+                      <IntroCardAvatarPicker name={card.name} imageSrc={card.avatar} onChange={(avatar) => update({ avatar })} />
+                    </Box>
+                    <Stack spacing={'1.5'} flex={'1'} minW={0} pt={'2'}>
+                      <Input value={card.name}
+                             onChange={(e) => update({ name: limitIntroCardNameInput(e.target.value) })}
+                             onBlur={() => update({ name: normalizeIntroCardName(card.name) })}
+                             placeholder={'なまえ'}
+                             aria-label={'なまえ'}
+                             variant={'flushed'}
+                             fontSize={'xl'}
+                             fontWeight={'bold'}
+                             borderBottomStyle={'dashed'}
                              borderColor={'border.strong'}
+                             focusBorderColor={'#9b7bff'}
                              />
-                    ) : (
-                      <Button variant={'link'} size={'sm'} alignSelf={'flex-start'} color={'fg.primary'} textDecoration={'none'} leftIcon={<FiPlus aria-hidden />} onClick={() => setIsEditingUrl(true)}>
-                        プロフィールの URL
-                      </Button>
-                    )}
-                  </Stack>
-                </Flex>
+                      {isEditingUrl || profileUrl ? (
+                        <Input value={profileUrl}
+                               onChange={(e) => update({ profileUrl: e.target.value.trim() })}
+                               onBlur={() => setIsEditingUrl(false)}
+                               autoFocus={isEditingUrl && !profileUrl}
+                               type={'url'}
+                               inputMode={'url'}
+                               placeholder={'https://github.com/…'}
+                               aria-label={'プロフィールの URL'}
+                               isInvalid={isUrlInvalid}
+                               variant={'flushed'}
+                               size={'sm'}
+                               borderBottomStyle={'dashed'}
+                               borderColor={'border.strong'}
+                               focusBorderColor={'#9b7bff'}
+                               />
+                      ) : (
+                        <Button variant={'link'} size={'sm'} alignSelf={'flex-start'} color={'#5b3fd1'} textDecoration={'none'} leftIcon={<FiPlus aria-hidden />} onClick={() => setIsEditingUrl(true)}>
+                          プロフィールの URL
+                        </Button>
+                      )}
+                    </Stack>
+                  </Flex>
 
-                <Stack spacing={'2'}>
-                  <CardSectionLabel count={card.groups.length} max={INTRO_CARD_MAX_GROUPS}>よく行くコミュニティ</CardSectionLabel>
-                  <Wrap spacing={'1.5'}>
-                    {card.groups.map((key) => {
-                      const group = groupsByKey.get(key);
-                      const name = group?.title ?? key;
-                      return (
-                        <WrapItem key={key}>
-                          <HStack spacing={'1.5'} h={'8'} pl={'1'} pr={'0.5'} borderRadius={'full'} bg={'bg.muted'}>
-                            <CommunityLogo imageUrl={group?.image_url} name={name} size={22} />
-                            <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={1}>{name}</Text>
-                            <IconButton aria-label={`${name} を外す`} icon={<FiX />} size={'xs'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleGroup(key)} />
-                          </HStack>
+                  <Stack spacing={'2.5'}>
+                    <PaperSectionLabel count={card.groups.length} max={INTRO_CARD_MAX_GROUPS}>よく行くコミュニティ</PaperSectionLabel>
+                    <Wrap spacing={'1.5'}>
+                      {card.groups.map((key) => {
+                        const group = groupsByKey.get(key);
+                        const name = group?.title ?? key;
+                        return (
+                          <WrapItem key={key} className={'ic-pop'}>
+                            <HStack spacing={'1.5'} h={'8'} pl={'1'} pr={'0.5'} borderRadius={'full'} bg={'bg.muted'}>
+                              <CommunityLogo imageUrl={group?.image_url} name={name} size={22} />
+                              <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={1}>{name}</Text>
+                              <IconButton aria-label={`${name} を外す`} icon={<FiX />} size={'xs'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleGroup(key)} />
+                            </HStack>
+                          </WrapItem>
+                        );
+                      })}
+                      {card.groups.length < INTRO_CARD_MAX_GROUPS && (
+                        <WrapItem>
+                          <AddButton onClick={() => setSheet('groups')}>コミュニティを選ぶ</AddButton>
                         </WrapItem>
-                      );
-                    })}
-                    {card.groups.length < INTRO_CARD_MAX_GROUPS && (
-                      <WrapItem>
-                        <AddButton onClick={() => setSheet('groups')}>選ぶ</AddButton>
-                      </WrapItem>
-                    )}
-                  </Wrap>
-                </Stack>
+                      )}
+                    </Wrap>
+                  </Stack>
 
-                <Stack spacing={'1'}>
-                  <CardSectionLabel count={card.events.length} max={INTRO_CARD_MAX_EVENTS}>最近参加した会</CardSectionLabel>
-                  <Box as={'ul'} listStyleType={'none'} m={'0'}>
-                    {cardEvents.map((event) => {
-                      const { date, dayOfWeek } = formatCardEventDate(event.started_at);
-                      return (
-                        <Flex as={'li'} key={event.uid} align={'center'} gap={'2'} py={'1.5'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
-                          <Text fontSize={'sm'} flexShrink={0} w={'6.5rem'} whiteSpace={'nowrap'}>
-                            <Text as={'span'} fontWeight={'bold'}>{date}</Text>(<DayOfWeek dayOfWeek={dayOfWeek} />)
-                          </Text>
-                          <Text flex={'1'} minW={0} fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'} noOfLines={2}>{event.title}</Text>
-                          <IconButton aria-label={`${event.title} を外す`} icon={<FiX />} size={'sm'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleEvent(event.uid)} />
-                        </Flex>
-                      );
-                    })}
-                  </Box>
-                  <Box pt={'2'}>
-                    <AddButton onClick={() => setSheet('events')}>{isEventsFull ? '入れ替える' : '参加した会'}</AddButton>
-                  </Box>
+                  <Stack spacing={'1.5'}>
+                    <PaperSectionLabel count={card.events.length} max={INTRO_CARD_MAX_EVENTS}>最近参加したイベント</PaperSectionLabel>
+                    <Box as={'ul'} listStyleType={'none'} m={'0'}>
+                      {cardEvents.map((event) => {
+                        const { date, dayOfWeek } = formatCardEventDate(event.started_at);
+                        return (
+                          <Flex as={'li'} key={event.uid} className={'ic-pop'} align={'center'} gap={'2'} py={'1.5'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
+                            <Text fontSize={'sm'} flexShrink={0} w={'6.5rem'} whiteSpace={'nowrap'}>
+                              <Text as={'span'} fontWeight={'bold'}>{date}</Text>(<DayOfWeek dayOfWeek={dayOfWeek} />)
+                            </Text>
+                            <Text flex={'1'} minW={0} fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'} noOfLines={2}>{event.title}</Text>
+                            <IconButton aria-label={`${event.title} を外す`} icon={<FiX />} size={'sm'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleEvent(event.uid)} />
+                          </Flex>
+                        );
+                      })}
+                    </Box>
+                    <Box pt={'1.5'}>
+                      <AddButton onClick={() => setSheet('events')}>{isEventsFull ? '入れ替える' : 'イベントを選ぶ'}</AddButton>
+                    </Box>
+                  </Stack>
+                  <VisuallyHidden aria-live={'polite'}>{`イベント ${card.events.length}件、コミュニティ ${card.groups.length}件`}</VisuallyHidden>
                 </Stack>
-                <VisuallyHidden aria-live={'polite'}>{`会 ${card.events.length}件、コミュニティ ${card.groups.length}件`}</VisuallyHidden>
-              </Stack>
+              </PaperCard>
               {isIntroCardShareAvailable() && (
                 <Stack spacing={'2'}>
-                  <Button variant={'primary'} size={'lg'} rightIcon={<FiArrowRight aria-hidden />} isLoading={isIssuing} onClick={() => void startShowing()}>
+                  <Button variant={'stage'} size={'lg'} h={'14'} fontSize={'lg'} rightIcon={<FiArrowRight aria-hidden />} isLoading={isIssuing} onClick={() => void startShowing()}>
                     カードを見せる
                   </Button>
-                  {issueErrorMessage && <Text role={'alert'} fontSize={'sm'} color={'fg.error'} textAlign={'center'}>{issueErrorMessage}</Text>}
+                  {issueErrorMessage && <StageAlert>{issueErrorMessage}</StageAlert>}
                 </Stack>
               )}
               <Flex justify={'center'}>
-                <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'more'} size={'sm'}>
+                <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'ghost'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'} borderRadius={'full'} leftIcon={<CardStackIcon />}>
                   もらったカード
-                  {receivedCount > 0 && <Text as={'span'} ml={'1.5'} color={'fg.muted'}>{receivedCount}</Text>}
+                  {receivedCount > 0 && <Text as={'span'} ml={'1.5'} px={'2'} borderRadius={'full'} bg={'whiteAlpha.200'} fontWeight={'bold'} fontSize={'xs'}>{receivedCount}</Text>}
                 </Button>
               </Flex>
             </Stack>
           )}
         </Box>
-      </Container>
-      <SiteFooter />
+      </IntroCardStage>
 
       {card && load.data && (
         <>
@@ -381,7 +370,7 @@ function Card() {
                                />
         </>
       )}
-    </Box>
+    </>
   );
 }
 

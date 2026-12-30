@@ -92,8 +92,8 @@ describe('Card', () => {
     const user = userEvent.setup();
     await renderCard();
 
-    await user.click(await screen.findByRole('button', { name: '参加した会' }));
-    const sheet = await screen.findByRole('dialog', { name: '参加した会' });
+    await user.click(await screen.findByRole('button', { name: 'イベントを選ぶ' }));
+    const sheet = await screen.findByRole('dialog', { name: '参加したイベント' });
     await user.click(within(sheet).getByRole('button', { name: '足す: ○○勉強会 #22' }));
 
     expect(within(sheet).getByRole('button', { name: '外す: ○○勉強会 #22' })).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('Card', () => {
     const user = userEvent.setup();
     await renderCard();
 
-    await user.click(await screen.findByRole('button', { name: '選ぶ' }));
+    await user.click(await screen.findByRole('button', { name: 'コミュニティを選ぶ' }));
     const sheet = await screen.findByRole('dialog', { name: 'よく行くコミュニティ' });
     await user.click(within(sheet).getByRole('button', { name: '足す: ☆☆LT会' }));
     await user.click(within(sheet).getByRole('button', { name: /できた/ }));

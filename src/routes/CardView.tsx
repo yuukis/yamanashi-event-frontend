@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   Box,
   Button,
-  Container,
   Flex,
   HStack,
   Heading,
@@ -18,13 +17,13 @@ import {
 import { FiArrowRight, FiExternalLink } from 'react-icons/fi';
 import { FaXTwitter } from 'react-icons/fa6';
 import { SiFacebook, SiGithub } from 'react-icons/si';
-import { SiteFooter, SiteHeader } from '../components/Site';
+import { PiCardsThreeLight } from 'react-icons/pi';
 import { CommunityLogo } from '../components/CommunityLogo';
 import { DayOfWeek } from '../components/DayOfWeek';
 import { CalendarAddMenu } from '../components/EventDetailParts';
 import { IntroCardAvatar } from '../components/IntroCardAvatar';
 import { MarkButton } from '../components/MarkButton';
-import { PageIntro } from '../components/PageLayout';
+import { CardBurst, IntroCardStage, PaperCard, PaperSectionLabel, StageHeading, StageNote } from '../components/IntroCardStage';
 import '../style.css';
 import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 import { fetchEvent, fetchGroups, fetchUpcomingEvents, GROUPS_SUMMARY_FIELDS } from '../utils/api';
@@ -47,14 +46,11 @@ import {
 } from '../utils/introCardReceived';
 import { markEvent, unmarkEvent } from '../utils/markedEvents';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents, updateMarkedEventsData } from '../utils/markedEventsStore';
-import { CONTENT_MAX_W } from '../utils/layout';
 import { useNoIndex } from '../utils/useNoIndex';
 import { getProfileService, type ProfileService } from '../utils/profileService';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
 import type { ApiEvent, ApiGroup } from '../types/events';
-
-const CARD_MAX_W = '30rem';
 
 type ReadState =
   | { kind: 'loading' }
@@ -136,8 +132,9 @@ function ProfileServiceMark({ profileUrl }: { profileUrl: string }) {
   );
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
-  return <Heading as={'h2'} fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>{children}</Heading>;
+// 舞台の上の見出し(カードの外の、読む人に向けた案内)
+function StageSectionTitle({ children }: { children: ReactNode }) {
+  return <Heading as={'h2'} fontSize={'md'} {...VOICE_HEADING_PROPS} color={'white'}>{children}</Heading>;
 }
 
 function EventDate({ startedAt }: { startedAt: string }) {
@@ -205,6 +202,8 @@ function useReceivedAvatar(code: string, received: string | null | undefined): s
 
 function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: ReceivedCard; avatar?: string | null; onRemove: () => void }) {
   const avatar = useReceivedAvatar(card.code, receivedAvatar);
+  // いま受け取ったばかりのカードだけ、届く演出をする(一覧から開き直したときはしない)
+  const [isNew] = useState(() => receivedAvatar !== undefined);
   const [now] = useState(() => new Date());
   const details = useCardDetails(card, now);
   const livePlace = details.place && isInPlaceWindow(details.place, now) ? details.place : null;
@@ -217,115 +216,129 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
   }, [card.code, details.place]);
 
   return (
-    <Stack spacing={'5'}>
-      <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'fg.secondary'} bg={'bg.tint'} borderRadius={'lg'} px={'3'} py={'2'}>
-        {details.place ? `${receivedAt}、${details.place.title} の会場でもらいました` : `${receivedAt} にもらいました`}
-      </Text>
-
-      <Stack spacing={'5'} bg={'bg.surface'} borderRadius={'2xl'} boxShadow={'md'} p={{ base: '4', md: '5' }}>
-        <Flex gap={'3'} align={'center'}>
-          <IntroCardAvatar name={card.name ?? ''} imageSrc={avatar} />
-          <Box minW={0}>
-            {card.name && <Text fontSize={'xl'} fontWeight={'bold'} noOfLines={1}>{card.name}</Text>}
-            {card.profileUrl && (
-              <Link href={card.profileUrl} isExternal rel={'noopener noreferrer nofollow'} fontSize={'sm'} color={'fg.primary'} display={'inline-flex'} alignItems={'center'} gap={'1'} wordBreak={'break-all'}>
-                <ProfileServiceMark profileUrl={card.profileUrl} />
-                {formatProfileLabel(card.profileUrl)}<FiExternalLink aria-hidden />
-              </Link>
-            )}
-          </Box>
-        </Flex>
-
-        {livePlace && (
-          <Stack spacing={'2'}>
-            <SectionTitle>この会に☆</SectionTitle>
-            <Flex align={'center'} gap={'2'} p={'3'} borderRadius={'xl'} bg={'bg.yellowSubtle'}>
-              <Box flex={'1'} minW={0}><EventTitle event={livePlace} /></Box>
-              <EventMark event={livePlace} />
-            </Flex>
-          </Stack>
-        )}
-
-        {card.groups.length > 0 && (
-          <Stack spacing={'2'}>
-            <SectionTitle>よく行くコミュニティ</SectionTitle>
-            {details.isLoading ? <Skeleton h={'8'} borderRadius={'full'} /> : (
-              <Wrap spacing={'1.5'}>
-                {details.groups.map((group) => (
-                  <WrapItem key={group.key}>
-                    <HStack as={'a'} href={buildGroupPagePath(group.key)} spacing={'1.5'} h={'8'} pl={'1'} pr={'3'} borderRadius={'full'} bg={'bg.muted'} textDecoration={'none'} _hover={{ bg: 'bg.surfaceActive' }}>
-                      <CommunityLogo imageUrl={group.image_url} name={group.title} size={22} />
-                      <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.default'} noOfLines={1}>{group.title}</Text>
-                    </HStack>
-                  </WrapItem>
-                ))}
-              </Wrap>
-            )}
-          </Stack>
-        )}
-
-        {card.events.length > 0 && (
-          <Stack spacing={'1'}>
-            <SectionTitle>最近参加した会</SectionTitle>
-            {details.isLoading ? <Skeleton h={'24'} /> : (
-              <Box as={'ul'} listStyleType={'none'} m={'0'}>
-                {details.events.map((event) => (
-                  <Flex as={'li'} key={event.uid} gap={'2'} py={'2'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
-                    <EventDate startedAt={event.started_at} />
-                    <Box flex={'1'} minW={0}>
-                      <EventTitle event={event} />
-                      <Keywords event={event} />
-                    </Box>
-                  </Flex>
-                ))}
-              </Box>
-            )}
-          </Stack>
-        )}
-
-        {details.nextEvents.length > 0 && (
-          <Stack spacing={'1'}>
-            <SectionTitle>次の会</SectionTitle>
-            <Box as={'ul'} listStyleType={'none'} m={'0'}>
-              {details.nextEvents.map((event) => (
-                <Flex as={'li'} key={event.uid} gap={'2'} py={'2'} align={'center'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
-                  <EventDate startedAt={event.started_at} />
-                  <Box flex={'1'} minW={0}>
-                    <EventTitle event={event} />
-                    <Box fontSize={'xs'}><CalendarAddMenu event={event} /></Box>
-                  </Box>
-                  <EventMark event={event} />
-                </Flex>
-              ))}
-            </Box>
-            <Text fontSize={'xs'} color={'fg.muted'} pt={'1'}>☆を付けると、このサイトでまとめて見られます</Text>
-          </Stack>
-        )}
+    <Stack spacing={'7'}>
+      <Stack spacing={'2'}>
+        {isNew && <StageHeading>カードをもらいました！</StageHeading>}
+        <StageNote>
+          {details.place ? `${receivedAt}、${details.place.title} の会場でもらいました` : `${receivedAt} にもらいました`}
+        </StageNote>
       </Stack>
 
-      <Stack spacing={'3'} align={'center'} textAlign={'center'} pt={'4'}>
-        <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'fg.secondary'}>
+      <Box position={'relative'}>
+        {isNew && <CardBurst />}
+        <PaperCard className={isNew ? 'ic-deal-in' : undefined} bandHeight={'16'}>
+          <Stack spacing={'6'}>
+            <Flex gap={'3'} align={'flex-start'}>
+              <Box mt={'-9'} borderRadius={'full'} border={'4px solid white'} bg={'white'} flexShrink={0}>
+                <IntroCardAvatar name={card.name ?? ''} imageSrc={avatar} size={16} />
+              </Box>
+              <Box minW={0} pt={'2'}>
+                {card.name && <Text fontSize={'2xl'} fontWeight={'bold'} lineHeight={'short'} noOfLines={1}>{card.name}</Text>}
+                {card.profileUrl && (
+                  <Link href={card.profileUrl} isExternal rel={'noopener noreferrer nofollow'} fontSize={'sm'} color={'#5b3fd1'} display={'inline-flex'} alignItems={'center'} gap={'1'} wordBreak={'break-all'} mt={'0.5'}>
+                    <ProfileServiceMark profileUrl={card.profileUrl} />
+                    {formatProfileLabel(card.profileUrl)}<FiExternalLink aria-hidden />
+                  </Link>
+                )}
+              </Box>
+            </Flex>
+
+            {card.groups.length > 0 && (
+              <Stack spacing={'2.5'}>
+                <PaperSectionLabel>よく行くコミュニティ</PaperSectionLabel>
+                {details.isLoading ? <Box h={'8'} borderRadius={'full'} bg={'bg.muted'} /> : (
+                  <Wrap spacing={'1.5'}>
+                    {details.groups.map((group) => (
+                      <WrapItem key={group.key}>
+                        <HStack as={'a'} href={buildGroupPagePath(group.key)} spacing={'1.5'} h={'8'} pl={'1'} pr={'3'} borderRadius={'full'} bg={'bg.muted'} textDecoration={'none'} _hover={{ bg: 'bg.surfaceActive' }}>
+                          <CommunityLogo imageUrl={group.image_url} name={group.title} size={22} />
+                          <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.default'} noOfLines={1}>{group.title}</Text>
+                        </HStack>
+                      </WrapItem>
+                    ))}
+                  </Wrap>
+                )}
+              </Stack>
+            )}
+
+            {card.events.length > 0 && (
+              <Stack spacing={'1'}>
+                <PaperSectionLabel>最近参加したイベント</PaperSectionLabel>
+                {details.isLoading ? <Box h={'24'} borderRadius={'lg'} bg={'bg.muted'} /> : (
+                  <Box as={'ul'} listStyleType={'none'} m={'0'}>
+                    {details.events.map((event) => (
+                      <Flex as={'li'} key={event.uid} gap={'2'} py={'2'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
+                        <EventDate startedAt={event.started_at} />
+                        <Box flex={'1'} minW={0}>
+                          <EventTitle event={event} />
+                          <Keywords event={event} />
+                        </Box>
+                      </Flex>
+                    ))}
+                  </Box>
+                )}
+              </Stack>
+            )}
+          </Stack>
+        </PaperCard>
+      </Box>
+
+      {livePlace && (
+        <Stack spacing={'2.5'} className={'ic-rise'}>
+          <StageSectionTitle>いっしょに参加したイベント</StageSectionTitle>
+          <Flex align={'center'} gap={'3'} p={'3.5'} borderRadius={'xl'} bg={'rgba(255, 209, 102, 0.12)'} border={'1px solid'} borderColor={'rgba(255, 209, 102, 0.45)'}>
+            <Box flex={'1'} minW={0}><EventTitle event={livePlace} /></Box>
+            <EventMark event={livePlace} />
+          </Flex>
+        </Stack>
+      )}
+
+      {details.nextEvents.length > 0 && (
+        <Stack spacing={'2.5'} className={'ic-rise'}>
+          <StageSectionTitle>よく行くコミュニティの次のイベント</StageSectionTitle>
+          <Box as={'ul'} listStyleType={'none'} m={'0'} px={'3.5'} borderRadius={'xl'} bg={'whiteAlpha.100'}>
+            {details.nextEvents.map((event, index) => (
+              <Flex as={'li'} key={event.uid} gap={'2'} py={'3'} align={'center'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
+                <EventDate startedAt={event.started_at} />
+                <Box flex={'1'} minW={0}>
+                  <EventTitle event={event} />
+                  <Box fontSize={'xs'}><CalendarAddMenu event={event} /></Box>
+                </Box>
+                <EventMark event={event} />
+              </Flex>
+            ))}
+          </Box>
+          <Text fontSize={'xs'} color={'whiteAlpha.700'}>☆を付けると、このサイトでまとめて見られます</Text>
+        </Stack>
+      )}
+
+      <Stack spacing={'4'} align={'center'} textAlign={'center'} pt={'6'}>
+        <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'whiteAlpha.800'}>
           {SITE_NAME} は、{REGION_NAME}の IT 勉強会・コミュニティのイベントをまとめたサイトです
         </Text>
-        <Button as={'a'} href={INTRO_CARD_PATH} variant={'guide'} rightIcon={<FiArrowRight aria-hidden />}>自分のカードを作る</Button>
+        <Button as={'a'} href={INTRO_CARD_PATH} variant={'stage'} size={'lg'} rightIcon={<FiArrowRight aria-hidden />}>自分のカードを作る</Button>
       </Stack>
 
-      <Flex justify={'center'} gap={'4'} pt={'2'}>
-        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} color={'fg.primary'} fontWeight={'normal'}>もらったカード</Button>
-        <Button variant={'link'} size={'sm'} color={'fg.error'} fontWeight={'normal'} onClick={onRemove}>消す</Button>
+      <Flex justify={'center'} gap={'5'} pt={'2'}>
+        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
+        <Button variant={'link'} size={'sm'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>このカードを消す</Button>
       </Flex>
     </Stack>
   );
 }
 
+// 読めなかったときの、空のカードの形
 function Unreadable({ children, action }: { children: string; action?: ReactNode }) {
   return (
-    <Stack spacing={'5'} align={'center'} textAlign={'center'} py={'8'}>
-      <Heading as={'h2'} fontSize={'lg'} {...VOICE_HEADING_PROPS} color={'fg.default'}>{children}</Heading>
+    <Stack spacing={'6'} align={'center'} textAlign={'center'} pt={'6'}>
+      <Flex className={'ic-rise'} direction={'column'} align={'center'} justify={'center'} gap={'4'} w={'full'} minH={'15rem'} px={'6'} borderRadius={'2xl'} border={'2px dashed'} borderColor={'whiteAlpha.400'} bg={'whiteAlpha.50'}>
+        <Box color={'whiteAlpha.600'}><PiCardsThreeLight size={48} aria-hidden /></Box>
+        <Heading as={'h1'} fontSize={'lg'} {...VOICE_HEADING_PROPS} color={'white'}>{children}</Heading>
+      </Flex>
       {action}
-      <Flex gap={'4'}>
-        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} color={'fg.primary'} fontWeight={'normal'}>もらったカード</Button>
-        <Button as={'a'} href={'/'} variant={'link'} size={'sm'} color={'fg.primary'} fontWeight={'normal'}>トップへ</Button>
+      <Flex gap={'5'}>
+        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
+        <Button as={'a'} href={'/'} variant={'link'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'}>トップへ</Button>
       </Flex>
     </Stack>
   );
@@ -376,31 +389,30 @@ function CardView() {
   }, [code, params.code, navigate]);
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
-      <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <Container maxW={CARD_MAX_W} px={'4'} pt={{ base: '6', md: '10' }} pb={'12'} flex={'1'}>
-        <PageIntro title={'自己紹介カード'} />
-        <Box as={'main'} mt={'5'}>
-          {state.kind === 'loading' && <Skeleton h={'28rem'} borderRadius={'2xl'} />}
-          {state.kind === 'ready' && (
-            <ReadingView card={state.card}
-                         avatar={state.avatar}
-                         onRemove={() => {
-                           removeReceivedCard(state.card.code);
-                           navigate(RECEIVED_CARDS_PATH);
-                         }}
-                         />
-          )}
-          {state.kind === 'not-found' && <Unreadable>このカードは読めなくなりました</Unreadable>}
-          {state.kind === 'retryable' && (
-            <Unreadable action={<Button variant={'primary'} onClick={() => setAttempt(attempt + 1)}>もう一度読む</Button>}>
-              {state.isRateLimited ? '少し待ってから読んでください' : 'カードを読めませんでした'}
-            </Unreadable>
-          )}
-        </Box>
-      </Container>
-      <SiteFooter />
-    </Box>
+    <IntroCardStage>
+      <Box as={'main'}>
+        {state.kind === 'loading' && (
+          <Stack spacing={'6'} pt={'10'}>
+            <Skeleton h={'24rem'} borderRadius={'2xl'} startColor={'whiteAlpha.100'} endColor={'whiteAlpha.300'} />
+          </Stack>
+        )}
+        {state.kind === 'ready' && (
+          <ReadingView card={state.card}
+                       avatar={state.avatar}
+                       onRemove={() => {
+                         removeReceivedCard(state.card.code);
+                         navigate(RECEIVED_CARDS_PATH);
+                       }}
+                       />
+        )}
+        {state.kind === 'not-found' && <Unreadable>このカードは読めなくなりました</Unreadable>}
+        {state.kind === 'retryable' && (
+          <Unreadable action={<Button variant={'stage'} onClick={() => setAttempt(attempt + 1)}>もう一度読む</Button>}>
+            {state.isRateLimited ? '少し待ってから読んでください' : 'カードを読めませんでした'}
+          </Unreadable>
+        )}
+      </Box>
+    </IntroCardStage>
   );
 }
 

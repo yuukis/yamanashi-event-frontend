@@ -1,17 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, Container, Flex, HStack, Input, LinkBox, LinkOverlay, Stack, Text } from '@chakra-ui/react';
-import { SiteFooter, SiteHeader } from '../components/Site';
+import { Box, Button, Flex, HStack, Input, LinkBox, LinkOverlay, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { IntroCardAvatar } from '../components/IntroCardAvatar';
-import { EmptyStateBox, PageIntro } from '../components/PageLayout';
+import { CardStackIcon, IntroCardStage, PaperCard, StageHeading, StageNote } from '../components/IntroCardStage';
+import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 import '../style.css';
 import { buildReceivedCardPath, formatReceivedAt, loadReceivedCards, normalizeCardCode } from '../utils/introCardReceived';
-import { CONTENT_MAX_W } from '../utils/layout';
 import { useNoIndex } from '../utils/useNoIndex';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { SITE_NAME } from '../utils/site';
-
-const CARD_MAX_W = '30rem';
 
 // もらったカードの一覧(Issue #224)。もらった時刻の新しい順。
 // 場所の名前は、カードを開いたときに覚えた名前を出す
@@ -44,59 +41,70 @@ function Cards() {
   };
 
   return (
-    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
-      <SiteHeader contentMaxW={CONTENT_MAX_W} />
-      <Container maxW={CARD_MAX_W} px={'4'} pt={{ base: '6', md: '10' }} pb={'12'} flex={'1'}>
-        <PageIntro title={'もらったカード'} />
-        <Stack as={'main'} mt={'5'} spacing={'6'}>
-          {cards.length === 0 ? (
-            <EmptyStateBox mx={'0'}>まだありません</EmptyStateBox>
-          ) : (
-            <Stack as={'ul'} listStyleType={'none'} m={'0'} spacing={'2'}>
-              {cards.map((card) => (
-                <LinkBox as={'li'}
-                         key={card.code}
-                         bg={'bg.surface'}
-                         border={'1px solid'}
-                         borderColor={'border.default'}
-                         borderRadius={'xl'}
-                         p={'3'}
-                         _hover={{ borderColor: 'border.strong', boxShadow: 'sm' }}
-                         >
-                  <Flex gap={'3'} align={'center'}>
-                    <IntroCardAvatar name={card.name ?? ''} imageSrc={avatars.get(card.code) ?? null} size={10} />
-                    <Box flex={'1'} minW={0}>
-                      <LinkOverlay href={buildReceivedCardPath(card.code)} fontWeight={'bold'} color={'fg.default'} textDecoration={'none'} noOfLines={1}>
-                        {card.name || 'なまえなし'}
-                      </LinkOverlay>
-                      <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>
-                        {formatReceivedAt(card.receivedAt)}{card.placeTitle && `・${card.placeTitle} の会場で`}
-                      </Text>
-                    </Box>
-                  </Flex>
-                </LinkBox>
-              ))}
-            </Stack>
-          )}
+    <IntroCardStage>
+      <Stack as={'main'} spacing={'7'}>
+        <Stack spacing={'2'}>
+          <StageHeading>もらったカード</StageHeading>
+          {cards.length > 0 && <StageNote>{cards.length}枚</StageNote>}
+        </Stack>
 
+        {cards.length === 0 ? (
+          <Flex className={'ic-rise'} direction={'column'} align={'center'} justify={'center'} gap={'3'} minH={'12rem'} borderRadius={'2xl'} border={'2px dashed'} borderColor={'whiteAlpha.400'} bg={'whiteAlpha.50'}>
+            <Box color={'whiteAlpha.600'}><CardStackIcon size={40} /></Box>
+            <Text fontSize={'md'} {...VOICE_HEADING_PROPS} color={'white'}>まだありません</Text>
+          </Flex>
+        ) : (
+          <SimpleGrid as={'ul'} listStyleType={'none'} m={'0'} columns={2} spacing={'3'}>
+            {cards.map((card, index) => (
+              <LinkBox as={'li'}
+                       key={card.code}
+                       className={'ic-rise'}
+                       style={{ animationDelay: `${Math.min(index, 8) * 0.05}s` }}
+                       transition={'transform 0.15s'}
+                       _hover={{ transform: 'translateY(-3px) rotate(-0.6deg)' }}
+                       >
+                <PaperCard h={'full'} bandHeight={'8'} boxShadow={'0 12px 30px rgba(5, 4, 25, 0.45)'}>
+                  <Stack spacing={'1.5'} mt={'-5'}>
+                    <Box alignSelf={'flex-start'} borderRadius={'full'} border={'3px solid white'} bg={'white'}>
+                      <IntroCardAvatar name={card.name ?? ''} imageSrc={avatars.get(card.code) ?? null} size={10} />
+                    </Box>
+                    <LinkOverlay href={buildReceivedCardPath(card.code)} fontWeight={'bold'} color={'fg.default'} textDecoration={'none'} noOfLines={1}>
+                      {card.name || 'なまえなし'}
+                    </LinkOverlay>
+                    <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'short'} noOfLines={3}>
+                      {formatReceivedAt(card.receivedAt)}{card.placeTitle && `・${card.placeTitle} の会場で`}
+                    </Text>
+                  </Stack>
+                </PaperCard>
+              </LinkBox>
+            ))}
+          </SimpleGrid>
+        )}
+
+        <Stack spacing={'2'}>
+          <Text as={'label'} htmlFor={'card-code'} fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'whiteAlpha.800'}>コードで開く</Text>
           <HStack as={'form'} onSubmit={submit} spacing={'2'}>
-            <Input value={codeInput}
+            <Input id={'card-code'}
+                   value={codeInput}
                    onChange={(e) => setCodeInput(e.target.value)}
-                   placeholder={'コード'}
+                   placeholder={'ABC234'}
                    aria-label={'カードのコード'}
                    autoCapitalize={'characters'}
                    autoComplete={'off'}
                    maxLength={8}
-                   bg={'bg.surface'}
-                   borderColor={'border.strong'}
+                   bg={'whiteAlpha.100'}
+                   borderColor={'whiteAlpha.400'}
+                   color={'white'}
+                   _placeholder={{ color: 'whiteAlpha.500' }}
+                   focusBorderColor={'#ff9a8b'}
                    letterSpacing={'0.2em'}
+                   fontWeight={'bold'}
                    />
-            <Button type={'submit'} variant={'primary'} isDisabled={!code} flexShrink={0}>開く</Button>
+            <Button type={'submit'} variant={'stage'} isDisabled={!code} flexShrink={0}>開く</Button>
           </HStack>
         </Stack>
-      </Container>
-      <SiteFooter />
-    </Box>
+      </Stack>
+    </IntroCardStage>
   );
 }
 

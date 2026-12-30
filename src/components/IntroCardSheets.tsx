@@ -170,7 +170,7 @@ export function IntroCardEventSheet({ isOpen, onClose, events, groups, markedUid
   return (
     <SheetShell isOpen={isOpen}
                 onClose={onClose}
-                title={'参加した会'}
+                title={'参加したイベント'}
                 count={picked.length}
                 max={INTRO_CARD_MAX_EVENTS}
                 searchLabel={'会の名前やコミュニティで探す'}
