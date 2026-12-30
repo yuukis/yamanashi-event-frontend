@@ -158,7 +158,7 @@ function EventMark({ event }: { event: ApiEvent }) {
   return (
     <MarkButton isMarked={isMarked}
                 label={isMarked ? `${event.title} の☆を外す` : `${event.title} に☆を付ける`}
-                size={'sm'}
+                size={'md'}
                 variant={'outline'}
                 flexShrink={0}
                 onToggle={() => updateMarkedEventsData((previous) => (isMarked ? unmarkEvent(previous, event.uid) : markEvent(previous, event.uid, new Date())))}
@@ -235,7 +235,7 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
               <Box minW={0} pt={'2'}>
                 {card.name && <Text fontSize={'2xl'} fontWeight={'bold'} lineHeight={'short'} noOfLines={1}>{card.name}</Text>}
                 {card.profileUrl && (
-                  <Link href={card.profileUrl} isExternal rel={'noopener noreferrer nofollow'} fontSize={'sm'} color={'#5b3fd1'} display={'inline-flex'} alignItems={'center'} gap={'1'} wordBreak={'break-all'} mt={'0.5'}>
+                  <Link href={card.profileUrl} isExternal rel={'noopener noreferrer nofollow'} fontSize={'sm'} color={'#5b3fd1'} display={'inline-flex'} alignItems={'center'} gap={'1'} wordBreak={'break-all'} py={'1.5'}>
                     <ProfileServiceMark profileUrl={card.profileUrl} />
                     {formatProfileLabel(card.profileUrl)}<FiExternalLink aria-hidden />
                   </Link>
@@ -267,7 +267,7 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
                 {details.isLoading ? <Box h={'24'} borderRadius={'lg'} bg={'bg.muted'} /> : (
                   <Box as={'ul'} listStyleType={'none'} m={'0'}>
                     {details.events.map((event) => (
-                      <Flex as={'li'} key={event.uid} gap={'2'} py={'2'} borderBottom={'1px solid'} borderColor={'border.subtle'}>
+                      <Flex as={'li'} key={event.uid} gap={'2'} py={'2'} borderBottom={'1px solid'} borderColor={'border.subtle'} _last={{ borderBottom: 'none', pb: '0' }}>
                         <EventDate startedAt={event.started_at} />
                         <Box flex={'1'} minW={0}>
                           <EventTitle event={event} />
@@ -298,13 +298,13 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
           <StageSectionTitle>よく行くコミュニティの次のイベント</StageSectionTitle>
           <Box as={'ul'} listStyleType={'none'} m={'0'} px={'3.5'} borderRadius={'xl'} bg={'whiteAlpha.100'}>
             {details.nextEvents.map((event, index) => (
-              <Flex as={'li'} key={event.uid} gap={'2'} py={'3'} align={'center'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
+              <Flex as={'li'} key={event.uid} gap={'2'} py={'3'} align={'flex-start'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
                 <EventDate startedAt={event.started_at} />
                 <Box flex={'1'} minW={0}>
                   <EventTitle event={event} />
-                  <Box fontSize={'xs'}><CalendarAddMenu event={event} /></Box>
+                  <Box mt={'2'}><CalendarAddMenu event={event} /></Box>
                 </Box>
-                <EventMark event={event} />
+                <Box alignSelf={'center'}><EventMark event={event} /></Box>
               </Flex>
             ))}
           </Box>
@@ -319,9 +319,9 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
         <Button as={'a'} href={INTRO_CARD_PATH} variant={'stage'} size={'lg'} rightIcon={<FiArrowRight aria-hidden />}>自分のカードを作る</Button>
       </Stack>
 
-      <Flex justify={'center'} gap={'5'} pt={'2'}>
-        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
-        <Button variant={'link'} size={'sm'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>このカードを消す</Button>
+      <Flex justify={'center'} gap={'3'}>
+        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
+        <Button variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>このカードを消す</Button>
       </Flex>
     </Stack>
   );
@@ -336,9 +336,9 @@ function Unreadable({ children, action }: { children: string; action?: ReactNode
         <Heading as={'h1'} fontSize={'lg'} {...VOICE_HEADING_PROPS} color={'white'}>{children}</Heading>
       </Flex>
       {action}
-      <Flex gap={'5'}>
-        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
-        <Button as={'a'} href={'/'} variant={'link'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'}>トップへ</Button>
+      <Flex gap={'3'}>
+        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
+        <Button as={'a'} href={'/'} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>トップへ</Button>
       </Flex>
     </Stack>
   );

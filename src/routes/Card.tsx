@@ -276,7 +276,7 @@ function Card() {
                                focusBorderColor={'#9b7bff'}
                                />
                       ) : (
-                        <Button variant={'link'} size={'sm'} alignSelf={'flex-start'} color={'#5b3fd1'} textDecoration={'none'} leftIcon={<FiPlus aria-hidden />} onClick={() => setIsEditingUrl(true)}>
+                        <Button variant={'link'} size={'sm'} h={'8'} alignSelf={'flex-start'} color={'#5b3fd1'} textDecoration={'none'} leftIcon={<FiPlus aria-hidden />} onClick={() => setIsEditingUrl(true)}>
                           プロフィールの URL
                         </Button>
                       )}
@@ -291,10 +291,10 @@ function Card() {
                         const name = group?.title ?? key;
                         return (
                           <WrapItem key={key} className={'ic-pop'}>
-                            <HStack spacing={'1.5'} h={'8'} pl={'1'} pr={'0.5'} borderRadius={'full'} bg={'bg.muted'}>
-                              <CommunityLogo imageUrl={group?.image_url} name={name} size={22} />
+                            <HStack spacing={'1.5'} h={'9'} pl={'1.5'} pr={'0.5'} borderRadius={'full'} bg={'bg.muted'}>
+                              <CommunityLogo imageUrl={group?.image_url} name={name} size={24} />
                               <Text fontSize={'sm'} fontWeight={'bold'} noOfLines={1}>{name}</Text>
-                              <IconButton aria-label={`${name} を外す`} icon={<FiX />} size={'xs'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleGroup(key)} />
+                              <IconButton aria-label={`${name} を外す`} icon={<FiX />} size={'sm'} variant={'ghost'} borderRadius={'full'} onClick={() => toggleGroup(key)} />
                             </HStack>
                           </WrapItem>
                         );
@@ -339,7 +339,7 @@ function Card() {
                 </Stack>
               )}
               <Flex justify={'center'}>
-                <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'ghost'} size={'sm'} color={'whiteAlpha.900'} fontWeight={'normal'} borderRadius={'full'} leftIcon={<CardStackIcon />}>
+                <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'ghost'} color={'whiteAlpha.900'} fontWeight={'normal'} borderRadius={'full'} leftIcon={<CardStackIcon />}>
                   もらったカード
                   {receivedCount > 0 && <Text as={'span'} ml={'1.5'} px={'2'} borderRadius={'full'} bg={'whiteAlpha.200'} fontWeight={'bold'} fontSize={'xs'}>{receivedCount}</Text>}
                 </Button>

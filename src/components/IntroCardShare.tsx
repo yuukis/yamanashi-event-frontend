@@ -73,7 +73,7 @@ export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onB
         <Button variant={'stage'} size={'lg'} isDisabled={value === null} isLoading={isIssuing} onClick={() => onSubmit(value === NO_PLACE ? null : value)}>
           QR を出す
         </Button>
-        <Button variant={'ghost'} size={'sm'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'}>カードに戻る</Button>
+        <Button variant={'ghost'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'} alignSelf={'center'} borderRadius={'full'}>カードに戻る</Button>
       </Stack>
     </Stack>
   );
@@ -171,7 +171,7 @@ export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, is
           </Box>
         </Box>
       </Box>
-      <Button variant={'ghost'} size={'sm'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'}>カードに戻る</Button>
+      <Button variant={'ghost'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'} alignSelf={'center'} borderRadius={'full'}>カードに戻る</Button>
     </Stack>
   );
 }
