@@ -4,7 +4,7 @@ import axios from 'axios';
 import { useToast } from '@chakra-ui/react';
 import { isLocalStorageAvailable, getMarkedEventsSnapshot, updateMarkedEventsData } from './markedEventsStore';
 import { mergeMarkedEvents } from './markedEvents';
-import { SYNC_ORIGIN } from './site';
+import { SYNC_API_ORIGIN as SYNC_ORIGIN } from './syncOrigin';
 
 export const SYNC_QUERY_PARAM = 'sync';
 

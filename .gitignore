@@ -3,6 +3,9 @@
 
 ### dotenv ###
 .env
+# 手元だけの設定(開発サーバーの通信先など)
+.env.local
+.env.*.local
 
 ### react ###
 .DS_*
