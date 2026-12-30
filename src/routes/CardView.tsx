@@ -7,12 +7,15 @@ import {
   HStack,
   Heading,
   Link,
+  LinkBox,
+  LinkOverlay,
   Skeleton,
   Stack,
   Tag,
   Text,
   Wrap,
   WrapItem,
+  type BoxProps,
 } from '@chakra-ui/react';
 import { FiArrowRight, FiExternalLink } from 'react-icons/fi';
 import { FaXTwitter } from 'react-icons/fa6';
@@ -137,11 +140,27 @@ function StageSectionTitle({ children }: { children: ReactNode }) {
   return <Heading as={'h2'} fontSize={'md'} {...VOICE_HEADING_PROPS} color={'white'}>{children}</Heading>;
 }
 
+// イベント名。イベントページへ進めるときは、名前の終わりに進む矢印を添えて、押せると分かるようにする。
+// 行(EventRow)全体を押せる範囲にする(LinkOverlay)。塊として置くのは、行内に置くと外側の行の高さ(1.5)に
+// 引っぱられ、左の日付と1行目の高さがずれるため
 function EventTitle({ event }: { event: ApiEvent }) {
   const path = buildEventPagePath(event.uid);
-  // 塊として置く。行内に置くと外側の行の高さ(1.5)に引っぱられ、左の日付と1行目の高さがずれる
-  const title = <Text fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'}>{event.title}</Text>;
-  return path ? <Link href={path} display={'block'} textDecoration={'none'} _hover={{ textDecoration: 'underline' }} color={'fg.default'}>{title}</Link> : title;
+  if (!path) {
+    return <Text fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'}>{event.title}</Text>;
+  }
+  return (
+    <LinkOverlay href={path} display={'block'} textDecoration={'none'} color={'fg.default'} _groupHover={{ textDecoration: 'underline' }}>
+      <Text fontSize={'sm'} fontWeight={'bold'} lineHeight={'short'}>
+        {event.title}
+        <Box as={'span'} display={'inline-block'} ml={'1'} verticalAlign={'-0.15em'} color={'fg.subtle'} aria-hidden><FiArrowRight /></Box>
+      </Text>
+    </LinkOverlay>
+  );
+}
+
+// 行の中の、イベントページへ進むのとは別のボタン(☆・カレンダーに登録)。行全体の押せる範囲より上に置く
+function RowAction({ children, ...rest }: BoxProps & { children: ReactNode }) {
+  return <Box position={'relative'} zIndex={1} {...rest}>{children}</Box>;
 }
 
 function EventMark({ event }: { event: ApiEvent }) {
@@ -259,13 +278,13 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
                 {details.isLoading ? <Box h={'24'} borderRadius={'lg'} bg={'bg.muted'} /> : (
                   <Box as={'ul'} listStyleType={'none'} m={'0'}>
                     {details.events.map((event) => (
-                      <Flex as={'li'} key={event.uid} gap={'3'} py={'2.5'} borderBottom={'1px solid'} borderColor={'border.subtle'} _last={{ borderBottom: 'none', pb: '0' }}>
+                      <LinkBox as={'li'} role={'group'} display={'flex'} key={event.uid} gap={'3'} py={'2.5'} borderBottom={'1px solid'} borderColor={'border.subtle'} _last={{ borderBottom: 'none', pb: '0' }}>
                         <IntroCardEventDate startedAt={event.started_at} now={now} />
                         <Box flex={'1'} minW={0}>
                           <EventTitle event={event} />
                           <Keywords event={event} />
                         </Box>
-                      </Flex>
+                      </LinkBox>
                     ))}
                   </Box>
                 )}
@@ -278,10 +297,10 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
       {livePlace && (
         <Stack spacing={'2.5'} className={'ic-rise'}>
           <StageSectionTitle>いっしょに参加したイベント</StageSectionTitle>
-          <Flex align={'center'} gap={'3'} p={'3.5'} borderRadius={'xl'} bg={'rgba(255, 209, 102, 0.12)'} border={'1px solid'} borderColor={'rgba(255, 209, 102, 0.45)'}>
+          <LinkBox role={'group'} display={'flex'} alignItems={'center'} gap={'3'} p={'3.5'} borderRadius={'xl'} bg={'rgba(255, 209, 102, 0.12)'} border={'1px solid'} borderColor={'rgba(255, 209, 102, 0.45)'}>
             <Box flex={'1'} minW={0}><EventTitle event={livePlace} /></Box>
-            <EventMark event={livePlace} />
-          </Flex>
+            <RowAction><EventMark event={livePlace} /></RowAction>
+          </LinkBox>
         </Stack>
       )}
 
@@ -290,14 +309,14 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
           <StageSectionTitle>よく行くコミュニティの次のイベント</StageSectionTitle>
           <Box as={'ul'} listStyleType={'none'} m={'0'} px={'3.5'} borderRadius={'xl'} bg={'whiteAlpha.100'}>
             {details.nextEvents.map((event, index) => (
-              <Flex as={'li'} key={event.uid} gap={'3'} py={'3'} align={'flex-start'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
+              <LinkBox as={'li'} role={'group'} display={'flex'} key={event.uid} gap={'3'} py={'3'} alignItems={'flex-start'} borderTop={index > 0 ? '1px solid' : undefined} borderColor={'whiteAlpha.200'}>
                 <IntroCardEventDate startedAt={event.started_at} now={now} />
                 <Box flex={'1'} minW={0}>
                   <EventTitle event={event} />
-                  <Box mt={'2'}><CalendarAddMenu event={event} /></Box>
+                  <RowAction mt={'2'} display={'inline-block'}><CalendarAddMenu event={event} /></RowAction>
                 </Box>
-                <Box alignSelf={'center'}><EventMark event={event} /></Box>
-              </Flex>
+                <RowAction alignSelf={'center'}><EventMark event={event} /></RowAction>
+              </LinkBox>
             ))}
           </Box>
           <Text fontSize={'xs'} color={'whiteAlpha.700'}>☆を付けると、このサイトでまとめて見られます</Text>
