@@ -21,12 +21,6 @@ export function buildRecapUrl(year: number): string {
   return `${SITE_URL}${buildRecapPath(year)}`;
 }
 
-export function getRecapSeasonYear(now: Date): number | null {
-  const month = now.getMonth() + 1;
-  const seasonYear = month === 12 ? now.getFullYear() : month === 1 ? now.getFullYear() - 1 : null;
-  return seasonYear !== null && isRecapYear(seasonYear) ? seasonYear : null;
-}
-
 export function isRecapTargetEvent(event: ApiEvent, now: Date): boolean {
   return event.open_status !== 'cancelled' && new Date(event.started_at).getTime() <= now.getTime();
 }
