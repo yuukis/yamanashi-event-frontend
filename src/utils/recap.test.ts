@@ -4,33 +4,11 @@ import {
   buildRecapStats,
   buildRecapStyle,
   getRecapPlace,
-  getRecapSeasonYear,
   getRecapTiming,
   isRecapTargetEvent,
   isRecapYear,
 } from './recap';
 import type { ApiEvent } from '../types/events';
-
-describe('getRecapSeasonYear', () => {
-  it('returns the current year in December', () => {
-    expect(getRecapSeasonYear(new Date(2026, 11, 14))).toBe(2026);
-  });
-
-  it('returns the previous year in January', () => {
-    expect(getRecapSeasonYear(new Date(2027, 0, 31))).toBe(2026);
-  });
-
-  it('returns null outside the season', () => {
-    expect(getRecapSeasonYear(new Date(2026, 1, 1))).toBeNull();
-    expect(getRecapSeasonYear(new Date(2026, 10, 30))).toBeNull();
-  });
-
-  it('returns null in the seasons of other years', () => {
-    expect(getRecapSeasonYear(new Date(2025, 11, 14))).toBeNull();
-    expect(getRecapSeasonYear(new Date(2027, 11, 14))).toBeNull();
-    expect(getRecapSeasonYear(new Date(2028, 0, 10))).toBeNull();
-  });
-});
 
 describe('isRecapYear', () => {
   it('accepts only 2026', () => {

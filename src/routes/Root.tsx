@@ -12,7 +12,6 @@ import { EventListView, SkeletonEventListView } from '../components/EventListVie
 import { EventCalendarPanel } from '../components/EventCalendarPanel';
 import { ActiveFilterBadge } from '../components/ActiveFilterBadge';
 import { StructuredData } from '../components/StructuredData';
-import { RecapBanner } from '../components/RecapBanner';
 import { LatestReportPanel } from '../components/LatestReportPanel';
 import { SlidesLinkButton } from '../components/SlidesLinkButton';
 import '../style.css';
@@ -328,9 +327,6 @@ function Root() {
               alignItems={'start'}
               >
           <Box as={'main'} minW={0}>
-            <Box display={{ base: 'block', lg: 'none' }} pt={'2'}>
-              <RecapBanner />
-            </Box>
             <Box ref={headerBoundaryRef} />
             <Box as={'section'} aria-labelledby={FUTURE_EVENTS_TITLE_ID}>
               <SectionToolbar ref={futureHeadingRef}
@@ -487,7 +483,6 @@ function Root() {
                                 errorMessage={data.errorMessage}
                                 archiveFilter={yearFilter}
                                 />
-            <RecapBanner />
             <LatestReportPanel layout={'stacked'} />
             {(X_ACCOUNT_URL || ICAL_URL || NOTIFY_ORIGIN) && (
               <Stack bg={'bg.tint'} borderRadius={'xl'} p={'4'} spacing={'3'}>
