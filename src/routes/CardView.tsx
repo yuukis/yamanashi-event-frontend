@@ -16,6 +16,8 @@ import {
   WrapItem,
 } from '@chakra-ui/react';
 import { FiArrowRight, FiExternalLink } from 'react-icons/fi';
+import { FaXTwitter } from 'react-icons/fa6';
+import { SiFacebook, SiGithub } from 'react-icons/si';
 import { SiteFooter, SiteHeader } from '../components/Site';
 import { CommunityLogo } from '../components/CommunityLogo';
 import { DayOfWeek } from '../components/DayOfWeek';
@@ -47,6 +49,8 @@ import { markEvent, unmarkEvent } from '../utils/markedEvents';
 import { getMarkedEventsSnapshot, subscribeMarkedEvents, updateMarkedEventsData } from '../utils/markedEventsStore';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { useNoIndex } from '../utils/useNoIndex';
+import { getProfileService, type ProfileService } from '../utils/profileService';
+import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
 import type { ApiEvent, ApiGroup } from '../types/events';
 
@@ -54,7 +58,8 @@ const CARD_MAX_W = '30rem';
 
 type ReadState =
   | { kind: 'loading' }
-  | { kind: 'ready'; card: ReceivedCard }
+  // avatar: いま受け取った画像。前にもらったカードでは undefined(端末の IndexedDB から読む)
+  | { kind: 'ready'; card: ReceivedCard; avatar?: string | null }
   | { kind: 'not-found' }
   | { kind: 'retryable'; isRateLimited: boolean };
 
@@ -109,6 +114,28 @@ function useCardDetails(card: ReceivedCard | null, now: Date): Details {
   return details;
 }
 
+// connpass はマークの素材が無いので、URL の文字(connpass.com/…)で分かる形のままにする
+const SERVICE_MARKS: Partial<Record<ProfileService, { icon: ReactNode; label: string }>> = {
+  github: { icon: <SiGithub />, label: 'GitHub' },
+  x: { icon: <FaXTwitter />, label: 'X' },
+  facebook: { icon: <SiFacebook />, label: 'Facebook' },
+};
+
+// プロフィールのリンクに添えるサービスのマーク。読み上げではサービスの名前
+function ProfileServiceMark({ profileUrl }: { profileUrl: string }) {
+  const service = getProfileService(profileUrl);
+  const mark = service ? SERVICE_MARKS[service] : undefined;
+  if (!mark) {
+    return null;
+  }
+  const { icon, label } = mark;
+  return (
+    <Flex as={'span'} align={'center'} flexShrink={0} aria-label={label} role={'img'}>
+      {icon}
+    </Flex>
+  );
+}
+
 function SectionTitle({ children }: { children: ReactNode }) {
   return <Heading as={'h2'} fontSize={'xs'} fontWeight={'bold'} color={'fg.muted'}>{children}</Heading>;
 }
@@ -156,7 +183,28 @@ function Keywords({ event }: { event: ApiEvent }) {
   );
 }
 
-function ReadingView({ card, onRemove }: { card: ReceivedCard; onRemove: () => void }) {
+// 前にもらったカードの画像は、IndexedDB から読む
+function useReceivedAvatar(code: string, received: string | null | undefined): string | null {
+  const [stored, setStored] = useState<string | null>(null);
+  useEffect(() => {
+    if (received !== undefined) {
+      return;
+    }
+    let cancelled = false;
+    getReceivedAvatars([code]).then((avatars) => {
+      if (!cancelled) {
+        setStored(avatars.get(code) ?? null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [code, received]);
+  return received !== undefined ? received : stored;
+}
+
+function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: ReceivedCard; avatar?: string | null; onRemove: () => void }) {
+  const avatar = useReceivedAvatar(card.code, receivedAvatar);
   const [now] = useState(() => new Date());
   const details = useCardDetails(card, now);
   const livePlace = details.place && isInPlaceWindow(details.place, now) ? details.place : null;
@@ -176,11 +224,12 @@ function ReadingView({ card, onRemove }: { card: ReceivedCard; onRemove: () => v
 
       <Stack spacing={'5'} bg={'bg.surface'} borderRadius={'2xl'} boxShadow={'md'} p={{ base: '4', md: '5' }}>
         <Flex gap={'3'} align={'center'}>
-          <IntroCardAvatar name={card.name ?? ''} />
+          <IntroCardAvatar name={card.name ?? ''} imageSrc={avatar} />
           <Box minW={0}>
             {card.name && <Text fontSize={'xl'} fontWeight={'bold'} noOfLines={1}>{card.name}</Text>}
             {card.profileUrl && (
               <Link href={card.profileUrl} isExternal rel={'noopener noreferrer nofollow'} fontSize={'sm'} color={'fg.primary'} display={'inline-flex'} alignItems={'center'} gap={'1'} wordBreak={'break-all'}>
+                <ProfileServiceMark profileUrl={card.profileUrl} />
                 {formatProfileLabel(card.profileUrl)}<FiExternalLink aria-hidden />
               </Link>
             )}
@@ -309,7 +358,7 @@ function CardView() {
         return;
       }
       if (result.kind === 'found') {
-        setState({ kind: 'ready', card: addReceivedCard(code, result.content, new Date()) });
+        setState({ kind: 'ready', card: addReceivedCard(code, result.content, new Date()), avatar: result.content.avatar });
       } else {
         setState(result.kind === 'not-found' ? { kind: 'not-found' } : { kind: 'retryable', isRateLimited: result.isRateLimited });
       }
@@ -335,6 +384,7 @@ function CardView() {
           {state.kind === 'loading' && <Skeleton h={'28rem'} borderRadius={'2xl'} />}
           {state.kind === 'ready' && (
             <ReadingView card={state.card}
+                         avatar={state.avatar}
                          onRemove={() => {
                            removeReceivedCard(state.card.code);
                            navigate(RECEIVED_CARDS_PATH);

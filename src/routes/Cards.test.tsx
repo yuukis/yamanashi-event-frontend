@@ -28,8 +28,8 @@ describe('Cards', () => {
   });
 
   it('lists received cards newest first with the time and place', () => {
-    addReceivedCard('AAAAAA', { name: 'ふじ', profileUrl: null, groups: [], events: [], place: null }, new Date('2026-12-12T12:00:00+09:00'));
-    addReceivedCard('BBBBBB', { name: 'やまなし', profileUrl: null, groups: [], events: [], place: 'p' }, new Date('2026-12-30T21:40:00+09:00'));
+    addReceivedCard('AAAAAA', { name: 'ふじ', profileUrl: null, avatar: null, groups: [], events: [], place: null }, new Date('2026-12-12T12:00:00+09:00'));
+    addReceivedCard('BBBBBB', { name: 'やまなし', profileUrl: null, avatar: null, groups: [], events: [], place: 'p' }, new Date('2026-12-30T21:40:00+09:00'));
     setReceivedCardPlaceTitle('BBBBBB', '□□もくもく会 #41');
     renderCards();
 

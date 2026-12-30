@@ -20,6 +20,12 @@ vi.mock('../utils/api', async (importOriginal) => ({
   fetchEvents: () => fetchEvents(),
 }));
 
+const createAvatarDataUrl = vi.fn();
+vi.mock('../utils/avatarImage', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/avatarImage')>()),
+  createAvatarDataUrl: (file: Blob) => createAvatarDataUrl(file),
+}));
+
 const createIntroCardCode = vi.fn();
 vi.mock('../utils/introCardShare', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/introCardShare')>()),
@@ -182,6 +188,40 @@ describe('Card', () => {
       await user.click(await screen.findByRole('button', { name: 'カードを見せる' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('少し待ってから');
+    });
+  });
+
+  describe('avatar image', () => {
+    const jpeg = `data:image/jpeg;base64,${btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0, 0x10))}`;
+
+    it('puts a picked image on the card, sends it and lets people take it off', async () => {
+      const user = userEvent.setup();
+      createAvatarDataUrl.mockResolvedValue(jpeg);
+      const { container } = await renderCard();
+
+      await screen.findByRole('button', { name: 'アイコンの画像を選ぶ' });
+      const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+      await user.upload(input, new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
+
+      expect(await screen.findByRole('button', { name: 'アイコンの画像を変える' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'カードを見せる' }));
+      await screen.findByTitle('カードの QR コード');
+      expect(createIntroCardCode).toHaveBeenCalledWith(expect.objectContaining({ avatar: jpeg }));
+
+      await user.click(screen.getByRole('button', { name: 'カードに戻る' }));
+      await user.click(await screen.findByRole('button', { name: 'アイコンの画像を外す' }));
+      expect(screen.getByRole('button', { name: 'アイコンの画像を選ぶ' })).toBeInTheDocument();
+    });
+
+    it('tells when the image cannot be used', async () => {
+      const user = userEvent.setup();
+      createAvatarDataUrl.mockRejectedValue(new Error('decode'));
+      const { container } = await renderCard();
+
+      await screen.findByRole('button', { name: 'アイコンの画像を選ぶ' });
+      await user.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(['x'], 'bad.heic', { type: 'image/heic' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('この画像は使えませんでした');
     });
   });
 });

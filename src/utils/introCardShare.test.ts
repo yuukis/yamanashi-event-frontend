@@ -128,3 +128,12 @@ describe('formatPlaceStart', () => {
     expect(formatPlaceStart('2026-12-30T19:00:00+09:00', now)).toBe('12/30 19:00');
   });
 });
+
+describe('buildIntroCardPayload avatar', () => {
+  const jpeg = `data:image/jpeg;base64,${btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0, 0x10))}`;
+
+  it('sends a valid avatar and drops anything else', () => {
+    expect(buildIntroCardPayload({ ...EMPTY_INTRO_CARD, avatar: jpeg }, null)).toHaveProperty('avatar', jpeg);
+    expect(buildIntroCardPayload({ ...EMPTY_INTRO_CARD, avatar: 'data:image/svg+xml;base64,PHN2Zz4=' }, null)).not.toHaveProperty('avatar');
+  });
+});

@@ -22,7 +22,7 @@ vi.mock('axios', async (importOriginal) => {
   return { default: { ...actual.default, get: vi.fn() } };
 });
 
-const CONTENT = { name: 'やまなし', profileUrl: null, groups: ['g1'], events: ['e1'], place: null };
+const CONTENT = { name: 'やまなし', profileUrl: null, avatar: null, groups: ['g1'], events: ['e1'], place: null };
 
 describe('normalizeCardCode', () => {
   it('accepts lower case and spaces', () => {
@@ -39,9 +39,9 @@ describe('normalizeCardCode', () => {
 describe('parseCardContent', () => {
   it('reads what sync-backend returns', () => {
     expect(parseCardContent({ version: 1, name: 'やまなし', profile_url: 'https://github.com/yamanashi', groups: ['g1'], events: ['e1'], place: 'p' }))
-      .toEqual({ name: 'やまなし', profileUrl: 'https://github.com/yamanashi', groups: ['g1'], events: ['e1'], place: 'p' });
+      .toEqual({ name: 'やまなし', profileUrl: 'https://github.com/yamanashi', avatar: null, groups: ['g1'], events: ['e1'], place: 'p' });
     expect(parseCardContent({ version: 1, groups: [], events: [] }))
-      .toEqual({ name: null, profileUrl: null, groups: [], events: [], place: null });
+      .toEqual({ name: null, profileUrl: null, avatar: null, groups: [], events: [], place: null });
   });
 
   it('drops a URL that is not safe to link to', () => {
@@ -69,7 +69,7 @@ describe('fetchIntroCard', () => {
 
   it('returns the card', async () => {
     get.mockResolvedValue({ data: { version: 1, groups: [], events: ['e1'] } });
-    await expect(fetchIntroCard('ABC234')).resolves.toEqual({ kind: 'found', content: { name: null, profileUrl: null, groups: [], events: ['e1'], place: null } });
+    await expect(fetchIntroCard('ABC234')).resolves.toEqual({ kind: 'found', content: { name: null, profileUrl: null, avatar: null, groups: [], events: ['e1'], place: null } });
     expect(get).toHaveBeenCalledWith(expect.stringMatching(/\/card\/ABC234$/));
   });
 
@@ -189,5 +189,21 @@ describe('setReceivedCardPlaceTitle', () => {
     addReceivedCard('AAAAAA', { ...CONTENT, place: 'p' }, new Date());
     setReceivedCardPlaceTitle('AAAAAA', '□□もくもく会 #41');
     expect(findReceivedCard('AAAAAA')?.placeTitle).toBe('□□もくもく会 #41');
+  });
+});
+
+describe('received avatars', () => {
+  const jpeg = `data:image/jpeg;base64,${btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0, 0x10))}`;
+
+  it('reads a valid avatar from the card and ignores an unsafe one', () => {
+    expect(parseCardContent({ version: 1, avatar: jpeg, groups: [], events: [] })?.avatar).toBe(jpeg);
+    expect(parseCardContent({ version: 1, avatar: 'data:image/svg+xml;base64,PHN2Zz4=', groups: [], events: [] })?.avatar).toBeNull();
+  });
+
+  it('keeps the avatar out of localStorage', () => {
+    window.localStorage.clear();
+    addReceivedCard('AAAAAA', { ...CONTENT, avatar: jpeg }, new Date());
+    expect(window.localStorage.getItem(RECEIVED_CARDS_STORAGE_KEY)).not.toContain('data:image');
+    expect(findReceivedCard('AAAAAA')).not.toHaveProperty('avatar');
   });
 });

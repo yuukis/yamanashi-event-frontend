@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { isVisibleEvent } from './eventGroups';
 import { sortByStartedAtAsc } from './eventSort';
+import { isValidAvatarDataUrl } from './avatarImage';
 import { isValidProfileUrl, normalizeIntroCardName, type IntroCard } from './introCard';
 import { SITE_URL } from './site';
 import { SYNC_API_ORIGIN as SYNC_ORIGIN } from './syncOrigin';
@@ -25,6 +26,8 @@ export type IntroCardPayload = {
   version: 1;
   name?: string;
   profile_url?: string;
+  // アイコンの画像(data: URL。WebP か JPEG)
+  avatar?: string;
   groups: string[];
   events: string[];
   place?: string;
@@ -36,6 +39,7 @@ export function buildIntroCardPayload(card: IntroCard, placeUid: string | null):
     version: 1,
     ...(name ? { name } : {}),
     ...(isValidProfileUrl(card.profileUrl) ? { profile_url: card.profileUrl } : {}),
+    ...(isValidAvatarDataUrl(card.avatar) ? { avatar: card.avatar } : {}),
     groups: card.groups,
     events: card.events,
     ...(placeUid ? { place: placeUid } : {}),

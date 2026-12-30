@@ -36,7 +36,7 @@ const PAST = event('e1', '○○勉強会 #23', '2026-12-12T13:00:00+09:00', '20
 const LIVE = event('p1', '□□もくもく会 #41', iso(-2 * HOUR), iso(HOUR), 'a', { open_status: 'open' });
 const NEXT = event('n1', '○○勉強会 #24', iso(10 * 24 * HOUR), iso(10 * 24 * HOUR + 3 * HOUR), 'a', { open_status: 'open' });
 const GROUPS: ApiGroup[] = [{ key: 'a', title: '○○勉強会' }];
-const CONTENT = { name: 'やまなし', profileUrl: 'https://github.com/yamanashi', groups: ['a'], events: ['e1'], place: 'p1' };
+const CONTENT = { name: 'やまなし', profileUrl: 'https://github.com/yamanashi', avatar: null, groups: ['a'], events: ['e1'], place: 'p1' };
 
 async function renderAt(path: string) {
   vi.resetModules();

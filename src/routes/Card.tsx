@@ -19,7 +19,7 @@ import { SiteFooter, SiteHeader } from '../components/Site';
 import { CommunityLogo } from '../components/CommunityLogo';
 import { DayOfWeek } from '../components/DayOfWeek';
 import { ErrorEventBody } from '../components/ErrorEventBody';
-import { IntroCardAvatar } from '../components/IntroCardAvatar';
+import { IntroCardAvatarPicker } from '../components/IntroCardAvatar';
 import { IntroCardEventSheet, IntroCardGroupSheet } from '../components/IntroCardSheets';
 import { IntroCardPlacePicker, IntroCardShow } from '../components/IntroCardShare';
 import { PageIntro } from '../components/PageLayout';
@@ -244,6 +244,7 @@ function Card() {
           ) : step.kind === 'show' ? (
             <Stack spacing={'3'}>
               <IntroCardShow name={card.name}
+                             avatar={card.avatar || null}
                              groups={cardGroups}
                              events={cardEvents}
                              place={step.place}
@@ -259,7 +260,7 @@ function Card() {
             <Stack spacing={'5'}>
               <Stack spacing={'5'} bg={'bg.surface'} borderRadius={'2xl'} boxShadow={'md'} p={{ base: '4', md: '5' }}>
                 <Flex gap={'3'} align={'center'}>
-                  <IntroCardAvatar name={card.name} />
+                  <IntroCardAvatarPicker name={card.name} imageSrc={card.avatar} onChange={(avatar) => update({ avatar })} />
                   <Stack spacing={'1'} flex={'1'} minW={0}>
                     <Input value={card.name}
                            onChange={(e) => update({ name: limitIntroCardNameInput(e.target.value) })}

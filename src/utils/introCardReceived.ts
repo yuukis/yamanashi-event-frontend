@@ -3,6 +3,8 @@ import { isFutureEvent } from './eventGroups';
 import { sortByStartedAtAsc } from './eventSort';
 import { INTRO_CARD_MAX_EVENTS, INTRO_CARD_MAX_GROUPS, INTRO_CARD_MAX_NAME_LENGTH, isValidProfileUrl } from './introCard';
 import { SYNC_API_ORIGIN } from './syncOrigin';
+import { isValidAvatarDataUrl } from './avatarImage';
+import { pruneReceivedAvatars, putReceivedAvatar } from './receivedAvatarStore';
 import type { ApiEvent } from '../types/events';
 
 // 読み取った人の側(Issue #224): /card/{コード} でカードを受け取り、もらったカードとして端末に残す。
@@ -28,12 +30,14 @@ export function normalizeCardCode(input: string): string | null {
 export type ReceivedCardContent = {
   name: string | null;
   profileUrl: string | null;
+  // アイコンの画像(data: URL)。端末では localStorage でなく IndexedDB に置く(receivedAvatarStore.ts)
+  avatar: string | null;
   groups: string[];
   events: string[];
   place: string | null;
 };
 
-export type ReceivedCard = ReceivedCardContent & {
+export type ReceivedCard = Omit<ReceivedCardContent, 'avatar'> & {
   code: string;
   // もらった日時(ISO 8601)
   receivedAt: string;
@@ -58,7 +62,8 @@ export function parseCardContent(value: unknown): ReceivedCardContent | null {
   const name = typeof data.name === 'string' && Array.from(data.name).length <= INTRO_CARD_MAX_NAME_LENGTH ? data.name : null;
   const profileUrl = typeof data.profile_url === 'string' && isValidProfileUrl(data.profile_url) ? data.profile_url : null;
   const place = typeof data.place === 'string' && data.place.length > 0 && data.place.length <= MAX_ID_LENGTH ? data.place : null;
-  return { name, profileUrl, groups: data.groups, events: data.events, place };
+  const avatar = isValidAvatarDataUrl(data.avatar) ? data.avatar : null;
+  return { name, profileUrl, avatar, groups: data.groups, events: data.events, place };
 }
 
 export type CardFetchResult =
@@ -140,15 +145,20 @@ export function findReceivedCard(code: string): ReceivedCard | null {
   return loadReceivedCards().find((card) => card.code === code) ?? null;
 }
 
-// 同じコードは1件にまとめる(先にもらったときのものを残す)。200件を超えたら古いものから消す
+// 同じコードは1件にまとめる(先にもらったときのものを残す)。200件を超えたら古いものから消す。
+// 画像は IndexedDB に置き、消えたカードの画像もそこで消す
 export function addReceivedCard(code: string, content: ReceivedCardContent, now: Date): ReceivedCard {
   const cards = loadReceivedCards();
   const existing = cards.find((card) => card.code === code);
   if (existing) {
     return existing;
   }
-  const card: ReceivedCard = { ...content, code, receivedAt: now.toISOString() };
-  saveReceivedCards([card, ...cards].slice(0, MAX_RECEIVED_CARDS));
+  const { avatar, ...rest } = content;
+  const card: ReceivedCard = { ...rest, code, receivedAt: now.toISOString() };
+  const next = [card, ...cards].slice(0, MAX_RECEIVED_CARDS);
+  saveReceivedCards(next);
+  const keepCodes = next.map((item) => item.code);
+  void (avatar ? putReceivedAvatar(code, avatar) : Promise.resolve()).then(() => pruneReceivedAvatars(keepCodes));
   return card;
 }
 
@@ -160,7 +170,9 @@ export function setReceivedCardPlaceTitle(code: string, placeTitle: string) {
 }
 
 export function removeReceivedCard(code: string) {
-  saveReceivedCards(loadReceivedCards().filter((card) => card.code !== code));
+  const next = loadReceivedCards().filter((card) => card.code !== code);
+  saveReceivedCards(next);
+  void pruneReceivedAvatars(next.map((card) => card.code));
 }
 
 // 「次の会」: カードのコミュニティごとに、これからの会のうち一番近いもの。コミュニティの順に並べる

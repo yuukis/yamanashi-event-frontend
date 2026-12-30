@@ -12,6 +12,8 @@ export const INTRO_CARD_MAX_PROFILE_URL_LENGTH = 200;
 export type IntroCard = {
   name: string;
   profileUrl: string;
+  // アイコンの画像(data: URL)。無ければ空文字(avatarImage.ts)
+  avatar: string;
   // よく行くコミュニティの group_key(本人が選んだ順)
   groups: string[];
   // 最近参加したイベントの uid
@@ -21,7 +23,7 @@ export type IntroCard = {
   seenMarkedUids: string[];
 };
 
-export const EMPTY_INTRO_CARD: IntroCard = { name: '', profileUrl: '', groups: [], events: [], seenMarkedUids: [] };
+export const EMPTY_INTRO_CARD: IntroCard = { name: '', profileUrl: '', avatar: '', groups: [], events: [], seenMarkedUids: [] };
 
 // なまえはコードポイントで数える(sync-backend と同じ)。空白はまとめる
 export function normalizeIntroCardName(value: string): string {

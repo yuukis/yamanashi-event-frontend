@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { INTRO_CARD_STORAGE_KEY, loadIntroCard, saveIntroCard } from './introCardStore';
 
-const CARD = { name: 'やまなし', profileUrl: 'https://github.com/yamanashi', groups: ['g1'], events: ['e1'], seenMarkedUids: ['e1'] };
+const CARD = { name: 'やまなし', profileUrl: 'https://github.com/yamanashi', avatar: '', groups: ['g1'], events: ['e1'], seenMarkedUids: ['e1'] };
 
 describe('introCardStore', () => {
   beforeEach(() => {

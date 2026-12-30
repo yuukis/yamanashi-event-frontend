@@ -86,6 +86,7 @@ function useSecondTicker(): Date {
 
 type ShowCardProps = {
   name: string;
+  avatar: string | null;
   groups: ApiGroup[];
   events: EventWithGroup[];
   place: ApiEvent | null;
@@ -97,7 +98,7 @@ type ShowCardProps = {
 };
 
 // 相手に向ける画面。カードの中身と、大きな QR と残り時間
-export function IntroCardShow({ name, groups, events, place, code, expiresAt, isIssuing, onReissue, onBack }: ShowCardProps) {
+export function IntroCardShow({ name, avatar, groups, events, place, code, expiresAt, isIssuing, onReissue, onBack }: ShowCardProps) {
   useWakeLock();
   const now = useSecondTicker();
   const remaining = formatRemaining(expiresAt, now);
@@ -107,7 +108,7 @@ export function IntroCardShow({ name, groups, events, place, code, expiresAt, is
     <Stack spacing={'5'}>
       <Stack spacing={'4'} bg={'bg.surface'} borderRadius={'2xl'} boxShadow={'md'} p={{ base: '4', md: '5' }}>
         <Flex gap={'3'} align={'center'}>
-          <IntroCardAvatar name={displayName} />
+          <IntroCardAvatar name={displayName} imageSrc={avatar} />
           <Box minW={0}>
             {displayName && <Text fontSize={'lg'} fontWeight={'bold'} noOfLines={1}>{displayName}</Text>}
             {place && <Text fontSize={'xs'} color={'fg.muted'} noOfLines={1}>{place.title} の会場で</Text>}

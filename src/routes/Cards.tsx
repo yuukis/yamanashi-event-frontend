@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Button, Container, Flex, HStack, Input, LinkBox, LinkOverlay, Stack, Text } from '@chakra-ui/react';
 import { SiteFooter, SiteHeader } from '../components/Site';
@@ -8,6 +8,7 @@ import '../style.css';
 import { buildReceivedCardPath, formatReceivedAt, loadReceivedCards, normalizeCardCode } from '../utils/introCardReceived';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { useNoIndex } from '../utils/useNoIndex';
+import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { SITE_NAME } from '../utils/site';
 
 const CARD_MAX_W = '30rem';
@@ -19,6 +20,19 @@ function Cards() {
   document.title = `もらったカード - ${SITE_NAME}`;
   const navigate = useNavigate();
   const [cards] = useState(() => loadReceivedCards());
+  const [avatars, setAvatars] = useState<Map<string, string>>(new Map());
+
+  useEffect(() => {
+    let cancelled = false;
+    getReceivedAvatars(cards.map((card) => card.code)).then((loaded) => {
+      if (!cancelled) {
+        setAvatars(loaded);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cards]);
   const [codeInput, setCodeInput] = useState('');
   const code = normalizeCardCode(codeInput);
 
@@ -50,7 +64,7 @@ function Cards() {
                          _hover={{ borderColor: 'border.strong', boxShadow: 'sm' }}
                          >
                   <Flex gap={'3'} align={'center'}>
-                    <IntroCardAvatar name={card.name ?? ''} size={10} />
+                    <IntroCardAvatar name={card.name ?? ''} imageSrc={avatars.get(card.code) ?? null} size={10} />
                     <Box flex={'1'} minW={0}>
                       <LinkOverlay href={buildReceivedCardPath(card.code)} fontWeight={'bold'} color={'fg.default'} textDecoration={'none'} noOfLines={1}>
                         {card.name || 'なまえなし'}
