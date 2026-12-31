@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   Box,
   Button,
   Flex,
@@ -222,6 +228,9 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
   const details = useCardDetails(card, now);
   const livePlace = details.place && isInPlaceWindow(details.place, now) ? details.place : null;
   const receivedAt = formatReceivedAt(card.receivedAt);
+  // 消すと元に戻せない(QR の期限が過ぎていると、もらい直せない)ので、押し間違いに備えて確かめる
+  const [isRemoveOpen, setIsRemoveOpen] = useState(false);
+  const cancelRemoveRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (details.place) {
@@ -340,8 +349,27 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
       <Flex justify={'center'} gap={'3'}>
         <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらった名刺</Button>
         <Button as={'a'} href={'/'} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>トップへ</Button>
-        <Button variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>この名刺を消す</Button>
       </Flex>
+      {/* 行き先のリンクと押し間違えないよう、消すボタンは並びから離して置く */}
+      <Flex justify={'center'} pt={'4'}>
+        <Button variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} fontWeight={'normal'} onClick={() => setIsRemoveOpen(true)}>この名刺を消す</Button>
+      </Flex>
+
+      <AlertDialog isOpen={isRemoveOpen} leastDestructiveRef={cancelRemoveRef} onClose={() => setIsRemoveOpen(false)} isCentered>
+        <AlertDialogOverlay />
+        {/* 窓は舞台の外(portal)に出るので、舞台と同じダークの見た目を窓にも指定する。
+            指定しないと、部品はダークなのに文字の色は端末のライトに従い、見出しが読めなくなる */}
+        <AlertDialogContent mx={'4'} borderRadius={'2xl'} data-theme={'dark'} color={'fg.default'}>
+          <AlertDialogHeader fontSize={'lg'} {...VOICE_HEADING_PROPS}>
+            {card.name ? `${card.name} さんの名刺を消しますか？` : 'この名刺を消しますか？'}
+          </AlertDialogHeader>
+          <AlertDialogBody fontSize={'sm'} color={'fg.secondary'}>もらった名刺の一覧からも消え、元に戻せません。</AlertDialogBody>
+          <AlertDialogFooter gap={'2'}>
+            <Button ref={cancelRemoveRef} variant={'ghost'} borderRadius={'full'} onClick={() => setIsRemoveOpen(false)}>やめる</Button>
+            <Button colorScheme={'red'} borderRadius={'full'} onClick={onRemove}>消す</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Stack>
   );
 }

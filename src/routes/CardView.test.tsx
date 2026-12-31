@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { renderWithChakra } from '../test/test-utils';
@@ -160,11 +160,25 @@ describe('CardView', () => {
     expect(await screen.findByText('やまなし')).toBeInTheDocument();
   });
 
-  it('removes the card and goes to the list', async () => {
+  it('asks before removing the card, and keeps it when the person backs out', async () => {
     const user = userEvent.setup();
     await renderAt('/card/20261231/ABC234');
 
     await user.click(await screen.findByRole('button', { name: 'この名刺を消す' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'やまなし さんの名刺を消しますか？' });
+    await user.click(within(dialog).getByRole('button', { name: 'やめる' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(screen.getByText('やまなし')).toBeInTheDocument();
+    expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.received-cards.v1') ?? '{}').cards).toHaveLength(1);
+  });
+
+  it('removes the card once confirmed and goes to the list', async () => {
+    const user = userEvent.setup();
+    await renderAt('/card/20261231/ABC234');
+
+    await user.click(await screen.findByRole('button', { name: 'この名刺を消す' }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '消す' }));
 
     expect(await screen.findByText('もらったカードの一覧')).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.received-cards.v1') ?? '{}').cards).toEqual([]);
