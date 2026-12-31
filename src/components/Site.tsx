@@ -56,6 +56,7 @@ import { ICAL_URL, PREFECTURE_NAME, REGION_NAME, REPOSITORIES, SHOW_FUJI, SITE_N
 import { CONTENT_MAX_W } from '../utils/layout';
 import { REPORTS_PATH } from '../utils/eventReports';
 import { SLIDES_PATH } from '../utils/slides';
+import { INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
 import { SEARCH_INPUT_ID, SEARCH_PATH } from '../utils/siteSearch';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
@@ -264,6 +265,14 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
               コミュニティ一覧
             </Link>
           </WrapItem>
+          {/* トップページの入口と同じく、名刺を見せられるサイトだけに出す */}
+          {isIntroCardShareAvailable() && (
+            <WrapItem>
+              <Link href={INTRO_CARD_PATH} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
+                イベント名刺
+              </Link>
+            </WrapItem>
+          )}
           <WrapItem>
             <Link href={'/widgets'} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
               ブログパーツ
