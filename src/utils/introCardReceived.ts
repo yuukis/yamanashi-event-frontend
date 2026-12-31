@@ -7,7 +7,9 @@ import { isValidAvatarDataUrl } from './avatarImage';
 import { pruneReceivedAvatars, putReceivedAvatar } from './receivedAvatarStore';
 import type { ApiEvent } from '../types/events';
 
-// 読み取った人の側(Issue #224): /card/{コード} でカードを受け取り、もらったカードとして端末に残す。
+// 読み取った人の側(Issue #224): /card/{QR を出した日}/{コード} でカードを受け取り、もらったカードとして端末に残す。
+// コードは期限(10分)が切れると別の人に使い回されることがあるので、端末では「日付＋コード」で見分ける。
+// サーバーにはコードだけで聞く
 
 export const RECEIVED_CARDS_PATH = '/cards';
 export const RECEIVED_CARDS_STORAGE_KEY = 'yamanashi-event-hub.received-cards.v1';
@@ -17,8 +19,32 @@ export const MAX_RECEIVED_CARDS = 200;
 const CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$/;
 const MAX_ID_LENGTH = 200;
 
-export function buildReceivedCardPath(code: string): string {
-  return `/card/${code}`;
+// QR を出した日(日本時間)「20261231」
+const DAY_PATTERN = /^(\d{4})(\d{2})(\d{2})$/;
+const DAY_FORMAT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit' });
+
+export function formatCardDay(date: Date): string {
+  return DAY_FORMAT.format(date).replace(/-/g, '');
+}
+
+// URL の日付。実在しない日付なら null
+export function normalizeCardDay(input: string): string | null {
+  const match = DAY_PATTERN.exec(input);
+  if (!match) {
+    return null;
+  }
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? input : null;
+}
+
+export function buildReceivedCardPath(issuedOn: string, code: string): string {
+  return `/card/${issuedOn}/${code}`;
+}
+
+// 端末でもらったカードを見分ける鍵(画像の置き場所でも使う)
+export function receivedCardKey(card: { issuedOn: string; code: string }): string {
+  return `${card.issuedOn}/${card.code}`;
 }
 
 // 手で入れたコード。小文字や前後の空白も受け付ける。形が違えば null
@@ -39,6 +65,8 @@ export type ReceivedCardContent = {
 
 export type ReceivedCard = Omit<ReceivedCardContent, 'avatar'> & {
   code: string;
+  // QR を出した日「20261231」。前の版で残したカードには無いので、読むときにもらった日で補う
+  issuedOn: string;
   // もらった日時(ISO 8601)
   receivedAt: string;
   // もらった場所の会の名前。カードを開いて API から取れたときに覚えておき、一覧で使う
@@ -103,12 +131,13 @@ export async function fetchIntroCardWithRetry(code: string, wait: (ms: number) =
 
 // 端末に残したもらったカード
 
-function isReceivedCard(value: unknown): value is ReceivedCard {
+function isReceivedCard(value: unknown): value is Omit<ReceivedCard, 'issuedOn'> & { issuedOn?: string } {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
   const card = value as Record<string, unknown>;
   return typeof card.code === 'string' && CODE_PATTERN.test(card.code)
+    && (card.issuedOn === undefined || (typeof card.issuedOn === 'string' && normalizeCardDay(card.issuedOn) !== null))
     && typeof card.receivedAt === 'string' && !Number.isNaN(new Date(card.receivedAt).getTime())
     && (card.name === null || typeof card.name === 'string')
     && (card.profileUrl === null || (typeof card.profileUrl === 'string' && isValidProfileUrl(card.profileUrl)))
@@ -127,6 +156,7 @@ export function loadReceivedCards(): ReceivedCard[] {
       return [];
     }
     return (parsed.cards as unknown[]).filter(isReceivedCard)
+      .map((card) => ({ ...card, issuedOn: card.issuedOn ?? formatCardDay(new Date(card.receivedAt)) }))
       .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime());
   } catch {
     return [];
@@ -141,38 +171,38 @@ function saveReceivedCards(cards: ReceivedCard[]) {
   }
 }
 
-export function findReceivedCard(code: string): ReceivedCard | null {
-  return loadReceivedCards().find((card) => card.code === code) ?? null;
+export function findReceivedCard(issuedOn: string, code: string): ReceivedCard | null {
+  return loadReceivedCards().find((card) => card.issuedOn === issuedOn && card.code === code) ?? null;
 }
 
-// 同じコードは1件にまとめる(先にもらったときのものを残す)。200件を超えたら古いものから消す。
+// 同じ日付＋コードは1件にまとめる(先にもらったときのものを残す)。200件を超えたら古いものから消す。
 // 画像は IndexedDB に置き、消えたカードの画像もそこで消す
-export function addReceivedCard(code: string, content: ReceivedCardContent, now: Date): ReceivedCard {
+export function addReceivedCard(issuedOn: string, code: string, content: ReceivedCardContent, now: Date): ReceivedCard {
   const cards = loadReceivedCards();
-  const existing = cards.find((card) => card.code === code);
+  const existing = cards.find((card) => card.issuedOn === issuedOn && card.code === code);
   if (existing) {
     return existing;
   }
   const { avatar, ...rest } = content;
-  const card: ReceivedCard = { ...rest, code, receivedAt: now.toISOString() };
+  const card: ReceivedCard = { ...rest, code, issuedOn, receivedAt: now.toISOString() };
   const next = [card, ...cards].slice(0, MAX_RECEIVED_CARDS);
   saveReceivedCards(next);
-  const keepCodes = next.map((item) => item.code);
-  void (avatar ? putReceivedAvatar(code, avatar) : Promise.resolve()).then(() => pruneReceivedAvatars(keepCodes));
+  const keepKeys = next.map(receivedCardKey);
+  void (avatar ? putReceivedAvatar(receivedCardKey(card), avatar) : Promise.resolve()).then(() => pruneReceivedAvatars(keepKeys));
   return card;
 }
 
-export function setReceivedCardPlaceTitle(code: string, placeTitle: string) {
+export function setReceivedCardPlaceTitle(key: string, placeTitle: string) {
   const cards = loadReceivedCards();
-  if (cards.some((card) => card.code === code && card.placeTitle !== placeTitle)) {
-    saveReceivedCards(cards.map((card) => (card.code === code ? { ...card, placeTitle } : card)));
+  if (cards.some((card) => receivedCardKey(card) === key && card.placeTitle !== placeTitle)) {
+    saveReceivedCards(cards.map((card) => (receivedCardKey(card) === key ? { ...card, placeTitle } : card)));
   }
 }
 
-export function removeReceivedCard(code: string) {
-  const next = loadReceivedCards().filter((card) => card.code !== code);
+export function removeReceivedCard(key: string) {
+  const next = loadReceivedCards().filter((card) => receivedCardKey(card) !== key);
   saveReceivedCards(next);
-  void pruneReceivedAvatars(next.map((card) => card.code));
+  void pruneReceivedAvatars(next.map(receivedCardKey));
 }
 
 // 「次の会」: カードのコミュニティごとに、これからの会のうち一番近いもの。コミュニティの順に並べる

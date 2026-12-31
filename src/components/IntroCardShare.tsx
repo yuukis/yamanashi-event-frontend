@@ -105,6 +105,8 @@ type ShowCardProps = {
   groups: ApiGroup[];
   place: ApiEvent | null;
   code: string;
+  // QR を出した日「20261231」。QR の URL に入れる
+  issuedOn: string;
   expiresAt: string;
   isIssuing: boolean;
   onReissue: () => void;
@@ -122,7 +124,7 @@ function RemainingBar({ ratio }: { ratio: number }) {
 
 // 相手に向ける画面。カードが裏返って、大きな QR と残り時間の面が出る。
 // 画面の文は、のぞきこんで読む相手に向けて書く
-export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, isIssuing, onReissue, onBack }: ShowCardProps) {
+export function IntroCardShow({ name, avatar, groups, place, code, issuedOn, expiresAt, isIssuing, onReissue, onBack }: ShowCardProps) {
   useWakeLock();
   const now = useSecondTicker();
   const remaining = formatRemaining(expiresAt, now);
@@ -164,7 +166,7 @@ export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, is
               </Flex>
               <Flex direction={'column'} align={'center'} gap={'4'} pt={'5'}>
                 <Box opacity={remaining ? 1 : 0.12} aria-hidden={!remaining} transition={'opacity 0.3s'}>
-                  <QRCodeSVG value={buildIntroCardUrl(code)} size={232} marginSize={2} title={remaining ? '名刺の QR コード' : undefined} />
+                  <QRCodeSVG value={buildIntroCardUrl(issuedOn, code)} size={232} marginSize={2} title={remaining ? '名刺の QR コード' : undefined} />
                 </Box>
                 {remaining ? (
                   <Stack spacing={'2'} w={'full'} maxW={'232px'} align={'center'}>
@@ -172,6 +174,10 @@ export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, is
                     <RemainingBar ratio={ratio} />
                     <Text fontSize={'xs'} color={'fg.muted'} aria-live={'off'}>
                       あと <Text as={'span'} fontWeight={'bold'} color={'fg.default'} sx={{ fontVariantNumeric: 'tabular-nums' }}>{remaining}</Text>
+                    </Text>
+                    {/* カメラで読めないときに、もらった名刺の画面の「コードで開く」へ伝えるコード */}
+                    <Text fontSize={'xs'} color={'fg.muted'} pt={'1'}>
+                      コード <Text as={'span'} data-testid={'intro-card-code'} fontSize={'md'} fontWeight={'bold'} color={'fg.default'} letterSpacing={'0.18em'} ml={'1'}>{code}</Text>
                     </Text>
                   </Stack>
                 ) : (

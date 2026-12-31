@@ -5,7 +5,7 @@ import { IntroCardAvatar } from '../components/IntroCardAvatar';
 import { CardStackIcon, IntroCardStage, PaperCard, StageHeading, StageNote } from '../components/IntroCardStage';
 import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 import '../style.css';
-import { buildReceivedCardPath, formatReceivedAt, loadReceivedCards, normalizeCardCode } from '../utils/introCardReceived';
+import { buildReceivedCardPath, formatCardDay, formatReceivedAt, loadReceivedCards, normalizeCardCode, receivedCardKey } from '../utils/introCardReceived';
 import { useNoIndex } from '../utils/useNoIndex';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { SITE_NAME } from '../utils/site';
@@ -21,7 +21,7 @@ function Cards() {
 
   useEffect(() => {
     let cancelled = false;
-    getReceivedAvatars(cards.map((card) => card.code)).then((loaded) => {
+    getReceivedAvatars(cards.map(receivedCardKey)).then((loaded) => {
       if (!cancelled) {
         setAvatars(loaded);
       }
@@ -36,7 +36,8 @@ function Cards() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (code) {
-      navigate(buildReceivedCardPath(code));
+      // 手で入れるのはコードだけ。日付は今日として開く(サーバーにはコードだけで聞くので、日をまたいでも読める)
+      navigate(buildReceivedCardPath(formatCardDay(new Date()), code));
     }
   };
 
@@ -57,7 +58,7 @@ function Cards() {
           <SimpleGrid as={'ul'} listStyleType={'none'} m={'0'} columns={2} spacing={'3'}>
             {cards.map((card, index) => (
               <LinkBox as={'li'}
-                       key={card.code}
+                       key={receivedCardKey(card)}
                        className={'ic-rise'}
                        style={{ animationDelay: `${Math.min(index, 8) * 0.05}s` }}
                        transition={'transform 0.15s'}
@@ -66,9 +67,9 @@ function Cards() {
                 <PaperCard h={'full'} bandHeight={'8'} boxShadow={'0 12px 30px rgba(5, 4, 25, 0.45)'}>
                   <Stack spacing={'1.5'} mt={'-5'}>
                     <Box alignSelf={'flex-start'} borderRadius={'full'} border={'3px solid white'} bg={'white'}>
-                      <IntroCardAvatar name={card.name ?? ''} imageSrc={avatars.get(card.code) ?? null} size={10} />
+                      <IntroCardAvatar name={card.name ?? ''} imageSrc={avatars.get(receivedCardKey(card)) ?? null} size={10} />
                     </Box>
-                    <LinkOverlay href={buildReceivedCardPath(card.code)} fontWeight={'bold'} color={'fg.default'} textDecoration={'none'} noOfLines={1}>
+                    <LinkOverlay href={buildReceivedCardPath(card.issuedOn, card.code)} fontWeight={'bold'} color={'fg.default'} textDecoration={'none'} noOfLines={1}>
                       {card.name || 'なまえなし'}
                     </LinkOverlay>
                     <Text fontSize={'xs'} color={'fg.muted'} lineHeight={'short'} noOfLines={3}>

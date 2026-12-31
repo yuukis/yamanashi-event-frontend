@@ -85,7 +85,7 @@ const router = createBrowserRouter([
     element: <Card />,
   },
   {
-    path: "/card/:code",
+    path: "/card/:issuedOn/:code",
     element: <CardView />,
   },
   {

@@ -82,7 +82,7 @@ describe('getBannerCardOwner', () => {
 });
 
 describe('formatLatestReceived', () => {
-  const base: ReceivedCard = { code: 'ABC234', name: '甲府 花子', profileUrl: null, groups: [], events: [], place: 'live', placeTitle: '甲斐国もくもく会 #34', receivedAt: '2026-12-27T15:00:00+09:00' };
+  const base: ReceivedCard = { code: 'ABC234', issuedOn: '20261227', name: '甲府 花子', profileUrl: null, groups: [], events: [], place: 'live', placeTitle: '甲斐国もくもく会 #34', receivedAt: '2026-12-27T15:00:00+09:00' };
 
   it('shows who, when and where', () => {
     expect(formatLatestReceived(base)).toBe('最近: 甲府 花子 · 12/27 甲斐国もくもく会 #34');

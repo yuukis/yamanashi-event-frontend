@@ -16,7 +16,7 @@ function renderCards() {
     <MemoryRouter initialEntries={['/cards']}>
       <Routes>
         <Route path={'/cards'} element={<Cards />} />
-        <Route path={'/card/:code'} element={<div>カードを開いた</div>} />
+        <Route path={'/card/:issuedOn/:code'} element={<div>カードを開いた</div>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -28,14 +28,14 @@ describe('Cards', () => {
   });
 
   it('lists received cards newest first with the time and place', () => {
-    addReceivedCard('AAAAAA', { name: 'ふじ', profileUrl: null, avatar: null, groups: [], events: [], place: null }, new Date('2026-12-12T12:00:00+09:00'));
-    addReceivedCard('BBBBBB', { name: 'やまなし', profileUrl: null, avatar: null, groups: [], events: [], place: 'p' }, new Date('2026-12-30T21:40:00+09:00'));
-    setReceivedCardPlaceTitle('BBBBBB', '□□もくもく会 #41');
+    addReceivedCard('20261212', 'AAAAAA', { name: 'ふじ', profileUrl: null, avatar: null, groups: [], events: [], place: null }, new Date('2026-12-12T12:00:00+09:00'));
+    addReceivedCard('20261230', 'BBBBBB', { name: 'やまなし', profileUrl: null, avatar: null, groups: [], events: [], place: 'p' }, new Date('2026-12-30T21:40:00+09:00'));
+    setReceivedCardPlaceTitle('20261230/BBBBBB', '□□もくもく会 #41');
     renderCards();
 
     const links = within(screen.getByRole('main')).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['やまなし', 'ふじ']);
-    expect(links[0]).toHaveAttribute('href', '/card/BBBBBB');
+    expect(links[0]).toHaveAttribute('href', '/card/20261230/BBBBBB');
     expect(screen.getByText('12/30 21:40・□□もくもく会 #41 の会場で')).toBeInTheDocument();
   });
 

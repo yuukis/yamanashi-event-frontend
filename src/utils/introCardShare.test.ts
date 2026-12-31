@@ -49,8 +49,8 @@ describe('buildIntroCardPayload', () => {
 });
 
 describe('buildIntroCardUrl', () => {
-  it('points at /card/{code} on the site', () => {
-    expect(buildIntroCardUrl('ABC234')).toMatch(/\/card\/ABC234$/);
+  it('points at /card/{day}/{code} on the site, as codes are reused after they expire', () => {
+    expect(buildIntroCardUrl('20261231', 'ABC234')).toMatch(/\/card\/20261231\/ABC234$/);
   });
 });
 
@@ -61,9 +61,11 @@ describe('createIntroCardCode', () => {
     post.mockReset();
   });
 
-  it('returns the code and expiry', async () => {
+  it('returns the code, with the expiry counted on this device from when it was asked for', async () => {
+    // サーバーの時計とずれていても、端末の時計で10分を数える
     post.mockResolvedValue({ data: { code: 'ABC234', expires_at: '2026-12-30T12:10:00Z' } });
-    await expect(createIntroCardCode({ version: 1, groups: [], events: [] })).resolves.toEqual({ code: 'ABC234', expiresAt: '2026-12-30T12:10:00Z' });
+    const requestedAt = new Date('2026-12-30T12:30:00Z').getTime();
+    await expect(createIntroCardCode({ version: 1, groups: [], events: [] }, requestedAt)).resolves.toEqual({ code: 'ABC234', issuedOn: '20261230', expiresAt: '2026-12-30T12:40:00.000Z' });
     expect(post).toHaveBeenCalledWith(expect.stringMatching(/\/card$/), { version: 1, groups: [], events: [] });
   });
 

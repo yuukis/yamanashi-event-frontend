@@ -3,6 +3,7 @@ import {
   EMPTY_INTRO_CARD,
   applyNewMarkedEvents,
   buildInitialIntroCard,
+  dropUnknownCardItems,
   formatCardEventDate,
   getCardEventDateParts,
   isValidProfileUrl,
@@ -36,11 +37,30 @@ describe('normalizeIntroCardName', () => {
   });
 });
 
+describe('normalizeIntroCardName with invisible characters', () => {
+  it('drops characters the server refuses, such as direction marks copied from a profile', () => {
+    expect(normalizeIntroCardName('やまなし\u200E')).toBe('やまなし');
+    expect(normalizeIntroCardName('\u202Eやま\u0007なし')).toBe('やまなし');
+  });
+});
+
 describe('limitIntroCardNameInput', () => {
   it('keeps spaces while typing but drops line breaks and cuts at 20 code points', () => {
     expect(limitIntroCardNameInput('やま ')).toBe('やま ');
     expect(limitIntroCardNameInput('a\nb')).toBe('ab');
     expect(Array.from(limitIntroCardNameInput('あ'.repeat(30)))).toHaveLength(20);
+  });
+});
+
+describe('limitIntroCardNameInput with invisible characters', () => {
+  it('drops them while typing', () => {
+    expect(limitIntroCardNameInput('やま\u200Eなし')).toBe('やまなし');
+  });
+});
+
+describe('isValidProfileUrl with invisible characters', () => {
+  it('refuses URLs the server would refuse', () => {
+    expect(isValidProfileUrl('https://github.com/yamanashi\u200E')).toBe(false);
   });
 });
 
@@ -102,6 +122,22 @@ describe('buildInitialIntroCard', () => {
 
   it('starts empty when nothing is marked', () => {
     expect(buildInitialIntroCard(new Set(), events, NOW)).toEqual(EMPTY_INTRO_CARD);
+  });
+});
+
+describe('dropUnknownCardItems', () => {
+  const card = { ...EMPTY_INTRO_CARD, groups: ['a', 'gone'], events: ['e1', 'gone'] };
+
+  it('drops events and communities missing from the list', () => {
+    expect(dropUnknownCardItems(card, new Set(['e1']), new Set(['a']))).toMatchObject({ groups: ['a'], events: ['e1'] });
+  });
+
+  it('keeps everything of a kind whose list is empty, as the list may have failed to load', () => {
+    expect(dropUnknownCardItems(card, new Set(['e1']), new Set())).toMatchObject({ groups: ['a', 'gone'], events: ['e1'] });
+  });
+
+  it('returns the same card when everything is known', () => {
+    expect(dropUnknownCardItems(card, new Set(['e1', 'gone']), new Set(['a', 'gone']))).toBe(card);
   });
 });
 

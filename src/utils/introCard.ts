@@ -25,23 +25,28 @@ export type IntroCard = {
 
 export const EMPTY_INTRO_CARD: IntroCard = { name: '', profileUrl: '', avatar: '', groups: [], events: [], seenMarkedUids: [] };
 
-// なまえはコードポイントで数える(sync-backend と同じ)。空白はまとめる
+// sync-backend が受け付けない見えない文字(制御文字・文字の向きを変える文字など)。
+// SNS のプロフィールからコピーしたなまえに混ざることがあり、入っていると QR を出せない
+const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
+const HAS_UNSAFE_TEXT_CHAR = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u;
+
+// なまえはコードポイントで数える(sync-backend と同じ)。空白はまとめ、見えない文字は除く
 export function normalizeIntroCardName(value: string): string {
-  return Array.from(value.replace(/\s+/g, ' ').trim()).slice(0, INTRO_CARD_MAX_NAME_LENGTH).join('');
+  return Array.from(value.replace(/\s+/g, ' ').replace(UNSAFE_TEXT_CHARS, '').trim()).slice(0, INTRO_CARD_MAX_NAME_LENGTH).join('');
 }
 
-// 入力中の値を、上限の長さで切る。前後の空白は入力中には消さない
+// 入力中の値を、上限の長さで切る。見えない文字(改行を含む)は除く。前後の空白は入力中には消さない
 export function limitIntroCardNameInput(value: string): string {
-  return Array.from(value.replace(/[\r\n]/g, '')).slice(0, INTRO_CARD_MAX_NAME_LENGTH).join('');
+  return Array.from(value.replace(UNSAFE_TEXT_CHARS, '')).slice(0, INTRO_CARD_MAX_NAME_LENGTH).join('');
 }
 
 // sync-backend が受け付ける形と同じ: https で始まる200文字まで。ユーザー名・パスワード・空白・
-// バックスラッシュを含むもの、ホスト名がないものは受け付けない
+// バックスラッシュ・見えない文字を含むもの、ホスト名がないものは受け付けない
 export function isValidProfileUrl(value: string): boolean {
   if (value.length === 0 || value.length > INTRO_CARD_MAX_PROFILE_URL_LENGTH) {
     return false;
   }
-  if (!/^https:\/\/[^/?#]/i.test(value) || /[\s\\]/.test(value)) {
+  if (!/^https:\/\/[^/?#]/i.test(value) || /[\s\\]/.test(value) || HAS_UNSAFE_TEXT_CHAR.test(value)) {
     return false;
   }
   try {
@@ -101,6 +106,15 @@ export function applyNewMarkedEvents(card: IntroCard, markedUids: ReadonlySet<st
     .sort((a, b) => sortByStartedAtDesc(byUid.get(a)!, byUid.get(b)!));
   const unknown = merged.filter((uid) => !byUid.has(uid));
   return { ...card, events: [...known, ...unknown].slice(0, INTRO_CARD_MAX_EVENTS), seenMarkedUids };
+}
+
+// 会の一覧に見つからない会・コミュニティ(消えた会など)を外す。画面に出せないまま上限の枠を使い、
+// 外すこともできず、送る中身にも入ってしまうため。変わらなければ同じ card を返す。
+// 一覧そのものが空のとき(取れなかったときなど)は、その種類は外さない
+export function dropUnknownCardItems(card: IntroCard, eventUids: ReadonlySet<string>, groupKeys: ReadonlySet<string>): IntroCard {
+  const events = eventUids.size === 0 ? card.events : card.events.filter((uid) => eventUids.has(uid));
+  const groups = groupKeys.size === 0 ? card.groups : card.groups.filter((key) => groupKeys.has(key));
+  return events.length === card.events.length && groups.length === card.groups.length ? card : { ...card, events, groups };
 }
 
 // 足す・外すを切り替える。上限に達していれば足さない

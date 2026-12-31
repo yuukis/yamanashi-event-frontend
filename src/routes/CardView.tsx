@@ -41,6 +41,9 @@ import {
   formatProfileLabel,
   formatReceivedAt,
   normalizeCardCode,
+  normalizeCardDay,
+  receivedCardKey,
+  buildReceivedCardPath,
   pickNextGroupEvents,
   removeReceivedCard,
   setReceivedCardPlaceTitle,
@@ -192,27 +195,27 @@ function Keywords({ event }: { event: ApiEvent }) {
 }
 
 // 前にもらったカードの画像は、IndexedDB から読む
-function useReceivedAvatar(code: string, received: string | null | undefined): string | null {
+function useReceivedAvatar(key: string, received: string | null | undefined): string | null {
   const [stored, setStored] = useState<string | null>(null);
   useEffect(() => {
     if (received !== undefined) {
       return;
     }
     let cancelled = false;
-    getReceivedAvatars([code]).then((avatars) => {
+    getReceivedAvatars([key]).then((avatars) => {
       if (!cancelled) {
-        setStored(avatars.get(code) ?? null);
+        setStored(avatars.get(key) ?? null);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [code, received]);
+  }, [key, received]);
   return received !== undefined ? received : stored;
 }
 
 function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: ReceivedCard; avatar?: string | null; onRemove: () => void }) {
-  const avatar = useReceivedAvatar(card.code, receivedAvatar);
+  const avatar = useReceivedAvatar(receivedCardKey(card), receivedAvatar);
   // いま受け取ったばかりのカードだけ、届く演出をする(一覧から開き直したときはしない)
   const [isNew] = useState(() => receivedAvatar !== undefined);
   const [now] = useState(() => new Date());
@@ -222,9 +225,9 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
 
   useEffect(() => {
     if (details.place) {
-      setReceivedCardPlaceTitle(card.code, details.place.title);
+      setReceivedCardPlaceTitle(receivedCardKey(card), details.place.title);
     }
-  }, [card.code, details.place]);
+  }, [card, details.place]);
 
   return (
     <Stack spacing={'7'}>
@@ -361,16 +364,18 @@ function CardView() {
   const params = useParams();
   const navigate = useNavigate();
   const code = useMemo(() => normalizeCardCode(params.code ?? ''), [params.code]);
+  // QR を出した日。コードは使い回されることがあるので、日付＋コードで前にもらったカードか見分ける
+  const issuedOn = useMemo(() => normalizeCardDay(params.issuedOn ?? ''), [params.issuedOn]);
   const [state, setState] = useState<ReadState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!code) {
+    if (!code || !issuedOn) {
       setState({ kind: 'not-found' });
       return;
     }
     // 前にもらったカードなら、サーバーに聞かずにそれを出す(期限が切れた後も開ける)
-    const stored = findReceivedCard(code);
+    const stored = findReceivedCard(issuedOn, code);
     if (stored) {
       setState({ kind: 'ready', card: stored });
       return;
@@ -382,7 +387,7 @@ function CardView() {
         return;
       }
       if (result.kind === 'found') {
-        setState({ kind: 'ready', card: addReceivedCard(code, result.content, new Date()), avatar: result.content.avatar });
+        setState({ kind: 'ready', card: addReceivedCard(issuedOn, code, result.content, new Date()), avatar: result.content.avatar });
       } else {
         setState(result.kind === 'not-found' ? { kind: 'not-found' } : { kind: 'retryable', isRateLimited: result.isRateLimited });
       }
@@ -390,14 +395,14 @@ function CardView() {
     return () => {
       cancelled = true;
     };
-  }, [code, attempt]);
+  }, [code, issuedOn, attempt]);
 
   // 小文字で開かれたときは、URL を大文字にそろえる
   useEffect(() => {
-    if (code && params.code !== code) {
-      navigate(`${INTRO_CARD_PATH}/${code}`, { replace: true });
+    if (code && issuedOn && params.code !== code) {
+      navigate(buildReceivedCardPath(issuedOn, code), { replace: true });
     }
-  }, [code, params.code, navigate]);
+  }, [code, issuedOn, params.code, navigate]);
 
   return (
     <IntroCardStage>
@@ -411,7 +416,7 @@ function CardView() {
           <ReadingView card={state.card}
                        avatar={state.avatar}
                        onRemove={() => {
-                         removeReceivedCard(state.card.code);
+                         removeReceivedCard(receivedCardKey(state.card));
                          navigate(RECEIVED_CARDS_PATH);
                        }}
                        />

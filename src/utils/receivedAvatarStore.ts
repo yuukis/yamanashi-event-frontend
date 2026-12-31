@@ -55,21 +55,22 @@ function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => () 
   }));
 }
 
-export async function putReceivedAvatar(code: string, dataUrl: string): Promise<void> {
+// key はもらったカードの鍵(receivedCardKey: 日付＋コード)
+export async function putReceivedAvatar(key: string, dataUrl: string): Promise<void> {
   await run('readwrite', (store) => {
-    store.put(dataUrl, code);
+    store.put(dataUrl, key);
     return () => undefined;
   });
 }
 
-export async function getReceivedAvatars(codes: string[]): Promise<Map<string, string>> {
+export async function getReceivedAvatars(keys: string[]): Promise<Map<string, string>> {
   const avatars = new Map<string, string>();
   await run('readonly', (store) => {
-    codes.forEach((code) => {
-      const request = store.get(code);
+    keys.forEach((key) => {
+      const request = store.get(key);
       request.onsuccess = () => {
         if (isValidAvatarDataUrl(request.result)) {
-          avatars.set(code, request.result);
+          avatars.set(key, request.result);
         }
       };
     });
@@ -79,8 +80,8 @@ export async function getReceivedAvatars(codes: string[]): Promise<Map<string, s
 }
 
 // もらったカードの一覧から消えたカード(消したもの・200枚を超えて消えたもの)の画像を消す
-export async function pruneReceivedAvatars(keepCodes: string[]): Promise<void> {
-  const keep = new Set(keepCodes);
+export async function pruneReceivedAvatars(keepKeys: string[]): Promise<void> {
+  const keep = new Set(keepKeys);
   await run('readwrite', (store) => {
     const request = store.openCursor();
     request.onsuccess = () => {

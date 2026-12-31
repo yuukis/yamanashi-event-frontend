@@ -5,10 +5,10 @@ import { INTRO_CARD_MAX_EVENTS, INTRO_CARD_MAX_GROUPS, type IntroCard } from './
 export const INTRO_CARD_STORAGE_KEY = 'yamanashi-event-hub.intro-card.v1';
 
 // avatar は後から足した項目なので、無くても読む
-type StoredIntroCard = Omit<IntroCard, 'avatar'> & { version: 1; avatar?: string };
+type StoredIntroCard = Omit<IntroCard, 'avatar'> & { version: 1; avatar?: unknown };
 
-function isStringArray(value: unknown, max?: number): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === 'string') && (max === undefined || value.length <= max);
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
 function isValidStoredIntroCard(value: unknown): value is StoredIntroCard {
@@ -19,13 +19,14 @@ function isValidStoredIntroCard(value: unknown): value is StoredIntroCard {
   return candidate.version === 1
     && typeof candidate.name === 'string'
     && typeof candidate.profileUrl === 'string'
-    && (candidate.avatar === undefined || candidate.avatar === '' || isValidAvatarDataUrl(candidate.avatar))
-    && isStringArray(candidate.groups, INTRO_CARD_MAX_GROUPS)
-    && isStringArray(candidate.events, INTRO_CARD_MAX_EVENTS)
+    && isStringArray(candidate.groups)
+    && isStringArray(candidate.events)
     && isStringArray(candidate.seenMarkedUids);
 }
 
-// まだ作っていない(または読めない)ときは null
+// まだ作っていない(または読めない)ときは null。
+// 画像が読めない(上限を変えたあとの古い画像など)・会やコミュニティが上限より多いときは、
+// なまえなどほかの中身を残したまま、画像だけ外す・上限まで切り詰める
 export function loadIntroCard(): IntroCard | null {
   try {
     const raw = window.localStorage.getItem(INTRO_CARD_STORAGE_KEY);
@@ -33,8 +34,15 @@ export function loadIntroCard(): IntroCard | null {
     if (!isValidStoredIntroCard(parsed)) {
       return null;
     }
-    const { name, profileUrl, avatar = '', groups, events, seenMarkedUids } = parsed;
-    return { name, profileUrl, avatar, groups, events, seenMarkedUids };
+    const { name, profileUrl, avatar, groups, events, seenMarkedUids } = parsed;
+    return {
+      name,
+      profileUrl,
+      avatar: typeof avatar === 'string' && isValidAvatarDataUrl(avatar) ? avatar : '',
+      groups: groups.slice(0, INTRO_CARD_MAX_GROUPS),
+      events: events.slice(0, INTRO_CARD_MAX_EVENTS),
+      seenMarkedUids,
+    };
   } catch {
     return null;
   }

@@ -132,6 +132,43 @@ describe('Card', () => {
     expect(screen.getByRole('button', { name: '○○勉強会 を外す' })).toBeInTheDocument();
   });
 
+  it('does not keep a card that was only opened, so the site does not treat it as made', async () => {
+    markEvents(['e1']);
+    const { unmount } = await renderCard();
+    const name = await screen.findByRole('textbox', { name: 'なまえ' });
+    // 入力欄に入って出ただけでは、手を加えたことにならない
+    name.focus();
+    name.blur();
+    unmount();
+
+    expect(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')).toBeNull();
+  });
+
+  it('drops events and communities that are no longer in the list', async () => {
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify({
+      version: 1, name: 'やまなし', profileUrl: '', avatar: '', groups: ['a', 'gone'], events: ['e1', 'gone'], seenMarkedUids: [],
+    }));
+    await renderCard();
+
+    expect(await screen.findByRole('button', { name: '○○勉強会 #23 を外す' })).toBeInTheDocument();
+    // 上限の数にも数えない(コミュニティ・イベントとも 1件)
+    expect(screen.getAllByLabelText('1件(5件まで)')).toHaveLength(2);
+    // 一覧が一時的に欠けているだけかもしれないので、開いただけでは保存した中身から消さない
+    expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')!)).toMatchObject({ groups: ['a', 'gone'], events: ['e1', 'gone'] });
+  });
+
+  it('saves only what is shown once the person changes the card', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify({
+      version: 1, name: 'やまなし', profileUrl: '', avatar: '', groups: ['a', 'gone'], events: ['e1', 'gone'], seenMarkedUids: [],
+    }));
+    await renderCard();
+
+    await user.type(await screen.findByRole('textbox', { name: 'なまえ' }), '!');
+
+    await waitFor(() => expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')!)).toMatchObject({ name: 'やまなし!', groups: ['a'], events: ['e1'] }));
+  });
+
   describe('showing the card', () => {
     function liveEvent(): ApiEvent {
       const start = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -149,6 +186,10 @@ describe('Card', () => {
       expect(await screen.findByTitle('名刺の QR コード')).toBeInTheDocument();
       expect(createIntroCardCode).toHaveBeenCalledWith({ version: 1, groups: ['a'], events: ['e1'] });
       expect(screen.getByText(/^あと/)).toBeInTheDocument();
+      // カメラで読めないときのために、コードも文字で出す
+      expect(screen.getByTestId('intro-card-code')).toHaveTextContent('ABC234');
+      // 見せた名刺は、作ったものとして残る
+      expect(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')).not.toBeNull();
     });
 
     it('asks which event the person is at before showing the QR', async () => {

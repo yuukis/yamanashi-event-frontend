@@ -4,13 +4,16 @@ import {
   MAX_RECEIVED_CARDS,
   RECEIVED_CARDS_STORAGE_KEY,
   addReceivedCard,
+  buildReceivedCardPath,
   fetchIntroCard,
   fetchIntroCardWithRetry,
   findReceivedCard,
+  formatCardDay,
   formatProfileLabel,
   formatReceivedAt,
   loadReceivedCards,
   normalizeCardCode,
+  normalizeCardDay,
   parseCardContent,
   pickNextGroupEvents,
   removeReceivedCard,
@@ -103,16 +106,32 @@ describe('received cards', () => {
   });
 
   it('keeps cards newest first and finds them by code', () => {
-    addReceivedCard('AAAAAA', CONTENT, new Date('2026-12-30T12:00:00Z'));
-    addReceivedCard('BBBBBB', CONTENT, new Date('2026-12-30T13:00:00Z'));
+    addReceivedCard('20261230', 'AAAAAA', CONTENT, new Date('2026-12-30T12:00:00Z'));
+    addReceivedCard('20261230', 'BBBBBB', CONTENT, new Date('2026-12-30T13:00:00Z'));
     expect(loadReceivedCards().map((card) => card.code)).toEqual(['BBBBBB', 'AAAAAA']);
-    expect(findReceivedCard('AAAAAA')?.receivedAt).toBe('2026-12-30T12:00:00.000Z');
-    expect(findReceivedCard('CCCCCC')).toBeNull();
+    expect(findReceivedCard('20261230', 'AAAAAA')?.receivedAt).toBe('2026-12-30T12:00:00.000Z');
+    expect(findReceivedCard('20261230', 'CCCCCC')).toBeNull();
   });
 
-  it('keeps one entry per code', () => {
-    addReceivedCard('AAAAAA', CONTENT, new Date('2026-12-30T12:00:00Z'));
-    addReceivedCard('AAAAAA', { ...CONTENT, name: 'ふじ' }, new Date('2026-12-30T12:05:00Z'));
+  it('tells apart cards with the same code given out on different days, as codes are reused after they expire', () => {
+    addReceivedCard('20260601', 'AAAAAA', CONTENT, new Date('2026-06-01T12:00:00Z'));
+    addReceivedCard('20261230', 'AAAAAA', { ...CONTENT, name: 'ふじ' }, new Date('2026-12-30T12:00:00Z'));
+    expect(loadReceivedCards()).toHaveLength(2);
+    expect(findReceivedCard('20261230', 'AAAAAA')?.name).toBe('ふじ');
+    expect(findReceivedCard('20260601', 'AAAAAA')?.name).toBe('やまなし');
+  });
+
+  it('fills in the day for cards kept by the earlier version, from when they were received', () => {
+    window.localStorage.setItem(RECEIVED_CARDS_STORAGE_KEY, JSON.stringify({
+      version: 1, cards: [{ ...CONTENT, avatar: undefined, code: 'AAAAAA', receivedAt: '2026-12-30T16:00:00Z' }],
+    }));
+    // 日本時間では 12/31 1:00
+    expect(loadReceivedCards()[0].issuedOn).toBe('20261231');
+  });
+
+  it('keeps one entry per day and code', () => {
+    addReceivedCard('20261230', 'AAAAAA', CONTENT, new Date('2026-12-30T12:00:00Z'));
+    addReceivedCard('20261230', 'AAAAAA', { ...CONTENT, name: 'ふじ' }, new Date('2026-12-30T12:05:00Z'));
     expect(loadReceivedCards()).toHaveLength(1);
     expect(loadReceivedCards()[0].name).toBe('やまなし');
   });
@@ -128,7 +147,7 @@ describe('received cards', () => {
     window.localStorage.setItem(RECEIVED_CARDS_STORAGE_KEY, JSON.stringify({ version: 1, cards: unique }));
     expect(loadReceivedCards()).toHaveLength(MAX_RECEIVED_CARDS);
 
-    addReceivedCard('ZZZZZZ', CONTENT, new Date('2026-12-30T12:00:00Z'));
+    addReceivedCard('20261230', 'ZZZZZZ', CONTENT, new Date('2026-12-30T12:00:00Z'));
     const loaded = loadReceivedCards();
     expect(loaded).toHaveLength(MAX_RECEIVED_CARDS);
     expect(loaded[0].code).toBe('ZZZZZZ');
@@ -136,8 +155,8 @@ describe('received cards', () => {
   });
 
   it('removes a card', () => {
-    addReceivedCard('AAAAAA', CONTENT, new Date());
-    removeReceivedCard('AAAAAA');
+    addReceivedCard('20261230', 'AAAAAA', CONTENT, new Date());
+    removeReceivedCard('20261230/AAAAAA');
     expect(loadReceivedCards()).toEqual([]);
   });
 
@@ -146,6 +165,22 @@ describe('received cards', () => {
     expect(loadReceivedCards()).toEqual([]);
     window.localStorage.setItem(RECEIVED_CARDS_STORAGE_KEY, JSON.stringify({ version: 1, cards: [{ code: 'x' }] }));
     expect(loadReceivedCards()).toEqual([]);
+  });
+});
+
+describe('card days', () => {
+  it('formats the day in Japan time', () => {
+    expect(formatCardDay(new Date('2026-12-30T15:30:00Z'))).toBe('20261231');
+  });
+
+  it('accepts only real days', () => {
+    expect(normalizeCardDay('20261231')).toBe('20261231');
+    expect(normalizeCardDay('20260230')).toBeNull();
+    expect(normalizeCardDay('2026-12-31')).toBeNull();
+  });
+
+  it('builds the path from the day and the code', () => {
+    expect(buildReceivedCardPath('20261231', 'ABC234')).toBe('/card/20261231/ABC234');
   });
 });
 
@@ -186,9 +221,9 @@ describe('setReceivedCardPlaceTitle', () => {
   it('remembers the place name for the list', async () => {
     window.localStorage.clear();
     const { setReceivedCardPlaceTitle } = await import('./introCardReceived');
-    addReceivedCard('AAAAAA', { ...CONTENT, place: 'p' }, new Date());
-    setReceivedCardPlaceTitle('AAAAAA', '□□もくもく会 #41');
-    expect(findReceivedCard('AAAAAA')?.placeTitle).toBe('□□もくもく会 #41');
+    addReceivedCard('20261230', 'AAAAAA', { ...CONTENT, place: 'p' }, new Date());
+    setReceivedCardPlaceTitle('20261230/AAAAAA', '□□もくもく会 #41');
+    expect(findReceivedCard('20261230', 'AAAAAA')?.placeTitle).toBe('□□もくもく会 #41');
   });
 });
 
@@ -202,8 +237,8 @@ describe('received avatars', () => {
 
   it('keeps the avatar out of localStorage', () => {
     window.localStorage.clear();
-    addReceivedCard('AAAAAA', { ...CONTENT, avatar: jpeg }, new Date());
+    addReceivedCard('20261230', 'AAAAAA', { ...CONTENT, avatar: jpeg }, new Date());
     expect(window.localStorage.getItem(RECEIVED_CARDS_STORAGE_KEY)).not.toContain('data:image');
-    expect(findReceivedCard('AAAAAA')).not.toHaveProperty('avatar');
+    expect(findReceivedCard('20261230', 'AAAAAA')).not.toHaveProperty('avatar');
   });
 });

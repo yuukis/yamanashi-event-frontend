@@ -25,6 +25,7 @@ import {
   INTRO_CARD_MAX_EVENTS,
   INTRO_CARD_MAX_GROUPS,
   applyNewMarkedEvents,
+  dropUnknownCardItems,
   buildInitialIntroCard,
   isValidProfileUrl,
   limitIntroCardNameInput,
@@ -89,7 +90,8 @@ function Card() {
   const markedUids = useMemo(() => new Set(Object.keys(markedEventsData.records)), [markedEventsData]);
   const [now] = useState(() => new Date());
   const [load, setLoad] = useState<LoadState>({ isLoading: true, data: null, errorMessage: '' });
-  const [card, setCard] = useState<IntroCard | null>(null);
+  // 保存する中身。画面・数・送る中身には、一覧に見つからない会・コミュニティを除いた card を使う
+  const [storedCard, setCard] = useState<IntroCard | null>(null);
   const [sheet, setSheet] = useState<'events' | 'groups' | null>(null);
   const [isEditingUrl, setIsEditingUrl] = useState(false);
   const [step, setStep] = useState<Step>({ kind: 'edit' });
@@ -106,6 +108,9 @@ function Card() {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
   }, []);
   const [hasMadeCard] = useState(() => loadIntroCard() !== null);
+  // 開いただけでは保存しない(保存すると、トップページの入口などで「作った人」として扱われる)。
+  // なまえを入れる・会を変えるなど手を加えたとき、または名刺を見せたときから保存する。前に作った名刺は、はじめから保存する
+  const [shouldSave, setShouldSave] = useState(hasMadeCard);
   const [receivedCount] = useState(() => loadReceivedCards().length);
   const [isIssuing, setIsIssuing] = useState(false);
   const [issueError, setIssueError] = useState<IntroCardIssueError | null>(null);
@@ -132,19 +137,31 @@ function Card() {
 
   // 会の一覧が届いてから、前の中身(または★からの初期値)を決める。★の一覧はこの時点のものを使う
   useEffect(() => {
-    if (!load.data || card) {
+    if (!load.data || storedCard) {
       return;
     }
     const stored = loadIntroCard();
     const marked = new Set(Object.keys(getMarkedEventsSnapshot().records));
     setCard(stored ? applyNewMarkedEvents(stored, marked, load.data.events, now) : buildInitialIntroCard(marked, load.data.events, now));
-  }, [load.data, card, now]);
+  }, [load.data, storedCard, now]);
 
   useEffect(() => {
-    if (card) {
-      saveIntroCard(card);
+    if (storedCard && shouldSave) {
+      saveIntroCard(storedCard);
     }
-  }, [card]);
+  }, [storedCard, shouldSave]);
+
+  // 一覧に見つからない会・コミュニティ(消えた会など)は、画面に出せず外すこともできないので、
+  // 画面・上限の数・送る中身からは除く。保存した中身からは消さない(一覧が一時的に欠けても失わないように)。
+  // 本人が手を加えたときは、見えている中身をもとに保存し直す
+  const knownItems = useMemo(
+    () => (load.data ? { eventUids: new Set(load.data.events.map((event) => event.uid)), groupKeys: new Set(load.data.groups.map((group) => group.key)) } : null),
+    [load.data],
+  );
+  const card = useMemo(
+    () => (storedCard && knownItems ? dropUnknownCardItems(storedCard, knownItems.eventUids, knownItems.groupKeys) : storedCard),
+    [storedCard, knownItems],
+  );
 
   const groupsByKey = useMemo(() => new Map((load.data?.groups ?? []).map((group) => [group.key, group])), [load.data]);
   const cardEvents: EventWithGroup[] = useMemo(
@@ -152,9 +169,19 @@ function Card() {
     [card, load.data],
   );
 
-  const update = (change: Partial<IntroCard>) => setCard((prev) => (prev ? { ...prev, ...change } : prev));
-  const toggleEvent = (uid: string) => setCard((prev) => (prev ? { ...prev, events: toggleLimited(prev.events, uid, INTRO_CARD_MAX_EVENTS) } : prev));
-  const toggleGroup = (key: string) => setCard((prev) => (prev ? { ...prev, groups: toggleLimited(prev.groups, key, INTRO_CARD_MAX_GROUPS) } : prev));
+  const changeCard = (next: (prev: IntroCard) => IntroCard) => {
+    setCard((prev) => (prev ? next(knownItems ? dropUnknownCardItems(prev, knownItems.eventUids, knownItems.groupKeys) : prev) : prev));
+    setShouldSave(true);
+  };
+  // 中身が変わらないとき(入力欄を離れただけなど)は、手を加えたとみなさない
+  const update = (change: Partial<IntroCard>) => {
+    if (card && (Object.keys(change) as (keyof IntroCard)[]).every((key) => card[key] === change[key])) {
+      return;
+    }
+    changeCard((prev) => ({ ...prev, ...change }));
+  };
+  const toggleEvent = (uid: string) => changeCard((prev) => ({ ...prev, events: toggleLimited(prev.events, uid, INTRO_CARD_MAX_EVENTS) }));
+  const toggleGroup = (key: string) => changeCard((prev) => ({ ...prev, groups: toggleLimited(prev.groups, key, INTRO_CARD_MAX_GROUPS) }));
 
   const cardGroups: ApiGroup[] = useMemo(
     () => (card ? card.groups.map((key) => groupsByKey.get(key)).filter((group): group is ApiGroup => group !== undefined) : []),
@@ -169,7 +196,7 @@ function Card() {
     setIssueError(null);
     try {
       const issued = await createIntroCardCode(buildIntroCardPayload(card, place?.uid ?? null));
-      logIntroCardUrlForDev(issued.code);
+      logIntroCardUrlForDev(issued.issuedOn, issued.code);
       setStep({ kind: 'show', place, issued });
       window.scrollTo({ top: 0 });
     } catch (err) {
@@ -182,6 +209,8 @@ function Card() {
   // 「カードを見せる」: その時点の会の一覧から、いま参加しているかもしれない会を探す。
   // 候補が無いとき(取れなかったときも)は、選ぶ画面を出さずに QR を出す
   const startShowing = async () => {
+    // 見せたら、作ったものとして残す
+    setShouldSave(true);
     setIsIssuing(true);
     setIssueError(null);
     let candidates: PlaceCandidate<ApiEvent>[] = [];
@@ -257,6 +286,7 @@ function Card() {
                              groups={cardGroups}
                              place={step.place}
                              code={step.issued.code}
+                             issuedOn={step.issued.issuedOn}
                              expiresAt={step.issued.expiresAt}
                              isIssuing={isIssuing}
                              onReissue={() => void issue(step.place)}

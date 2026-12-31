@@ -3,6 +3,7 @@ import { isVisibleEvent } from './eventGroups';
 import { sortByStartedAtAsc } from './eventSort';
 import { isValidAvatarDataUrl } from './avatarImage';
 import { isValidProfileUrl, normalizeIntroCardName, type IntroCard } from './introCard';
+import { buildReceivedCardPath, formatCardDay } from './introCardReceived';
 import { SITE_URL } from './site';
 import { SYNC_API_ORIGIN as SYNC_ORIGIN } from './syncOrigin';
 import type { ApiEvent } from '../types/events';
@@ -23,8 +24,9 @@ export function isIntroCardShareAvailable(): boolean {
   return Boolean(SYNC_ORIGIN);
 }
 
-export function buildIntroCardUrl(code: string): string {
-  return `${SITE_URL}${INTRO_CARD_PATH}/${code}`;
+// QR の URL。コードは使い回されることがあるので、QR を出した日も入れる(introCardReceived.ts)
+export function buildIntroCardUrl(issuedOn: string, code: string): string {
+  return `${SITE_URL}${buildReceivedCardPath(issuedOn, code)}`;
 }
 
 // sync-backend の POST /card に送る中身。無い項目は null にせず省く
@@ -52,7 +54,8 @@ export function buildIntroCardPayload(card: IntroCard, placeUid: string | null):
   };
 }
 
-export type IntroCardIssueResult = { code: string; expiresAt: string };
+// issuedOn: QR を出した日(日本時間)「20261231」
+export type IntroCardIssueResult = { code: string; issuedOn: string; expiresAt: string };
 
 export class IntroCardIssueError extends Error {
   // 回数の制限(429)。待てば出せる
@@ -64,7 +67,10 @@ export class IntroCardIssueError extends Error {
   }
 }
 
-export async function createIntroCardCode(payload: IntroCardPayload): Promise<IntroCardIssueResult> {
+// 期限(expiresAt)は、頼んだ時刻から10分として端末の時計で決める。サーバーの expires_at をそのまま使うと、
+// 端末の時計がずれているとき、出した直後から期限切れに見えたり、10分より長く見えたりする。
+// 頼んだ時刻から数えるので、サーバーの期限より少し早めに切れる側にずれる
+export async function createIntroCardCode(payload: IntroCardPayload, requestedAt: number = Date.now()): Promise<IntroCardIssueResult> {
   let data: unknown;
   try {
     const res = await axios.post(`${SYNC_ORIGIN}/card`, payload);
@@ -77,7 +83,7 @@ export async function createIntroCardCode(payload: IntroCardPayload): Promise<In
     || Number.isNaN(new Date(candidate.expires_at).getTime())) {
     throw new IntroCardIssueError(false);
   }
-  return { code: candidate.code, expiresAt: candidate.expires_at };
+  return { code: candidate.code, issuedOn: formatCardDay(new Date(requestedAt)), expiresAt: new Date(requestedAt + INTRO_CARD_TTL_MS).toISOString() };
 }
 
 // もらった場所の候補の範囲。懇親会は本編の後で日付をまたぐこともあるため、日付ではなく時間で探す
@@ -142,9 +148,9 @@ export function formatPlaceTime(startedAt: string): string {
 }
 
 // 開発サーバーでだけ、QR の URL をコンソールに出す。QR は本番の URL なので、手元で開ける URL も並べる
-export function logIntroCardUrlForDev(code: string): void {
+export function logIntroCardUrlForDev(issuedOn: string, code: string): void {
   if (import.meta.env.MODE !== 'development') {
     return;
   }
-  console.log(`[イベント名刺] QR の URL: ${buildIntroCardUrl(code)}\n[イベント名刺] 手元で開く: ${window.location.origin}${INTRO_CARD_PATH}/${code}`);
+  console.log(`[イベント名刺] QR の URL: ${buildIntroCardUrl(issuedOn, code)}\n[イベント名刺] 手元で開く: ${window.location.origin}${buildReceivedCardPath(issuedOn, code)}`);
 }

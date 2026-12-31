@@ -5,7 +5,7 @@ import type { ApiEvent } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { IntroCardAvatar } from './IntroCardAvatar';
 import { loadIntroCard } from '../utils/introCardStore';
-import { loadReceivedCards, RECEIVED_CARDS_PATH, type ReceivedCard } from '../utils/introCardReceived';
+import { loadReceivedCards, RECEIVED_CARDS_PATH, receivedCardKey, type ReceivedCard } from '../utils/introCardReceived';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { buildIntroCardPlacePath, INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
 import { getAvatarBgToken } from '../utils/introCardAvatar';
@@ -43,7 +43,7 @@ export function IntroCardBanner({ variant, markedUids, events }: IntroCardBanner
   const [now] = useState(() => new Date());
   const [card] = useState(() => loadIntroCard());
   const [received] = useState(() => loadReceivedCards());
-  const faceCodes = useMemo(() => received.slice(0, BANNER_FACES).map((item) => item.code), [received]);
+  const faceCodes = useMemo(() => received.slice(0, BANNER_FACES).map(receivedCardKey), [received]);
   const [faceImages, setFaceImages] = useState<Map<string, string>>(() => new Map());
 
   useEffect(() => {
@@ -72,7 +72,7 @@ export function IntroCardBanner({ variant, markedUids, events }: IntroCardBanner
     return null;
   }
 
-  const faces = received.slice(0, BANNER_FACES).map((item) => ({ item, image: faceImages.get(item.code) ?? null }));
+  const faces = received.slice(0, BANNER_FACES).map((item) => ({ item, image: faceImages.get(receivedCardKey(item)) ?? null }));
   return variant === 'strip'
     ? <BannerStrip state={state} received={received} faces={faces} />
     : <BannerPanel state={state} received={received} faces={faces} />;
@@ -199,7 +199,7 @@ function Faces({ faces, edge }: { faces: Face[]; edge: string }) {
     <LightMode>
       <Flex aria-hidden flexShrink={0} data-theme={'light'}>
         {faces.map(({ item, image }, index) => (
-          <Box key={item.code} ml={index === 0 ? '0' : '-2.5'} borderRadius={'full'} border={'2px solid'} style={{ borderColor: edge }}>
+          <Box key={receivedCardKey(item)} ml={index === 0 ? '0' : '-2.5'} borderRadius={'full'} border={'2px solid'} style={{ borderColor: edge }}>
             <IntroCardAvatar name={item.name ?? ''} imageSrc={image} size={7} />
           </Box>
         ))}
