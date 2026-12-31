@@ -10,8 +10,8 @@ type IntroCardAvatarProps = {
   name: string;
   // 本人が選んだ画像(data: URL)
   imageSrc?: string | null;
-  // Chakra の大きさの段階(10・12・14・16・20 など)。段階にない数は px になってしまう
-  size?: 10 | 12 | 14 | 16 | 20;
+  // Chakra の大きさの段階(7・10・12・14・16・20)。段階にない数は px になってしまう。7 はトップページの入口の小さな顔
+  size?: 7 | 10 | 12 | 14 | 16 | 20;
 };
 
 // 自己紹介カードのアイコン。画像があれば丸の中に出し、無いときと読めなかったときは
@@ -30,7 +30,7 @@ export function IntroCardAvatar({ name, imageSrc = null, size = 14 }: IntroCardA
           color={initial ? 'fg.default' : 'fg.muted'}
           align={'center'}
           justify={'center'}
-          fontSize={size >= 14 ? '2xl' : 'lg'}
+          fontSize={size >= 14 ? '2xl' : size >= 10 ? 'lg' : 'xs'}
           {...VOICE_HEADING_PROPS}
           aria-hidden
           >

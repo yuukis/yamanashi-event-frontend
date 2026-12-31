@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { SiteHeader, SiteFooter, FooterLastModified, ICalendarSubscribeOptions } from '../components/Site';
 import { useFixedHeaderBoundary, useIsHeadingStuck } from '../utils/headerHooks';
 import { ErrorEventBody } from '../components/ErrorEventBody';
@@ -13,6 +13,7 @@ import { EventCalendarPanel } from '../components/EventCalendarPanel';
 import { ActiveFilterBadge } from '../components/ActiveFilterBadge';
 import { StructuredData } from '../components/StructuredData';
 import { LatestReportPanel } from '../components/LatestReportPanel';
+import { IntroCardBanner } from '../components/IntroCardBanner';
 import { SlidesLinkButton } from '../components/SlidesLinkButton';
 import '../style.css';
 import {
@@ -107,6 +108,7 @@ function Root() {
   const isMarkedOnly = isMarkedFilterActive(searchParams);
   const markedFilterUids = useMarkedFilterUids(isMarkedOnly);
   const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
+  const markedUids = useMemo(() => new Set(Object.keys(markedEventsData.records)), [markedEventsData]);
   // 一覧の続きとして年別ページへ案内するときは、選んでいる絞り込み条件を引き継ぐ。
   // ページ上部のナビ(ヘッダーの代わり)からの「アーカイブ」は条件を付けない。
   const yearFilter = { group: selectedGroup, keyword: selectedKeyword, area: selectedArea, marked: isMarkedOnly };
@@ -327,6 +329,10 @@ function Root() {
               alignItems={'start'}
               >
           <Box as={'main'} minW={0}>
+            {/* イベント名刺の入口。PC では右カラムの開催レポートの下に出す */}
+            <Box display={{ base: 'block', lg: 'none' }} pt={'2'} px={{ base: '4', md: '0' }}>
+              <IntroCardBanner variant={'strip'} markedUids={markedUids} events={data.events} />
+            </Box>
             <Box ref={headerBoundaryRef} />
             <Box as={'section'} aria-labelledby={FUTURE_EVENTS_TITLE_ID}>
               <SectionToolbar ref={futureHeadingRef}
@@ -484,6 +490,7 @@ function Root() {
                                 archiveFilter={yearFilter}
                                 />
             <LatestReportPanel layout={'stacked'} />
+            <IntroCardBanner variant={'panel'} markedUids={markedUids} events={data.events} />
             {(X_ACCOUNT_URL || ICAL_URL || NOTIFY_ORIGIN) && (
               <Stack bg={'bg.tint'} borderRadius={'xl'} p={'4'} spacing={'3'}>
                 <Heading as={'h2'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>新着イベントを受け取る</Heading>

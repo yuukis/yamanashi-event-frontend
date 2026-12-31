@@ -53,7 +53,7 @@ export function isValidProfileUrl(value: string): boolean {
 }
 
 // ★の会のうち、カードに入れられるもの: 中止でなく、開催が始まっているもの
-function getStartedMarkedEvents<T extends ApiEvent>(markedUids: ReadonlySet<string>, events: T[], now: Date): T[] {
+export function getStartedMarkedEvents<T extends ApiEvent>(markedUids: ReadonlySet<string>, events: T[], now: Date): T[] {
   return events
     .filter((event) => markedUids.has(event.uid) && isVisibleEvent(event) && new Date(event.started_at).getTime() <= now.getTime())
     .sort(sortByStartedAtDesc);
