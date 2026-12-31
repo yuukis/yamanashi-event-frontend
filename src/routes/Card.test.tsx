@@ -116,6 +116,23 @@ describe('Card', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '☆☆LT会 を外す' })).toBeInTheDocument());
   });
 
+  it('reads the card again when another tab replaces it, so an edit here does not bring the old one back', async () => {
+    const user = userEvent.setup();
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify({ version: 1, name: 'ふるい', profileUrl: '', avatar: '', groups: [], events: ['e1'], seenMarkedUids: ['e1'] }));
+    await renderCard();
+    expect(await screen.findByRole('textbox', { name: 'なまえ' })).toHaveValue('ふるい');
+
+    // ほかのタブで引き継ぎを取り込んだ
+    const imported = JSON.stringify({ version: 1, name: 'あたらしい', profileUrl: '', avatar: '', groups: [], events: ['e1', 'e2'], seenMarkedUids: ['e1', 'e2'] });
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', imported);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'yamanashi-event-hub.intro-card.v1', newValue: imported }));
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'なまえ' })).toHaveValue('あたらしい'));
+    await user.click(screen.getByRole('button', { name: '△△ミートアップ vol.7 を外す' }));
+    const saved = JSON.parse(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')!);
+    expect(saved).toMatchObject({ name: 'あたらしい', events: ['e1'] });
+  });
+
   it('keeps the card for the next visit', async () => {
     const user = userEvent.setup();
     markEvents(['e1']);

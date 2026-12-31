@@ -163,11 +163,13 @@ export function loadReceivedCards(): ReceivedCard[] {
   }
 }
 
-function saveReceivedCards(cards: ReceivedCard[]) {
+function saveReceivedCards(cards: ReceivedCard[]): boolean {
   try {
     window.localStorage.setItem(RECEIVED_CARDS_STORAGE_KEY, JSON.stringify({ version: 1, cards }));
+    return true;
   } catch {
     // 保存できなくても、開いているカードはそのまま見られる
+    return false;
   }
 }
 
@@ -194,7 +196,8 @@ export function addReceivedCard(issuedOn: string, code: string, content: Receive
 
 // 別の端末から引き継いだもらった名刺を足す。同じ日付＋コードはこの端末にあるほうを残す。
 // もらった時刻の新しい順に並べ直し、200件を超えたら古いものから消す。足した数を返す
-export function importReceivedCards(items: { card: ReceivedCard; avatar: string | null }[]): number {
+// onAvatarsSaved は、画像を IndexedDB に置き終えたときに呼ぶ(画像は少し遅れて置かれるため)
+export function importReceivedCards(items: { card: ReceivedCard; avatar: string | null }[], onAvatarsSaved?: () => void): number {
   const cards = loadReceivedCards();
   const known = new Set(cards.map(receivedCardKey));
   const added = items.filter(({ card }) => {
@@ -211,12 +214,20 @@ export function importReceivedCards(items: { card: ReceivedCard; avatar: string 
   const next = [...cards, ...added.map(({ card }) => card)]
     .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
     .slice(0, MAX_RECEIVED_CARDS);
-  saveReceivedCards(next);
+  // 保存できなければ、取り込めた名刺は0枚として知らせる
+  if (!saveReceivedCards(next)) {
+    return 0;
+  }
   const keepKeys = next.map(receivedCardKey);
   const keep = new Set(keepKeys);
   const avatars = added.filter(({ card, avatar }) => avatar && keep.has(receivedCardKey(card)));
   void Promise.all(avatars.map(({ card, avatar }) => putReceivedAvatar(receivedCardKey(card), avatar!)))
-    .then(() => pruneReceivedAvatars(keepKeys));
+    .then(() => {
+      if (avatars.length > 0) {
+        onAvatarsSaved?.();
+      }
+      return pruneReceivedAvatars(keepKeys);
+    });
   return added.filter(({ card }) => keep.has(receivedCardKey(card))).length;
 }
 

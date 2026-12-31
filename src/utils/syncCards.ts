@@ -20,6 +20,8 @@ import {
 } from './introCardReceived';
 import { loadIntroCard, saveIntroCard } from './introCardStore';
 import { getReceivedAvatars } from './receivedAvatarStore';
+import { getMarkedEventsSnapshot } from './markedEventsStore';
+import { notifyIntroCardsChanged } from './introCardEvents';
 
 // 引き継ぎ(sync-backend の POST /sync の version 2)で、星と一緒に送るイベント名刺。
 // 自分の名刺と、もらった名刺(Issue: yuukis/yamanashi-event-sync-backend#13)
@@ -107,10 +109,13 @@ function toReceivedWire(card: ReceivedCard, avatar: string | null): SyncReceived
   };
 }
 
-// この端末の名刺を、送る形にする。もらった名刺の画像は IndexedDB から読む
-export async function buildSyncCardsPayload(): Promise<SyncCardsPayload> {
-  const card = loadIntroCard();
-  const received = loadReceivedCards();
+// 送るものの選び方。引き継ぎのページで、送る人がチェックボックスで選ぶ
+export type SyncCardsSelection = { card: boolean; received: boolean };
+
+// この端末の名刺のうち選んだものを、送る形にする。もらった名刺の画像は IndexedDB から読む
+export async function buildSyncCardsPayload(selection: SyncCardsSelection = { card: true, received: true }): Promise<SyncCardsPayload> {
+  const card = selection.card ? loadIntroCard() : null;
+  const received = selection.received ? loadReceivedCards() : [];
   const avatars = received.length > 0 ? await getReceivedAvatars(received.map(receivedCardKey)) : new Map<string, string>();
   let budget = SYNC_AVATAR_BUDGET;
   const receivedWire = received.map((item) => {
@@ -186,12 +191,19 @@ export function parseSyncCards(data: Record<string, unknown>): SyncCards {
   return { card, received };
 }
 
-// 自分の名刺は、この端末にまだ無いときだけ入れる(すでにある名刺は上書きしない)。もらった名刺は足し合わせる
+// 自分の名刺は、送られてきたらこの端末の名刺を上書きする(持ってきたくないときは、送る側で外してもらう)。
+// もらった名刺は足し合わせる(上書きすると、この端末にしかない名刺が消えるため)
+// 星を取り込んだあとに呼ぶこと。受け取る端末の★を「一度入れた星の会」に足し、
+// 名刺の画面を開いたときに、送られてきた名刺に無い会が「新しい★」として足されないようにする
 export function mergeSyncCards(cards: SyncCards): { isCardAdded: boolean; receivedAdded: number } {
-  const isCardAdded = cards.card !== null && loadIntroCard() === null;
-  if (isCardAdded && cards.card) {
-    saveIntroCard(cards.card);
+  let isCardAdded = false;
+  if (cards.card) {
+    const seenMarkedUids = [...new Set([...cards.card.seenMarkedUids, ...Object.keys(getMarkedEventsSnapshot().records)])];
+    isCardAdded = saveIntroCard({ ...cards.card, seenMarkedUids });
   }
-  const receivedAdded = cards.received.length > 0 ? importReceivedCards(cards.received) : 0;
+  const receivedAdded = cards.received.length > 0 ? importReceivedCards(cards.received, notifyIntroCardsChanged) : 0;
+  if (isCardAdded || receivedAdded > 0) {
+    notifyIntroCardsChanged();
+  }
   return { isCardAdded, receivedAdded };
 }

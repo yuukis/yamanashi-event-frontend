@@ -3,6 +3,9 @@ import { buildSyncCardsPayload, mergeSyncCards, parseSyncCards, SYNC_AVATAR_BUDG
 import { getReceivedAvatars, putReceivedAvatar, pruneReceivedAvatars } from './receivedAvatarStore';
 import { loadIntroCard, saveIntroCard } from './introCardStore';
 import { loadReceivedCards, type ReceivedCard } from './introCardReceived';
+import { updateMarkedEventsData } from './markedEventsStore';
+import { EMPTY_MARKED_EVENTS_DATA, markEvent } from './markedEvents';
+import { subscribeIntroCardsChanged } from './introCardEvents';
 
 vi.mock('./receivedAvatarStore', () => ({
   getReceivedAvatars: vi.fn(async () => new Map<string, string>()),
@@ -63,6 +66,16 @@ describe('buildSyncCardsPayload', () => {
     }]);
   });
 
+  it('sends only what was picked', async () => {
+    saveIntroCard(CARD);
+    storeReceived([received('ABC234', '2026-12-31T03:00:00.000Z')]);
+
+    expect(await buildSyncCardsPayload({ card: false, received: true })).not.toHaveProperty('card');
+    const onlyCard = await buildSyncCardsPayload({ card: true, received: false });
+    expect(onlyCard).toHaveProperty('card');
+    expect(onlyCard).not.toHaveProperty('received_cards');
+  });
+
   it('sends received avatars newest first, only up to the size limit', async () => {
     const count = Math.floor(SYNC_AVATAR_BUDGET / BIG_JPEG.length) + 2;
     const cards = Array.from({ length: count }, (_, i) => received(codeOf('C', i), new Date(Date.UTC(2026, 11, 1) - i * 60000).toISOString()));
@@ -110,11 +123,43 @@ describe('parseSyncCards', () => {
 });
 
 describe('mergeSyncCards', () => {
-  it('puts in my card only when this device has none', () => {
+  it('replaces my card on this device with the one sent', () => {
     expect(mergeSyncCards({ card: CARD, received: [] })).toEqual({ isCardAdded: true, receivedAdded: 0 });
     expect(loadIntroCard()?.name).toBe('やまなし');
 
-    expect(mergeSyncCards({ card: { ...CARD, name: 'ふじ' }, received: [] }).isCardAdded).toBe(false);
+    expect(mergeSyncCards({ card: { ...CARD, name: 'ふじ' }, received: [] }).isCardAdded).toBe(true);
+    expect(loadIntroCard()?.name).toBe('ふじ');
+  });
+
+  it('counts the stars on this device as already seen, so the card page does not add them to the card sent', () => {
+    updateMarkedEventsData(() => markEvent(EMPTY_MARKED_EVENTS_DATA, 'x1', new Date('2026-12-01T00:00:00+09:00')));
+    mergeSyncCards({ card: { ...CARD, seenMarkedUids: ['e1'] }, received: [] });
+    expect(loadIntroCard()?.seenMarkedUids).toEqual(['e1', 'x1']);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+  });
+
+  it('does not say the cards came in when they could not be saved', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+    expect(mergeSyncCards({ card: CARD, received: [{ card: received('ABC234', '2026-12-31T03:00:00.000Z'), avatar: null }] }))
+      .toEqual({ isCardAdded: false, receivedAdded: 0 });
+    setItem.mockRestore();
+  });
+
+  it('tells the page that the cards changed, but only when something came in', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeIntroCardsChanged(listener);
+    mergeSyncCards({ card: null, received: [] });
+    expect(listener).not.toHaveBeenCalled();
+    mergeSyncCards({ card: CARD, received: [] });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
+  });
+
+  it('keeps my card on this device when none is sent', () => {
+    saveIntroCard(CARD);
+    expect(mergeSyncCards({ card: null, received: [] }).isCardAdded).toBe(false);
     expect(loadIntroCard()?.name).toBe('やまなし');
   });
 

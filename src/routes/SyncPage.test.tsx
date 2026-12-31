@@ -72,6 +72,68 @@ describe('SyncPage', () => {
     expect(screen.queryByRole('button', { name: 'QR コードを出す' })).not.toBeInTheDocument();
   });
 
+  it('sends only what stays checked, and cannot send when nothing is checked', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    vi.mocked(createSyncCode).mockResolvedValue({ code: 'XM3QY6', expiresAt: '2026-12-31T12:10:00+09:00' });
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('checkbox', { name: /自分の名刺/ }));
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+    await screen.findByTestId('sync-code');
+    expect(createSyncCode).toHaveBeenCalledWith(['e1'], {});
+
+    // 選び直すと、出したコードは消えて出し直しになる
+    await user.click(screen.getByRole('checkbox', { name: /星/ }));
+    expect(screen.queryByTestId('sync-code')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'QR コードを出す' })).toBeDisabled();
+  });
+
+  it('does not let the choice change while the code is being issued', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    let finish: (value: { code: string; expiresAt: string }) => void = () => {};
+    vi.mocked(createSyncCode).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /自分の名刺/ })).toBeDisabled());
+    finish({ code: 'XM3QY6', expiresAt: '2026-12-31T12:10:00+09:00' });
+    expect(await screen.findByTestId('sync-code')).toHaveTextContent('XM3QY6');
+    expect(screen.getByRole('checkbox', { name: /自分の名刺/ })).toBeEnabled();
+  });
+
+  it('does not take in a code while a code is being issued', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    vi.mocked(createSyncCode).mockReturnValue(new Promise(() => {}));
+    renderWithChakra(<SyncPage />);
+
+    await user.type(screen.getByRole('textbox', { name: 'コード' }), 'XM3QY6');
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '取り込む' })).toBeDisabled());
+    await user.type(screen.getByRole('textbox', { name: 'コード' }), '{Enter}');
+    expect(fetchSyncData).not.toHaveBeenCalled();
+  });
+
+  it('sends no stars when they are unchecked', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    vi.mocked(createSyncCode).mockResolvedValue({ code: 'XM3QY6', expiresAt: '2026-12-31T12:10:00+09:00' });
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('checkbox', { name: /星/ }));
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    await screen.findByTestId('sync-code');
+    expect(createSyncCode).toHaveBeenCalledWith([], expect.objectContaining({ card: expect.objectContaining({ name: 'やまなし' }) }));
+  });
+
   it('shows the error when issuing fails', async () => {
     const user = userEvent.setup();
     updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
