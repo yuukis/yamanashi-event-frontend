@@ -5,6 +5,7 @@ import { useToast } from '@chakra-ui/react';
 import { isLocalStorageAvailable, getMarkedEventsSnapshot, updateMarkedEventsData } from './markedEventsStore';
 import { mergeMarkedEvents } from './markedEvents';
 import { SYNC_API_ORIGIN as SYNC_ORIGIN } from './syncOrigin';
+import { EMPTY_SYNC_CARDS, mergeSyncCards, parseSyncCards, type SyncCards, type SyncCardsPayload } from './syncCards';
 
 export const SYNC_QUERY_PARAM = 'sync';
 
@@ -17,10 +18,14 @@ export type SyncIssueResult = {
   expiresAt: string;
 };
 
-export async function createSyncCode(uids: string[]): Promise<SyncIssueResult> {
+// 引き継ぐ中身: 星(uids)と、イベント名刺(自分の名刺・もらった名刺)
+export type SyncData = { uids: string[]; cards: SyncCards };
+
+// version 2 で、星と名刺をまとめて送る(sync-backend#13)
+export async function createSyncCode(uids: string[], cards: SyncCardsPayload = {}): Promise<SyncIssueResult> {
   let data: unknown;
   try {
-    const res = await axios.post(`${SYNC_ORIGIN}/sync`, { version: 1, uids });
+    const res = await axios.post(`${SYNC_ORIGIN}/sync`, { version: 2, uids, ...cards });
     data = res.data;
   } catch {
     throw new Error('コードの発行に失敗しました。しばらくしてから再度お試しください。');
@@ -33,7 +38,8 @@ export async function createSyncCode(uids: string[]): Promise<SyncIssueResult> {
   return { code: candidate.code, expiresAt: candidate.expires_at };
 }
 
-export async function fetchSyncUids(code: string): Promise<string[]> {
+// version 1(星だけ)も version 2(星と名刺)も読む
+export async function fetchSyncData(code: string): Promise<SyncData> {
   let data: unknown;
   try {
     const res = await axios.get(`${SYNC_ORIGIN}/sync/${encodeURIComponent(code)}`);
@@ -47,25 +53,35 @@ export async function fetchSyncUids(code: string): Promise<string[]> {
 
   const candidate = data as { version?: unknown; uids?: unknown };
   if (
-    candidate.version !== 1
+    (candidate.version !== 1 && candidate.version !== 2)
     || !Array.isArray(candidate.uids)
     || !candidate.uids.every((uid) => typeof uid === 'string' && !UNSAFE_UID_KEYS.has(uid))
   ) {
     throw new Error('同期データの形式が不正です。');
   }
-  return candidate.uids;
+  const cards = candidate.version === 2 ? parseSyncCards(data as Record<string, unknown>) : EMPTY_SYNC_CARDS;
+  return { uids: candidate.uids, cards };
 }
 
-export function mergeUidsAndNotify(uids: string[], toast: ReturnType<typeof useToast>): void {
+// 取り込んだものを「星 3件・自分の名刺・もらった名刺 5枚を取り込みました」のように知らせる
+export function mergeSyncDataAndNotify({ uids, cards }: SyncData, toast: ReturnType<typeof useToast>): void {
   const before = new Set(Object.keys(getMarkedEventsSnapshot().records));
-  updateMarkedEventsData((previous) => mergeMarkedEvents(previous, uids, new Date()));
-  const addedCount = [...new Set(uids)].filter((uid) => !before.has(uid)).length;
+  const addedUids = [...new Set(uids)].filter((uid) => !before.has(uid)).length;
+  if (uids.length > 0) {
+    updateMarkedEventsData((previous) => mergeMarkedEvents(previous, uids, new Date()));
+  }
+  const { isCardAdded, receivedAdded } = mergeSyncCards(cards);
+  const parts = [
+    addedUids > 0 ? `星 ${addedUids}件` : null,
+    isCardAdded ? '自分の名刺' : null,
+    receivedAdded > 0 ? `もらった名刺 ${receivedAdded}枚` : null,
+  ].filter((part): part is string => part !== null);
   toast({
     position: 'bottom',
     duration: 4000,
     isClosable: true,
     status: 'success',
-    title: addedCount > 0 ? `${addedCount}件の記録を取り込みました` : 'この端末にはすでにすべての記録があります',
+    title: parts.length > 0 ? `${parts.join('・')}を取り込みました` : 'この端末にはすでにすべての記録があります',
   });
 }
 
@@ -83,8 +99,8 @@ export function useSyncCodeFromUrl(): void {
     }
     hasProcessedRef.current = true;
 
-    fetchSyncUids(code)
-      .then((uids) => mergeUidsAndNotify(uids, toast))
+    fetchSyncData(code)
+      .then((syncData) => mergeSyncDataAndNotify(syncData, toast))
       .catch((err: Error) => {
         toast({
           position: 'bottom',

@@ -48,7 +48,7 @@ describe('useSyncCodeFromUrl', () => {
 
     await waitFor(() => expect(getMarkedEventsSnapshot().records['event-a']).toBeDefined());
     expect(getMarkedEventsSnapshot().records['event-b']).toBeDefined();
-    expect(await screen.findByText('2件の記録を取り込みました')).toBeInTheDocument();
+    expect(await screen.findByText('星 2件を取り込みました')).toBeInTheDocument();
   });
 
   it('does not overwrite a uid that is already marked on this device', async () => {

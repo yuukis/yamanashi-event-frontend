@@ -30,6 +30,15 @@ export const EMPTY_INTRO_CARD: IntroCard = { name: '', profileUrl: '', avatar: '
 const UNSAFE_TEXT_CHARS = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu;
 const HAS_UNSAFE_TEXT_CHAR = /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\p{Bidi_Control}]/u;
 
+// sync-backend が受け付けない見えない文字を除く(会の名前など、ほかから来た文字を送る前に使う)
+export function stripUnsafeText(value: string): string {
+  return value.replace(UNSAFE_TEXT_CHARS, '');
+}
+
+export function hasUnsafeText(value: string): boolean {
+  return HAS_UNSAFE_TEXT_CHAR.test(value);
+}
+
 // なまえはコードポイントで数える(sync-backend と同じ)。空白はまとめ、見えない文字は除く
 export function normalizeIntroCardName(value: string): string {
   return Array.from(value.replace(/\s+/g, ' ').replace(UNSAFE_TEXT_CHARS, '').trim()).slice(0, INTRO_CARD_MAX_NAME_LENGTH).join('');

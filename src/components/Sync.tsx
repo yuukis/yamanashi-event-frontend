@@ -21,7 +21,8 @@ import {
 import { QRCodeSVG } from 'qrcode.react';
 import { FiSmartphone, FiCopy, FiCheck } from 'react-icons/fi';
 import { isLocalStorageAvailable, getMarkedEventsSnapshot, subscribeMarkedEvents } from '../utils/markedEventsStore';
-import { createSyncCode, fetchSyncUids, mergeUidsAndNotify, SYNC_QUERY_PARAM } from '../utils/sync';
+import { createSyncCode, fetchSyncData, mergeSyncDataAndNotify, SYNC_QUERY_PARAM } from '../utils/sync';
+import { buildSyncCardsPayload, countSyncCards } from '../utils/syncCards';
 import { SITE_URL } from '../utils/site';
 
 export function SyncButton() {
@@ -30,6 +31,19 @@ export function SyncButton() {
   const [isLocalStorageOk] = useState(() => isLocalStorageAvailable());
   const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
   const markedCount = Object.keys(markedEventsData.records).length;
+  // 名刺は localStorage を直接読むので、引き継ぎの窓を開くたびに数え直す
+  const [cardCounts, setCardCounts] = useState(() => countSyncCards());
+  const hasSomethingToSend = markedCount > 0 || cardCounts.hasCard || cardCounts.receivedCount > 0;
+  // 送るものを数で見せる(「星 3件・自分の名刺・もらった名刺 5枚」)
+  const sendSummary = [
+    markedCount > 0 ? `星 ${markedCount}件` : null,
+    cardCounts.hasCard ? '自分の名刺' : null,
+    cardCounts.receivedCount > 0 ? `もらった名刺 ${cardCounts.receivedCount}枚` : null,
+  ].filter((part): part is string => part !== null).join('・');
+  const openModal = () => {
+    setCardCounts(countSyncCards());
+    onOpen();
+  };
 
   const [isIssuing, setIsIssuing] = useState(false);
   const [issued, setIssued] = useState<{ code: string; expiresAt: string } | null>(null);
@@ -71,7 +85,7 @@ export function SyncButton() {
     setIssueError('');
     try {
       const uids = Object.keys(getMarkedEventsSnapshot().records);
-      const result = await createSyncCode(uids);
+      const result = await createSyncCode(uids, await buildSyncCardsPayload());
       setIssued(result);
     } catch (err) {
       setIssueError(err instanceof Error ? err.message : String(err));
@@ -104,8 +118,7 @@ export function SyncButton() {
     setIsRedeeming(true);
     setRedeemError('');
     try {
-      const uids = await fetchSyncUids(code);
-      mergeUidsAndNotify(uids, toast);
+      mergeSyncDataAndNotify(await fetchSyncData(code), toast);
       closeModal();
     } catch (err) {
       setRedeemError(err instanceof Error ? err.message : String(err));
@@ -123,7 +136,7 @@ export function SyncButton() {
               size={'xs'}
               variant={'tool'}
               alignSelf={'flex-start'}
-              onClick={onOpen}
+              onClick={openModal}
               >
         この記録を他の端末に引き継ぐ
       </Button>
@@ -141,13 +154,14 @@ export function SyncButton() {
                 <Collapse in={!issued} animateOpacity unmountOnExit>
                   <Stack spacing={'2'}>
                     <Text fontSize={'xs'} color={'fg.subtle'}>
-                      「気になる」「行きたい」マークを、コードまたはQRコードで他の端末に引き継げます。
+                      「気になる」「行きたい」マークとイベント名刺を、コードまたはQRコードで他の端末に引き継げます。
                     </Text>
+                    {sendSummary && <Text fontSize={'sm'} fontWeight={'bold'} color={'fg.default'}>{sendSummary}</Text>}
                     {issueError && <Text fontSize={'xs'} color={'red.500'} _dark={{ color: 'red.300' }}>{issueError}</Text>}
-                    <Button size={'sm'} variant={'primary'} onClick={handleIssue} isLoading={isIssuing} isDisabled={markedCount === 0}>
+                    <Button size={'sm'} variant={'primary'} onClick={handleIssue} isLoading={isIssuing} isDisabled={!hasSomethingToSend}>
                       コードを発行する
                     </Button>
-                    {markedCount === 0 && (
+                    {!hasSomethingToSend && (
                       <Text fontSize={'xs'} color={'fg.faint'}>引き継ぐ記録がありません</Text>
                     )}
                   </Stack>
