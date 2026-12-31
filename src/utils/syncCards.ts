@@ -107,10 +107,13 @@ function toReceivedWire(card: ReceivedCard, avatar: string | null): SyncReceived
   };
 }
 
-// この端末の名刺を、送る形にする。もらった名刺の画像は IndexedDB から読む
-export async function buildSyncCardsPayload(): Promise<SyncCardsPayload> {
-  const card = loadIntroCard();
-  const received = loadReceivedCards();
+// 送るものの選び方。引き継ぎのページで、送る人がチェックボックスで選ぶ
+export type SyncCardsSelection = { card: boolean; received: boolean };
+
+// この端末の名刺のうち選んだものを、送る形にする。もらった名刺の画像は IndexedDB から読む
+export async function buildSyncCardsPayload(selection: SyncCardsSelection = { card: true, received: true }): Promise<SyncCardsPayload> {
+  const card = selection.card ? loadIntroCard() : null;
+  const received = selection.received ? loadReceivedCards() : [];
   const avatars = received.length > 0 ? await getReceivedAvatars(received.map(receivedCardKey)) : new Map<string, string>();
   let budget = SYNC_AVATAR_BUDGET;
   const receivedWire = received.map((item) => {
@@ -186,10 +189,11 @@ export function parseSyncCards(data: Record<string, unknown>): SyncCards {
   return { card, received };
 }
 
-// 自分の名刺は、この端末にまだ無いときだけ入れる(すでにある名刺は上書きしない)。もらった名刺は足し合わせる
+// 自分の名刺は、送られてきたらこの端末の名刺を上書きする(持ってきたくないときは、送る側で外してもらう)。
+// もらった名刺は足し合わせる(上書きすると、この端末にしかない名刺が消えるため)
 export function mergeSyncCards(cards: SyncCards): { isCardAdded: boolean; receivedAdded: number } {
-  const isCardAdded = cards.card !== null && loadIntroCard() === null;
-  if (isCardAdded && cards.card) {
+  const isCardAdded = cards.card !== null;
+  if (cards.card) {
     saveIntroCard(cards.card);
   }
   const receivedAdded = cards.received.length > 0 ? importReceivedCards(cards.received) : 0;

@@ -63,6 +63,16 @@ describe('buildSyncCardsPayload', () => {
     }]);
   });
 
+  it('sends only what was picked', async () => {
+    saveIntroCard(CARD);
+    storeReceived([received('ABC234', '2026-12-31T03:00:00.000Z')]);
+
+    expect(await buildSyncCardsPayload({ card: false, received: true })).not.toHaveProperty('card');
+    const onlyCard = await buildSyncCardsPayload({ card: true, received: false });
+    expect(onlyCard).toHaveProperty('card');
+    expect(onlyCard).not.toHaveProperty('received_cards');
+  });
+
   it('sends received avatars newest first, only up to the size limit', async () => {
     const count = Math.floor(SYNC_AVATAR_BUDGET / BIG_JPEG.length) + 2;
     const cards = Array.from({ length: count }, (_, i) => received(codeOf('C', i), new Date(Date.UTC(2026, 11, 1) - i * 60000).toISOString()));
@@ -110,11 +120,17 @@ describe('parseSyncCards', () => {
 });
 
 describe('mergeSyncCards', () => {
-  it('puts in my card only when this device has none', () => {
+  it('replaces my card on this device with the one sent', () => {
     expect(mergeSyncCards({ card: CARD, received: [] })).toEqual({ isCardAdded: true, receivedAdded: 0 });
     expect(loadIntroCard()?.name).toBe('やまなし');
 
-    expect(mergeSyncCards({ card: { ...CARD, name: 'ふじ' }, received: [] }).isCardAdded).toBe(false);
+    expect(mergeSyncCards({ card: { ...CARD, name: 'ふじ' }, received: [] }).isCardAdded).toBe(true);
+    expect(loadIntroCard()?.name).toBe('ふじ');
+  });
+
+  it('keeps my card on this device when none is sent', () => {
+    saveIntroCard(CARD);
+    expect(mergeSyncCards({ card: null, received: [] }).isCardAdded).toBe(false);
     expect(loadIntroCard()?.name).toBe('やまなし');
   });
 

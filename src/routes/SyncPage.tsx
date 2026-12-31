@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type
 import {
   Box,
   Button,
+  Checkbox,
   Container,
   Heading,
   HStack,
@@ -31,7 +32,8 @@ import { useNoIndex } from '../utils/useNoIndex';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import '../style.css';
 
-type SendItem = { key: string; icon: ReactNode; label: string; value: string };
+type SendKey = 'marked' | 'card' | 'received';
+type SendItem = { key: SendKey; icon: ReactNode; label: string; value: string };
 
 // 名刺は localStorage を直接読むので、取り込んだあとに読み直す
 function readCards() {
@@ -62,6 +64,9 @@ function SyncPage() {
   const [isCodeCopied, setIsCodeCopied] = useState(false);
   const copyTimeoutRef = useRef<number | null>(null);
 
+  // 送らないことにしたもの。はじめは全部送る
+  const [unpicked, setUnpicked] = useState<ReadonlySet<SendKey>>(new Set());
+
   const [redeemInput, setRedeemInput] = useState('');
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState('');
@@ -81,13 +86,29 @@ function SyncPage() {
     cards.cardName !== null ? { key: 'card', icon: <PiIdentificationCardBold size={18} />, label: '自分の名刺', value: cards.cardName } : null,
     cards.receivedCount > 0 ? { key: 'received', icon: <CardStackIcon />, label: 'もらった名刺', value: `${cards.receivedCount}枚` } : null,
   ] as (SendItem | null)[]).filter((item): item is SendItem => item !== null);
+  const pickedItems = items.filter((item) => !unpicked.has(item.key));
+
+  const togglePicked = (key: SendKey) => {
+    setUnpicked((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+    // 出しているコードの中身と、選んでいるものがずれないようにする
+    setIssued(null);
+  };
 
   const handleIssue = async () => {
     setIsIssuing(true);
     setIssueError('');
     try {
-      const uids = Object.keys(getMarkedEventsSnapshot().records);
-      setIssued(await createSyncCode(uids, await buildSyncCardsPayload()));
+      const isPicked = (key: SendKey) => pickedItems.some((item) => item.key === key);
+      const uids = isPicked('marked') ? Object.keys(getMarkedEventsSnapshot().records) : [];
+      setIssued(await createSyncCode(uids, await buildSyncCardsPayload({ card: isPicked('card'), received: isPicked('received') })));
     } catch (err) {
       setIssueError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -150,13 +171,30 @@ function SyncPage() {
             <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-send'}>
               <Box id={'sync-send'}><SectionHeading>この端末から送る</SectionHeading></Box>
               {items.length > 0 ? (
-                <Stack as={'ul'} listStyleType={'none'} m={'0'} spacing={'0'} bg={'bg.tint'} borderRadius={'xl'} px={'4'} py={'1'}>
+                // 行ごとに送るかを選べる(押せる行なので、枠線のある白い面にする)
+                <Stack as={'ul'} listStyleType={'none'} m={'0'} spacing={'0'} bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} px={'4'} py={'1'}>
                   {items.map((item, i) => (
-                    <HStack as={'li'} key={item.key} py={'3'} spacing={'3'} borderTop={i > 0 ? '1px solid' : undefined} borderColor={'border.default'}>
-                      <Box color={'fg.primary'} aria-hidden>{item.icon}</Box>
-                      <Text flex={'1'} color={'fg.default'}>{item.label}</Text>
-                      <Text fontWeight={'bold'} color={'fg.default'} noOfLines={1} maxW={'60%'}>{item.value}</Text>
-                    </HStack>
+                    <Box as={'li'} key={item.key} borderTop={i > 0 ? '1px solid' : undefined} borderColor={'border.default'}>
+                      <Checkbox colorScheme={'primary'}
+                                size={'lg'}
+                                isChecked={!unpicked.has(item.key)}
+                                onChange={() => togglePicked(item.key)}
+                                w={'full'}
+                                py={'3'}
+                                sx={{
+                                  '.chakra-checkbox__label': { flex: '1', minW: 0, ml: '3' },
+                                  // 主ボタンと同じ濃い色にそろえる(colorScheme の 500 は淡すぎる)
+                                  '.chakra-checkbox__control[data-checked], .chakra-checkbox__control[data-checked][data-hover]': { bg: 'fg.primary', borderColor: 'fg.primary', color: 'bg.surface' },
+                                }}
+                                >
+                        {/* 送らない行は淡くして、送るものとの違いが一目で分かるようにする */}
+                        <HStack spacing={'3'} opacity={unpicked.has(item.key) ? 0.45 : 1} transition={'opacity 0.15s'}>
+                          <Box color={'fg.primary'} aria-hidden>{item.icon}</Box>
+                          <Text flex={'1'} fontSize={'md'} color={'fg.default'}>{item.label}</Text>
+                          <Text fontSize={'md'} fontWeight={'bold'} color={'fg.default'} noOfLines={1} maxW={'60%'}>{item.value}</Text>
+                        </HStack>
+                      </Checkbox>
+                    </Box>
                   ))}
                 </Stack>
               ) : (
@@ -183,7 +221,7 @@ function SyncPage() {
                   </Text>
                 </Stack>
               ) : (
-                <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={items.length === 0}>
+                <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={pickedItems.length === 0}>
                   QR コードを出す
                 </Button>
               )}
