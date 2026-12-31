@@ -1,0 +1,219 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import {
+  Box,
+  Button,
+  Container,
+  Heading,
+  HStack,
+  IconButton,
+  Input,
+  Stack,
+  Text,
+  useToast,
+} from '@chakra-ui/react';
+import { QRCodeSVG } from 'qrcode.react';
+import { FiCheck, FiCopy, FiStar } from 'react-icons/fi';
+import { PiIdentificationCardBold } from 'react-icons/pi';
+import { SiteFooter, SiteHeader } from '../components/Site';
+import { PageBreadcrumb } from '../components/PageBreadcrumb';
+import { PageIntro } from '../components/PageLayout';
+import { CardStackIcon } from '../components/IntroCardStage';
+import { useFixedHeaderBoundary } from '../utils/headerHooks';
+import { CONTENT_MAX_W } from '../utils/layout';
+import { getMarkedEventsSnapshot, isLocalStorageAvailable, subscribeMarkedEvents } from '../utils/markedEventsStore';
+import { loadIntroCard } from '../utils/introCardStore';
+import { loadReceivedCards } from '../utils/introCardReceived';
+import { SITE_NAME, SITE_URL, SYNC_PATH } from '../utils/site';
+import { SYNC_API_ORIGIN } from '../utils/syncOrigin';
+import { createSyncCode, fetchSyncData, mergeSyncDataAndNotify, SYNC_QUERY_PARAM, type SyncIssueResult } from '../utils/sync';
+import { buildSyncCardsPayload } from '../utils/syncCards';
+import { useNoIndex } from '../utils/useNoIndex';
+import { VOICE_HEADING_PROPS } from '../voiceText';
+import '../style.css';
+
+type SendItem = { key: string; icon: ReactNode; label: string; value: string };
+
+// 名刺は localStorage を直接読むので、取り込んだあとに読み直す
+function readCards() {
+  const card = loadIntroCard();
+  return { cardName: card ? (card.name || 'なまえなし') : null, receivedCount: loadReceivedCards().length };
+}
+
+function SectionHeading({ children }: { children: ReactNode }) {
+  return <Heading as={'h2'} size={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>{children}</Heading>;
+}
+
+function ErrorText({ children }: { children: ReactNode }) {
+  return <Text fontSize={'sm'} color={'red.600'} _dark={{ color: 'red.300' }} role={'alert'}>{children}</Text>;
+}
+
+// 星とイベント名刺を、QR コードかコードで別の端末へ引き継ぐ(はじめての方へ・フッター・もらった名刺の一覧から入る)
+function SyncPage() {
+  useNoIndex();
+  const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
+  const toast = useToast();
+  const [isAvailable] = useState(() => Boolean(SYNC_API_ORIGIN) && isLocalStorageAvailable());
+  const markedCount = Object.keys(useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot).records).length;
+  const [cards, setCards] = useState(readCards);
+
+  const [isIssuing, setIsIssuing] = useState(false);
+  const [issued, setIssued] = useState<SyncIssueResult | null>(null);
+  const [issueError, setIssueError] = useState('');
+  const [isCodeCopied, setIsCodeCopied] = useState(false);
+  const copyTimeoutRef = useRef<number | null>(null);
+
+  const [redeemInput, setRedeemInput] = useState('');
+  const [isRedeeming, setIsRedeeming] = useState(false);
+  const [redeemError, setRedeemError] = useState('');
+
+  useEffect(() => {
+    document.title = `端末の引き継ぎ - ${SITE_NAME}`;
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  // 0件のものは並べない
+  const items = ([
+    markedCount > 0 ? { key: 'marked', icon: <FiStar size={18} />, label: '星', value: `${markedCount}件` } : null,
+    cards.cardName !== null ? { key: 'card', icon: <PiIdentificationCardBold size={18} />, label: '自分の名刺', value: cards.cardName } : null,
+    cards.receivedCount > 0 ? { key: 'received', icon: <CardStackIcon />, label: 'もらった名刺', value: `${cards.receivedCount}枚` } : null,
+  ] as (SendItem | null)[]).filter((item): item is SendItem => item !== null);
+
+  const handleIssue = async () => {
+    setIsIssuing(true);
+    setIssueError('');
+    try {
+      const uids = Object.keys(getMarkedEventsSnapshot().records);
+      setIssued(await createSyncCode(uids, await buildSyncCardsPayload()));
+    } catch (err) {
+      setIssueError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsIssuing(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (!issued || !navigator.clipboard?.writeText) {
+      return;
+    }
+    navigator.clipboard.writeText(issued.code).then(() => {
+      setIsCodeCopied(true);
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setIsCodeCopied(false);
+        copyTimeoutRef.current = null;
+      }, 1500);
+    }).catch(() => {});
+  };
+
+  const handleRedeem = async (e: FormEvent) => {
+    e.preventDefault();
+    const code = redeemInput.trim();
+    if (!code) {
+      return;
+    }
+    setIsRedeeming(true);
+    setRedeemError('');
+    try {
+      mergeSyncDataAndNotify(await fetchSyncData(code), toast);
+      setRedeemInput('');
+      setCards(readCards());
+      // 中身が変わったので、出しているコードは古くなる
+      setIssued(null);
+    } catch (err) {
+      setRedeemError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsRedeeming(false);
+    }
+  };
+
+  const syncUrl = issued ? `${SITE_URL}/?${SYNC_QUERY_PARAM}=${encodeURIComponent(issued.code)}` : '';
+
+  return (
+    <Box bg={'bg.page'} minH={'100vh'} isolation={'isolate'} display={'flex'} flexDirection={'column'}>
+      <SiteHeader contentMaxW={CONTENT_MAX_W} />
+      <PageBreadcrumb maxW={CONTENT_MAX_W} items={[{ label: '端末の引き継ぎ', href: SYNC_PATH }]} />
+      <Container maxW={CONTENT_MAX_W} px={'4'} pt={{ base: '3', md: '4' }}>
+        <PageIntro title={'端末の引き継ぎ'} description={'星とイベント名刺は、この端末のブラウザに保存されています。'} />
+      </Container>
+      <Container maxW={'40rem'} px={'4'} pt={'8'} pb={'16'} flex={'1'}>
+        <Box ref={headerBoundaryRef} />
+        {!isAvailable ? (
+          <Text as={'main'} color={'fg.muted'}>このブラウザでは記録を保存できないため、引き継ぎは使えません。</Text>
+        ) : (
+          <Stack as={'main'} spacing={'10'}>
+            <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-send'}>
+              <Box id={'sync-send'}><SectionHeading>この端末から送る</SectionHeading></Box>
+              {items.length > 0 ? (
+                <Stack as={'ul'} listStyleType={'none'} m={'0'} spacing={'0'} bg={'bg.tint'} borderRadius={'xl'} px={'4'} py={'1'}>
+                  {items.map((item, i) => (
+                    <HStack as={'li'} key={item.key} py={'3'} spacing={'3'} borderTop={i > 0 ? '1px solid' : undefined} borderColor={'border.default'}>
+                      <Box color={'fg.primary'} aria-hidden>{item.icon}</Box>
+                      <Text flex={'1'} color={'fg.default'}>{item.label}</Text>
+                      <Text fontWeight={'bold'} color={'fg.default'} noOfLines={1} maxW={'60%'}>{item.value}</Text>
+                    </HStack>
+                  ))}
+                </Stack>
+              ) : (
+                <Text color={'fg.muted'}>送る記録がありません</Text>
+              )}
+              {issueError && <ErrorText>{issueError}</ErrorText>}
+              {issued ? (
+                <Stack spacing={'3'} align={'center'} pt={'2'}>
+                  {/* 読み取りに要る明るい余白(クワイエットゾーン)を兼ねるので、ダークモードでも白のままにする */}
+                  <Box bg={'white'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'border.default'}>
+                    <QRCodeSVG value={syncUrl} size={176} />
+                  </Box>
+                  <HStack>
+                    <Text fontSize={'2xl'} fontWeight={'bold'} letterSpacing={'widest'} color={'fg.default'} data-testid={'sync-code'}>{issued.code}</Text>
+                    <IconButton aria-label={'コードをコピー'}
+                                icon={isCodeCopied ? <FiCheck /> : <FiCopy />}
+                                size={'sm'}
+                                variant={'tool'}
+                                onClick={handleCopyCode}
+                                />
+                  </HStack>
+                  <Text fontSize={'sm'} color={'fg.muted'} textAlign={'center'}>
+                    別の端末のカメラで QR コードを読むか、このページでコードを入れると取り込まれます(10分間有効)
+                  </Text>
+                </Stack>
+              ) : (
+                <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={items.length === 0}>
+                  QR コードを出す
+                </Button>
+              )}
+            </Stack>
+
+            <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-receive'}>
+              <Box id={'sync-receive'}><SectionHeading>前の端末から受け取る</SectionHeading></Box>
+              <Text fontSize={'sm'} color={'fg.muted'}>前の端末の QR コードをカメラで読むか、コードを入れます。</Text>
+              {redeemError && <ErrorText>{redeemError}</ErrorText>}
+              <HStack as={'form'} onSubmit={(e) => void handleRedeem(e)}>
+                <Input placeholder={'コード'}
+                       aria-label={'コード'}
+                       value={redeemInput}
+                       onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
+                       maxLength={6}
+                       letterSpacing={'0.2em'}
+                       autoComplete={'off'}
+                       bg={'bg.surface'}
+                       />
+                <Button type={'submit'} variant={'guide'} flexShrink={0} isLoading={isRedeeming} isDisabled={!redeemInput.trim()}>
+                  取り込む
+                </Button>
+              </HStack>
+            </Stack>
+          </Stack>
+        )}
+      </Container>
+      <SiteFooter />
+    </Box>
+  );
+}
+
+export default SyncPage;

@@ -50,6 +50,17 @@ describe('Cards', () => {
     expect(screen.getByRole('link', { name: '自分の名刺' })).toHaveAttribute('href', '/card');
   });
 
+  it('leads to moving the cards to another device, only when there is something to move', () => {
+    renderCards();
+    expect(screen.queryByRole('link', { name: '別の端末に移す' })).not.toBeInTheDocument();
+  });
+
+  it('shows the way to move the cards to another device below the list', () => {
+    addReceivedCard('20261230', 'BBBBBB', { name: 'やまなし', profileUrl: null, avatar: null, groups: [], events: [], place: null }, new Date('2026-12-30T21:40:00+09:00'));
+    renderCards();
+    expect(screen.getByRole('link', { name: '別の端末に移す' })).toHaveAttribute('href', '/sync');
+  });
+
   it('opens a card from a typed code, in any case', async () => {
     const user = userEvent.setup();
     renderCards();

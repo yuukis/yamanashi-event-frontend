@@ -22,6 +22,14 @@ describe('SiteFooter', () => {
     expect(screen.getByRole('link', { name: 'イベント名刺' })).toHaveAttribute('href', '/card');
   });
 
+  it('links to the device transfer page', async () => {
+    isIntroCardShareAvailable.mockReturnValue(true);
+    const { SiteFooter } = await import('./Site');
+    renderWithChakra(<SiteFooter />);
+
+    expect(screen.getByRole('link', { name: '端末の引き継ぎ' })).toHaveAttribute('href', '/sync');
+  });
+
   it('leaves the link out where cards cannot be shown', async () => {
     isIntroCardShareAvailable.mockReturnValue(false);
     const { SiteFooter } = await import('./Site');

@@ -52,7 +52,8 @@ import {
   getMonthOffsetRange,
   useTodayDate,
 } from '../utils/calendar';
-import { ICAL_URL, PREFECTURE_NAME, REGION_NAME, REPOSITORIES, SHOW_FUJI, SITE_NAME, SITE_NAME_EMPHASIS, SITE_NAME_REST, X_ACCOUNT_URL } from '../utils/site';
+import { ICAL_URL, PREFECTURE_NAME, REGION_NAME, REPOSITORIES, SHOW_FUJI, SITE_NAME, SITE_NAME_EMPHASIS, SITE_NAME_REST, SYNC_PATH, X_ACCOUNT_URL } from '../utils/site';
+import { SYNC_API_ORIGIN } from '../utils/syncOrigin';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { REPORTS_PATH } from '../utils/eventReports';
 import { SLIDES_PATH } from '../utils/slides';
@@ -270,6 +271,14 @@ export function SiteFooter({ bottomSpace }: { bottomSpace?: string } = {}) {
             <WrapItem>
               <Link href={INTRO_CARD_PATH} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
                 イベント名刺
+              </Link>
+            </WrapItem>
+          )}
+          {/* 星と名刺は端末のブラウザに残るので、どの画面からも引き継ぎへ行けるようにする */}
+          {SYNC_API_ORIGIN && (
+            <WrapItem>
+              <Link href={SYNC_PATH} fontSize={'sm'} color={'fg.muted'} _hover={{color: 'fg.default'}}>
+                端末の引き継ぎ
               </Link>
             </WrapItem>
           )}
