@@ -20,6 +20,7 @@ import {
 } from './introCardReceived';
 import { loadIntroCard, saveIntroCard } from './introCardStore';
 import { getReceivedAvatars } from './receivedAvatarStore';
+import { getMarkedEventsSnapshot } from './markedEventsStore';
 
 // 引き継ぎ(sync-backend の POST /sync の version 2)で、星と一緒に送るイベント名刺。
 // 自分の名刺と、もらった名刺(Issue: yuukis/yamanashi-event-sync-backend#13)
@@ -191,10 +192,13 @@ export function parseSyncCards(data: Record<string, unknown>): SyncCards {
 
 // 自分の名刺は、送られてきたらこの端末の名刺を上書きする(持ってきたくないときは、送る側で外してもらう)。
 // もらった名刺は足し合わせる(上書きすると、この端末にしかない名刺が消えるため)
+// 星を取り込んだあとに呼ぶこと。受け取る端末の★を「一度入れた星の会」に足し、
+// 名刺の画面を開いたときに、送られてきた名刺に無い会が「新しい★」として足されないようにする
 export function mergeSyncCards(cards: SyncCards): { isCardAdded: boolean; receivedAdded: number } {
-  const isCardAdded = cards.card !== null;
+  let isCardAdded = false;
   if (cards.card) {
-    saveIntroCard(cards.card);
+    const seenMarkedUids = [...new Set([...cards.card.seenMarkedUids, ...Object.keys(getMarkedEventsSnapshot().records)])];
+    isCardAdded = saveIntroCard({ ...cards.card, seenMarkedUids });
   }
   const receivedAdded = cards.received.length > 0 ? importReceivedCards(cards.received) : 0;
   return { isCardAdded, receivedAdded };

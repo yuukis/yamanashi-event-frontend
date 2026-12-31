@@ -163,11 +163,13 @@ export function loadReceivedCards(): ReceivedCard[] {
   }
 }
 
-function saveReceivedCards(cards: ReceivedCard[]) {
+function saveReceivedCards(cards: ReceivedCard[]): boolean {
   try {
     window.localStorage.setItem(RECEIVED_CARDS_STORAGE_KEY, JSON.stringify({ version: 1, cards }));
+    return true;
   } catch {
     // 保存できなくても、開いているカードはそのまま見られる
+    return false;
   }
 }
 
@@ -211,7 +213,10 @@ export function importReceivedCards(items: { card: ReceivedCard; avatar: string 
   const next = [...cards, ...added.map(({ card }) => card)]
     .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
     .slice(0, MAX_RECEIVED_CARDS);
-  saveReceivedCards(next);
+  // 保存できなければ、取り込めた名刺は0枚として知らせる
+  if (!saveReceivedCards(next)) {
+    return 0;
+  }
   const keepKeys = next.map(receivedCardKey);
   const keep = new Set(keepKeys);
   const avatars = added.filter(({ card, avatar }) => avatar && keep.has(receivedCardKey(card)));

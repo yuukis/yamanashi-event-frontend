@@ -34,7 +34,7 @@ import {
   toggleLimited,
   type IntroCard,
 } from '../utils/introCard';
-import { loadIntroCard, saveIntroCard } from '../utils/introCardStore';
+import { INTRO_CARD_STORAGE_KEY, loadIntroCard, saveIntroCard } from '../utils/introCardStore';
 import {
   IntroCardIssueError,
   buildIntroCardPayload,
@@ -150,6 +150,23 @@ function Card() {
       saveIntroCard(storedCard);
     }
   }, [storedCard, shouldSave]);
+
+  // ほかのタブで名刺が変わったら(引き継ぎで取り込んだときなど)、読み直す。
+  // 読み直さないと、この画面で手を加えたときに、古い名刺で保存し直してしまう
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== INTRO_CARD_STORAGE_KEY || e.newValue === null) {
+        return;
+      }
+      const stored = loadIntroCard();
+      if (stored) {
+        setCard(stored);
+        setShouldSave(true);
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   // 一覧に見つからない会・コミュニティ(消えた会など)は、画面に出せず外すこともできないので、
   // 画面・上限の数・送る中身からは除く。保存した中身からは消さない(一覧が一時的に欠けても失わないように)。

@@ -48,11 +48,14 @@ export function loadIntroCard(): IntroCard | null {
   }
 }
 
-export function saveIntroCard(card: IntroCard) {
+// 保存できたかを返す(引き継ぎで「取り込みました」と知らせてよいかに使う)
+export function saveIntroCard(card: IntroCard): boolean {
   try {
     const stored: StoredIntroCard = { version: 1, ...card };
     window.localStorage.setItem(INTRO_CARD_STORAGE_KEY, JSON.stringify(stored));
+    return true;
   } catch {
     // 容量超過・プライベートブラウジングなどで保存できなくても、この画面では作れる
+    return false;
   }
 }

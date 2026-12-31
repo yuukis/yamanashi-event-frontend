@@ -3,6 +3,8 @@ import { buildSyncCardsPayload, mergeSyncCards, parseSyncCards, SYNC_AVATAR_BUDG
 import { getReceivedAvatars, putReceivedAvatar, pruneReceivedAvatars } from './receivedAvatarStore';
 import { loadIntroCard, saveIntroCard } from './introCardStore';
 import { loadReceivedCards, type ReceivedCard } from './introCardReceived';
+import { updateMarkedEventsData } from './markedEventsStore';
+import { EMPTY_MARKED_EVENTS_DATA, markEvent } from './markedEvents';
 
 vi.mock('./receivedAvatarStore', () => ({
   getReceivedAvatars: vi.fn(async () => new Map<string, string>()),
@@ -126,6 +128,22 @@ describe('mergeSyncCards', () => {
 
     expect(mergeSyncCards({ card: { ...CARD, name: 'ふじ' }, received: [] }).isCardAdded).toBe(true);
     expect(loadIntroCard()?.name).toBe('ふじ');
+  });
+
+  it('counts the stars on this device as already seen, so the card page does not add them to the card sent', () => {
+    updateMarkedEventsData(() => markEvent(EMPTY_MARKED_EVENTS_DATA, 'x1', new Date('2026-12-01T00:00:00+09:00')));
+    mergeSyncCards({ card: { ...CARD, seenMarkedUids: ['e1'] }, received: [] });
+    expect(loadIntroCard()?.seenMarkedUids).toEqual(['e1', 'x1']);
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+  });
+
+  it('does not say the cards came in when they could not be saved', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+    expect(mergeSyncCards({ card: CARD, received: [{ card: received('ABC234', '2026-12-31T03:00:00.000Z'), avatar: null }] }))
+      .toEqual({ isCardAdded: false, receivedAdded: 0 });
+    setItem.mockRestore();
   });
 
   it('keeps my card on this device when none is sent', () => {

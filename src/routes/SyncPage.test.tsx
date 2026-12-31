@@ -90,6 +90,22 @@ describe('SyncPage', () => {
     expect(screen.getByRole('button', { name: 'QR コードを出す' })).toBeDisabled();
   });
 
+  it('does not let the choice change while the code is being issued', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    let finish: (value: { code: string; expiresAt: string }) => void = () => {};
+    vi.mocked(createSyncCode).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: /自分の名刺/ })).toBeDisabled());
+    finish({ code: 'XM3QY6', expiresAt: '2026-12-31T12:10:00+09:00' });
+    expect(await screen.findByTestId('sync-code')).toHaveTextContent('XM3QY6');
+    expect(screen.getByRole('checkbox', { name: /自分の名刺/ })).toBeEnabled();
+  });
+
   it('sends no stars when they are unchecked', async () => {
     const user = userEvent.setup();
     updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));

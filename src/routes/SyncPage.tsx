@@ -178,6 +178,8 @@ function SyncPage() {
                       <Checkbox colorScheme={'primary'}
                                 size={'lg'}
                                 isChecked={!unpicked.has(item.key)}
+                                // 発行の途中で選び直すと、外したものが届いたコードに入ってしまう
+                                isDisabled={isIssuing}
                                 onChange={() => togglePicked(item.key)}
                                 w={'full'}
                                 py={'3'}
