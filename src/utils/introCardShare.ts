@@ -140,5 +140,5 @@ export function logIntroCardUrlForDev(code: string): void {
   if (import.meta.env.MODE !== 'development') {
     return;
   }
-  console.log(`[自己紹介カード] QR の URL: ${buildIntroCardUrl(code)}\n[自己紹介カード] 手元で開く: ${window.location.origin}${INTRO_CARD_PATH}/${code}`);
+  console.log(`[イベント名刺] QR の URL: ${buildIntroCardUrl(code)}\n[イベント名刺] 手元で開く: ${window.location.origin}${INTRO_CARD_PATH}/${code}`);
 }

@@ -81,7 +81,7 @@ export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onB
         <Button variant={'stage'} size={'lg'} isDisabled={value === null} isLoading={isIssuing} onClick={() => onSubmit(value === NO_PLACE ? null : value)}>
           QR を出す
         </Button>
-        <Button variant={'ghost'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'} alignSelf={'center'} borderRadius={'full'}>カードに戻る</Button>
+        <Button variant={'ghost'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'} alignSelf={'center'} borderRadius={'full'}>名刺に戻る</Button>
       </Stack>
     </Stack>
   );
@@ -162,7 +162,7 @@ export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, is
               </Flex>
               <Flex direction={'column'} align={'center'} gap={'4'} pt={'5'}>
                 <Box opacity={remaining ? 1 : 0.12} aria-hidden={!remaining} transition={'opacity 0.3s'}>
-                  <QRCodeSVG value={buildIntroCardUrl(code)} size={232} marginSize={2} title={remaining ? 'カードの QR コード' : undefined} />
+                  <QRCodeSVG value={buildIntroCardUrl(code)} size={232} marginSize={2} title={remaining ? '名刺の QR コード' : undefined} />
                 </Box>
                 {remaining ? (
                   <Stack spacing={'2'} w={'full'} maxW={'232px'} align={'center'}>
@@ -180,7 +180,7 @@ export function IntroCardShow({ name, avatar, groups, place, code, expiresAt, is
           </Box>
         </Box>
       </Box>
-      <Button variant={'ghost'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'} alignSelf={'center'} borderRadius={'full'}>カードに戻る</Button>
+      <Button variant={'ghost'} onClick={onBack} fontWeight={'normal'} color={'whiteAlpha.800'} alignSelf={'center'} borderRadius={'full'}>名刺に戻る</Button>
     </Stack>
   );
 }

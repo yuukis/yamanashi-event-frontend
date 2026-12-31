@@ -229,7 +229,7 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
   return (
     <Stack spacing={'7'}>
       <Stack spacing={'2'}>
-        {isNew && <StageHeading>カードをもらいました！</StageHeading>}
+        {isNew && <StageHeading>名刺をもらいました！</StageHeading>}
         <StageNote>
           {details.place ? `${receivedAt}、${details.place.title} の会場でもらいました` : `${receivedAt} にもらいました`}
         </StageNote>
@@ -327,12 +327,12 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
         <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'whiteAlpha.800'}>
           {SITE_NAME} は、{REGION_NAME}の IT 勉強会・コミュニティのイベントをまとめたサイトです
         </Text>
-        <Button as={'a'} href={INTRO_CARD_PATH} variant={'stage'} size={'lg'} rightIcon={<FiArrowRight aria-hidden />}>自分のカードを作る</Button>
+        <Button as={'a'} href={INTRO_CARD_PATH} variant={'stage'} size={'lg'} rightIcon={<FiArrowRight aria-hidden />}>自分の名刺を作る</Button>
       </Stack>
 
       <Flex justify={'center'} gap={'3'}>
-        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
-        <Button variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>このカードを消す</Button>
+        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらった名刺</Button>
+        <Button variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>この名刺を消す</Button>
       </Flex>
     </Stack>
   );
@@ -348,7 +348,7 @@ function Unreadable({ children, action }: { children: string; action?: ReactNode
       </Flex>
       {action}
       <Flex gap={'3'}>
-        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらったカード</Button>
+        <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらった名刺</Button>
         <Button as={'a'} href={'/'} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>トップへ</Button>
       </Flex>
     </Stack>
@@ -357,7 +357,7 @@ function Unreadable({ children, action }: { children: string; action?: ReactNode
 
 function CardView() {
   useNoIndex();
-  document.title = `もらったカード - ${SITE_NAME}`;
+  document.title = `もらった名刺 - ${SITE_NAME}`;
   const params = useParams();
   const navigate = useNavigate();
   const code = useMemo(() => normalizeCardCode(params.code ?? ''), [params.code]);
@@ -416,10 +416,10 @@ function CardView() {
                        }}
                        />
         )}
-        {state.kind === 'not-found' && <Unreadable>このカードは読めなくなりました</Unreadable>}
+        {state.kind === 'not-found' && <Unreadable>この名刺は読めなくなりました</Unreadable>}
         {state.kind === 'retryable' && (
           <Unreadable action={<Button variant={'stage'} onClick={() => setAttempt(attempt + 1)}>もう一度読む</Button>}>
-            {state.isRateLimited ? '少し待ってから読んでください' : 'カードを読めませんでした'}
+            {state.isRateLimited ? '少し待ってから読んでください' : '名刺を読めませんでした'}
           </Unreadable>
         )}
       </Box>

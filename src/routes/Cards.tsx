@@ -14,7 +14,7 @@ import { SITE_NAME } from '../utils/site';
 // 場所の名前は、カードを開いたときに覚えた名前を出す
 function Cards() {
   useNoIndex();
-  document.title = `もらったカード - ${SITE_NAME}`;
+  document.title = `もらった名刺 - ${SITE_NAME}`;
   const navigate = useNavigate();
   const [cards] = useState(() => loadReceivedCards());
   const [avatars, setAvatars] = useState<Map<string, string>>(new Map());
@@ -44,7 +44,7 @@ function Cards() {
     <IntroCardStage>
       <Stack as={'main'} spacing={'7'}>
         <Stack spacing={'2'}>
-          <StageHeading>もらったカード</StageHeading>
+          <StageHeading>もらった名刺</StageHeading>
           {cards.length > 0 && <StageNote>{cards.length}枚</StageNote>}
         </Stack>
 
@@ -88,7 +88,7 @@ function Cards() {
                    value={codeInput}
                    onChange={(e) => setCodeInput(e.target.value)}
                    placeholder={'ABC234'}
-                   aria-label={'カードのコード'}
+                   aria-label={'名刺のコード'}
                    autoCapitalize={'characters'}
                    autoComplete={'off'}
                    maxLength={8}

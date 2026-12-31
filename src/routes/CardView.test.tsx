@@ -75,7 +75,7 @@ describe('CardView', () => {
     expect(screen.getByText('Python')).toBeInTheDocument();
     // 次の会には、場所として出した会は入れない
     expect(screen.getByRole('button', { name: '○○勉強会 #24 に☆を付ける' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /自分のカードを作る/ })).toHaveAttribute('href', '/card');
+    expect(screen.getByRole('link', { name: /自分の名刺を作る/ })).toHaveAttribute('href', '/card');
   });
 
   it('lists recent events newest first, whatever order they were sent in', async () => {
@@ -125,9 +125,9 @@ describe('CardView', () => {
     fetchIntroCardWithRetry.mockResolvedValue({ kind: 'not-found' });
     await renderAt('/card/ABC234');
 
-    expect(await screen.findByRole('heading', { name: 'このカードは読めなくなりました' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'この名刺は読めなくなりました' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'もう一度読む' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'もらったカード' })).toHaveAttribute('href', '/cards');
+    expect(screen.getByRole('link', { name: 'もらった名刺' })).toHaveAttribute('href', '/cards');
   });
 
   it('offers to read again when rate limited', async () => {
@@ -144,7 +144,7 @@ describe('CardView', () => {
     const user = userEvent.setup();
     await renderAt('/card/ABC234');
 
-    await user.click(await screen.findByRole('button', { name: 'このカードを消す' }));
+    await user.click(await screen.findByRole('button', { name: 'この名刺を消す' }));
 
     expect(await screen.findByText('もらったカードの一覧')).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.received-cards.v1') ?? '{}').cards).toEqual([]);

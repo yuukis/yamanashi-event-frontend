@@ -82,7 +82,7 @@ function AddButton({ onClick, children }: { onClick: () => void; children: strin
 
 function Card() {
   useNoIndex();
-  document.title = `自己紹介カード - ${SITE_NAME}`;
+  document.title = `イベント名刺 - ${SITE_NAME}`;
 
   const markedEventsData = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot);
   const markedUids = useMemo(() => new Set(Object.keys(markedEventsData.records)), [markedEventsData]);
@@ -213,7 +213,7 @@ function Card() {
             <PaperCard><Box pt={'4'}><ErrorEventBody message={load.errorMessage} /></Box></PaperCard>
           ) : !card ? (
             <Stack spacing={'6'}>
-              <StageHeading>自己紹介カード</StageHeading>
+              <StageHeading>イベント名刺</StageHeading>
               <Skeleton h={'28rem'} borderRadius={'2xl'} startColor={'whiteAlpha.100'} endColor={'whiteAlpha.300'} />
             </Stack>
           ) : step.kind === 'place' ? (
@@ -237,7 +237,7 @@ function Card() {
             </Stack>
           ) : (
             <Stack spacing={'7'}>
-              <StageHeading>自己紹介カード</StageHeading>
+              <StageHeading>イベント名刺</StageHeading>
               <PaperCard className={'ic-deal-in'}>
                 <Stack spacing={'6'}>
                   <Flex gap={'3'} align={'flex-start'}>
@@ -328,14 +328,14 @@ function Card() {
               {isIntroCardShareAvailable() && (
                 <Stack spacing={'2'}>
                   <Button variant={'stage'} size={'lg'} h={'14'} fontSize={'lg'} rightIcon={<FiArrowRight aria-hidden />} isLoading={isIssuing} onClick={() => void startShowing()}>
-                    カードを見せる
+                    名刺を見せる
                   </Button>
                   {issueErrorMessage && <StageAlert>{issueErrorMessage}</StageAlert>}
                 </Stack>
               )}
               <Flex justify={'center'}>
                 <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'ghost'} color={'whiteAlpha.900'} fontWeight={'normal'} borderRadius={'full'} leftIcon={<CardStackIcon />}>
-                  もらったカード
+                  もらった名刺
                   {receivedCount > 0 && <Text as={'span'} ml={'1.5'} px={'2'} borderRadius={'full'} bg={'whiteAlpha.200'} fontWeight={'bold'} fontSize={'xs'}>{receivedCount}</Text>}
                 </Button>
               </Flex>

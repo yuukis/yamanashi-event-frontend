@@ -46,7 +46,7 @@ describe('Cards', () => {
     expect(screen.getByText('まだありません')).toBeInTheDocument();
     const open = screen.getByRole('button', { name: '開く' });
     expect(open).toBeDisabled();
-    await user.type(screen.getByRole('textbox', { name: 'カードのコード' }), 'abc234');
+    await user.type(screen.getByRole('textbox', { name: '名刺のコード' }), 'abc234');
     await user.click(open);
 
     expect(await screen.findByText('カードを開いた')).toBeInTheDocument();

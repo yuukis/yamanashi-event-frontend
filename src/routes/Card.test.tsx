@@ -144,9 +144,9 @@ describe('Card', () => {
       markEvents(['e1']);
       await renderCard();
 
-      await user.click(await screen.findByRole('button', { name: 'カードを見せる' }));
+      await user.click(await screen.findByRole('button', { name: '名刺を見せる' }));
 
-      expect(await screen.findByTitle('カードの QR コード')).toBeInTheDocument();
+      expect(await screen.findByTitle('名刺の QR コード')).toBeInTheDocument();
       expect(createIntroCardCode).toHaveBeenCalledWith({ version: 1, groups: ['a'], events: ['e1'] });
       expect(screen.getByText(/^あと/)).toBeInTheDocument();
     });
@@ -156,7 +156,7 @@ describe('Card', () => {
       fetchEvents.mockResolvedValue({ events: [liveEvent()], lastModified: null });
       await renderCard();
 
-      await user.click(await screen.findByRole('button', { name: 'カードを見せる' }));
+      await user.click(await screen.findByRole('button', { name: '名刺を見せる' }));
       const submit = await screen.findByRole('button', { name: 'QR を出す' });
       expect(submit).toBeDisabled();
       await user.click(screen.getByRole('radio', { name: /△△ミートアップ vol.8/ }));
@@ -171,11 +171,11 @@ describe('Card', () => {
       fetchEvents.mockResolvedValue({ events: [liveEvent()], lastModified: null });
       await renderCard();
 
-      await user.click(await screen.findByRole('button', { name: 'カードを見せる' }));
+      await user.click(await screen.findByRole('button', { name: '名刺を見せる' }));
       await user.click(await screen.findByRole('radio', { name: 'どれにも参加していない' }));
       await user.click(screen.getByRole('button', { name: 'QR を出す' }));
 
-      expect(await screen.findByTitle('カードの QR コード')).toBeInTheDocument();
+      expect(await screen.findByTitle('名刺の QR コード')).toBeInTheDocument();
       expect(createIntroCardCode.mock.calls[0][0]).not.toHaveProperty('place');
     });
 
@@ -185,7 +185,7 @@ describe('Card', () => {
       createIntroCardCode.mockRejectedValue(new IntroCardIssueError(true));
       await renderCard();
 
-      await user.click(await screen.findByRole('button', { name: 'カードを見せる' }));
+      await user.click(await screen.findByRole('button', { name: '名刺を見せる' }));
 
       expect(await screen.findByRole('alert')).toHaveTextContent('少し待ってから');
     });
@@ -204,11 +204,11 @@ describe('Card', () => {
       await user.upload(input, new File(['x'], 'me.jpg', { type: 'image/jpeg' }));
 
       expect(await screen.findByRole('button', { name: 'アイコンの画像を変える' })).toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: 'カードを見せる' }));
-      await screen.findByTitle('カードの QR コード');
+      await user.click(screen.getByRole('button', { name: '名刺を見せる' }));
+      await screen.findByTitle('名刺の QR コード');
       expect(createIntroCardCode).toHaveBeenCalledWith(expect.objectContaining({ avatar: jpeg }));
 
-      await user.click(screen.getByRole('button', { name: 'カードに戻る' }));
+      await user.click(screen.getByRole('button', { name: '名刺に戻る' }));
       await user.click(await screen.findByRole('button', { name: 'アイコンの画像を外す' }));
       expect(screen.getByRole('button', { name: 'アイコンの画像を選ぶ' })).toBeInTheDocument();
     });
