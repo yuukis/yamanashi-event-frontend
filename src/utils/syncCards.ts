@@ -62,7 +62,7 @@ export type SyncCards = {
 
 export const EMPTY_SYNC_CARDS: SyncCards = { card: null, received: [] };
 
-function isId(value: unknown): value is string {
+export function isId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= MAX_ID_LENGTH && !hasUnsafeText(value);
 }
 

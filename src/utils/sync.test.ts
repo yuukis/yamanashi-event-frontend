@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
 import type { useToast } from '@chakra-ui/react';
-import { createSyncCode, fetchSyncData, mergeSyncDataAndNotify } from './sync';
+import { MAX_SYNC_UIDS, createSyncCode, fetchSyncData, mergeSyncDataAndNotify } from './sync';
 import { EMPTY_SYNC_CARDS } from './syncCards';
 import { SYNC_ORIGIN } from './site';
 import { updateMarkedEventsData } from './markedEventsStore';
@@ -27,6 +27,23 @@ describe('createSyncCode', () => {
 
     expect(axios.post).toHaveBeenCalledWith(`${SYNC_ORIGIN}/sync`, { version: 2, uids: ['e1', 'e2'] });
     expect(result).toEqual({ code: 'A3K9P2', expiresAt: '2026-07-18T20:33:37+09:00' });
+  });
+
+  it('leaves out uids the server would reject, so the rest can still be sent', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: { code: 'A3K9P2', expires_at: '2026-07-18T20:33:37+09:00' } });
+
+    await createSyncCode(['e1', '', 'a\nb', 'a'.repeat(201), 'constructor', 'e2']);
+
+    expect(axios.post).toHaveBeenCalledWith(`${SYNC_ORIGIN}/sync`, { version: 2, uids: ['e1', 'e2'] });
+  });
+
+  it('keeps the newest uids when there are more than the server accepts', async () => {
+    vi.mocked(axios.post).mockResolvedValue({ data: { code: 'A3K9P2', expires_at: '2026-07-18T20:33:37+09:00' } });
+    const uids = Array.from({ length: MAX_SYNC_UIDS + 1 }, (_, i) => `e${i}`);
+
+    await createSyncCode(uids);
+
+    expect(axios.post).toHaveBeenCalledWith(`${SYNC_ORIGIN}/sync`, { version: 2, uids: uids.slice(1) });
   });
 
   it('throws a user-facing error when the request fails', async () => {
@@ -61,6 +78,12 @@ describe('fetchSyncData', () => {
 
     expect(axios.get).toHaveBeenCalledWith(`${SYNC_ORIGIN}/sync/a3k9p2`);
     expect(result).toEqual({ uids: ['e1', 'e2'], cards: EMPTY_SYNC_CARDS });
+  });
+
+  it('leaves out malformed uids', async () => {
+    vi.mocked(axios.get).mockResolvedValue({ data: { version: 1, uids: ['e1', '', 'a\nb', 'a'.repeat(201), 'e2'] } });
+
+    expect((await fetchSyncData('a3k9p2')).uids).toEqual(['e1', 'e2']);
   });
 
   it('reads the name cards sent with version 2', async () => {

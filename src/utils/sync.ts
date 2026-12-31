@@ -5,13 +5,16 @@ import { useToast } from '@chakra-ui/react';
 import { isLocalStorageAvailable, getMarkedEventsSnapshot, updateMarkedEventsData } from './markedEventsStore';
 import { mergeMarkedEvents } from './markedEvents';
 import { SYNC_API_ORIGIN as SYNC_ORIGIN } from './syncOrigin';
-import { EMPTY_SYNC_CARDS, mergeSyncCards, parseSyncCards, type SyncCards, type SyncCardsPayload } from './syncCards';
+import { EMPTY_SYNC_CARDS, isId, mergeSyncCards, parseSyncCards, type SyncCards, type SyncCardsPayload } from './syncCards';
 
 export const SYNC_QUERY_PARAM = 'sync';
 
 // mergeMarkedEventsがuidをオブジェクトキーとして書き込むため、プロトタイプ
 // 汚染につながりうる名前をここで拒否する。
 const UNSAFE_UID_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+// sync-backend の version 2 が受け付ける件数
+export const MAX_SYNC_UIDS = 5000;
 
 export type SyncIssueResult = {
   code: string;
@@ -21,11 +24,13 @@ export type SyncIssueResult = {
 // 引き継ぐ中身: 星(uids)と、イベント名刺(自分の名刺・もらった名刺)
 export type SyncData = { uids: string[]; cards: SyncCards };
 
-// version 2 で、星と名刺をまとめて送る(sync-backend#13)
+// version 2 で、星と名刺をまとめて送る(sync-backend#13)。
+// 形の正しくない uid が1件でもあると全体を断られるので、除いて送る。上限を超えたら新しい星を残す
 export async function createSyncCode(uids: string[], cards: SyncCardsPayload = {}): Promise<SyncIssueResult> {
+  const sendableUids = uids.filter((uid) => isId(uid) && !UNSAFE_UID_KEYS.has(uid)).slice(-MAX_SYNC_UIDS);
   let data: unknown;
   try {
-    const res = await axios.post(`${SYNC_ORIGIN}/sync`, { version: 2, uids, ...cards });
+    const res = await axios.post(`${SYNC_ORIGIN}/sync`, { version: 2, uids: sendableUids, ...cards });
     data = res.data;
   } catch {
     throw new Error('コードの発行に失敗しました。しばらくしてから再度お試しください。');
@@ -60,7 +65,8 @@ export async function fetchSyncData(code: string): Promise<SyncData> {
     throw new Error('同期データの形式が不正です。');
   }
   const cards = candidate.version === 2 ? parseSyncCards(data as Record<string, unknown>) : EMPTY_SYNC_CARDS;
-  return { uids: candidate.uids, cards };
+  // 形の正しくない uid は、星として残さないよう取り込まない
+  return { uids: candidate.uids.filter(isId), cards };
 }
 
 // 取り込んだものを「星 3件・自分の名刺・もらった名刺 5枚を取り込みました」のように知らせる
