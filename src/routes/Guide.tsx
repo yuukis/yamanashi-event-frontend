@@ -24,6 +24,7 @@ import {
 } from '@chakra-ui/react';
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
+import { PiIdentificationCardBold } from 'react-icons/pi';
 import { FiArchive, FiArrowRight, FiBell, FiCalendar, FiGrid, FiMail, FiMonitor, FiSearch, FiStar } from 'react-icons/fi';
 import { SiteHeader, SiteFooter } from '../components/Site';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
@@ -35,6 +36,7 @@ import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
 import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, ICAL_URL, NOTIFY_ORIGIN, OPERATOR_NAME, OPERATOR_PROFILE_URL, OPERATOR_X_URL, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SOURCE_REPOSITORY_URL, SYNC_ORIGIN, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
+import { INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
 // 押せる行を並べた一覧(よくある質問・使い方)。行を押せるので、枠線のある白い面にする
@@ -247,6 +249,12 @@ function Guide() {
                         >
                 星を付けたイベントはあとでまとめて見られます。{SYNC_ORIGIN ? '星はこの端末のブラウザに保存されるので、別の端末で使うときは下のボタンから引き継いでください。' : '星はこの端末のブラウザに保存されます。'}
               </UsageRow>
+              {/* 名刺は★を付けた会から作るので、星の次に置く。名刺を見せられるサイトだけに出す */}
+              {isIntroCardShareAvailable() && (
+                <UsageRow icon={<PiIdentificationCardBold size={20} />} title={'行ったイベントを名刺にする'} link={<TextLink href={INTRO_CARD_PATH}>イベント名刺</TextLink>}>
+                  星を付けて参加したイベントが、名刺に並びます。会場で QR コードを見せ合うと、相手の名刺を受け取れます。
+                </UsageRow>
+              )}
               <UsageRow icon={<FiBell size={20} />}
                         title={'新しいイベントを受け取る'}
                         actions={X_ACCOUNT_URL ? (

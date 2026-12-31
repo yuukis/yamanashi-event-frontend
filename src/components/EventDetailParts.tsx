@@ -28,6 +28,7 @@ import { getEventSummary, subscribeEventSummaries, updateEventSummary } from '..
 import { copyEventLink } from '../utils/copyEventLink';
 import { buildGoogleCalendarUrl, buildOutlookCalendarUrl } from '../utils/eventCalendar';
 import { buildEventCalendarPath } from '../utils/eventPage';
+import type { ApiEvent } from '../types/events';
 import { formatEventPeriodLines, formatEventSeats, getEventCtaLabel, getEventStatusText, isConnpassUrl } from '../utils/eventDetail';
 import { buildGroupPagePath } from '../utils/groupPage';
 import { CommunityLogo } from './CommunityLogo';
@@ -157,10 +158,18 @@ export function EventShareAction({ d }: { d: EventCardData }) {
 // 日時の行の右に置く。開催済み・中止のものには出さない。
 // .ics はイベントのページと同じURLの形で作るので、ページのないイベントでは Google と Outlook だけになる
 function CalendarAddAction({ d }: { d: EventCardData }) {
-  const googleUrl = buildGoogleCalendarUrl(d.event);
-  const outlookUrl = buildOutlookCalendarUrl(d.event);
-  const icsPath = buildEventCalendarPath(d.event.uid);
-  if (d.is_closed || !googleUrl || !outlookUrl) {
+  if (d.is_closed) {
+    return null;
+  }
+  return <CalendarAddMenu event={d.event} />;
+}
+
+// 「カレンダーに登録」のメニュー。自己紹介カードの「次の会」でも使う
+export function CalendarAddMenu({ event }: { event: ApiEvent }) {
+  const googleUrl = buildGoogleCalendarUrl(event);
+  const outlookUrl = buildOutlookCalendarUrl(event);
+  const icsPath = buildEventCalendarPath(event.uid);
+  if (!googleUrl || !outlookUrl) {
     return null;
   }
   return (

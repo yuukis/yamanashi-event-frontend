@@ -22,6 +22,9 @@ import WidgetGroupEvents from './routes/WidgetGroupEvents.jsx'
 import WidgetNextEvent from './routes/WidgetNextEvent.jsx'
 import WidgetCalendar from './routes/WidgetCalendar.jsx'
 import Slides from './routes/Slides.jsx'
+import Card from './routes/Card.jsx'
+import CardView from './routes/CardView.jsx'
+import Cards from './routes/Cards.jsx'
 import NotFound from './routes/NotFound.jsx'
 import AppTheme from './theme.tsx'
 import { colorModeManager } from './utils/colorMode'
@@ -76,6 +79,18 @@ const router = createBrowserRouter([
   {
     path: "/groups/:groupKey",
     element: <Group />,
+  },
+  {
+    path: "/card",
+    element: <Card />,
+  },
+  {
+    path: "/card/:issuedOn/:code",
+    element: <CardView />,
+  },
+  {
+    path: "/cards",
+    element: <Cards />,
   },
   {
     path: "/slides",

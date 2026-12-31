@@ -48,6 +48,14 @@ describe('Guide', () => {
     expect(within(row).getByRole('button', { name: 'この記録を他の端末に引き継ぐ' })).toBeInTheDocument();
   });
 
+  it('introduces the event card right after stars, which it is made from', () => {
+    renderWithChakra(<Guide />);
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(headings.indexOf('行ったイベントを名刺にする')).toBe(headings.indexOf('気になるイベントに星を付ける') + 1);
+    expect(screen.getByRole('link', { name: 'イベント名刺' })).toHaveAttribute('href', '/card');
+  });
+
   it('sends listing requests to the operator directly', () => {
     renderWithChakra(<Guide />);
 
