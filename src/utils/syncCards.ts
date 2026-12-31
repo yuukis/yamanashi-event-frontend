@@ -100,8 +100,8 @@ function toReceivedWire(card: ReceivedCard, avatar: string | null): SyncReceived
     ...(isSafeName(card.name) && card.name ? { name: card.name } : {}),
     ...(card.profileUrl && isValidProfileUrl(card.profileUrl) ? { profile_url: card.profileUrl } : {}),
     ...(avatar ? { avatar } : {}),
-    groups: card.groups.filter(isId),
-    events: card.events.filter(isId),
+    groups: card.groups.filter(isId).slice(0, INTRO_CARD_MAX_GROUPS),
+    events: card.events.filter(isId).slice(0, INTRO_CARD_MAX_EVENTS),
     ...(isId(card.place) ? { place: card.place } : {}),
     ...(placeTitle ? { place_title: placeTitle } : {}),
   };
