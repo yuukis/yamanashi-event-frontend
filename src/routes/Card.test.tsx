@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithChakra } from '../test/test-utils';
@@ -164,6 +164,52 @@ describe('Card', () => {
 
       expect(await screen.findByText('△△ミートアップ vol.8 の会場で')).toBeInTheDocument();
       expect(createIntroCardCode).toHaveBeenCalledWith(expect.objectContaining({ place: 'live' }));
+    });
+
+    describe('coming from the top page with an event that is on now', () => {
+      function saveCard() {
+        window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify({ version: 1, name: '山梨 太郎', profileUrl: '', avatar: '', groups: [], events: ['e1'], seenMarkedUids: ['e1'] }));
+      }
+
+      beforeEach(() => {
+        window.history.replaceState(null, '', '/card?place=live');
+        loadSearchData.mockResolvedValue({ events: [...EVENTS, liveEvent()], groups: GROUPS, savedAt: Date.now() });
+      });
+
+      afterEach(() => {
+        window.history.replaceState(null, '', '/');
+      });
+
+      it('opens the place question with that event chosen, still letting people pick another', async () => {
+        const user = userEvent.setup();
+        saveCard();
+        await renderCard();
+
+        expect(await screen.findByRole('radio', { name: /△△ミートアップ vol\.8/ })).toBeChecked();
+        expect(window.location.search).toBe('');
+
+        await user.click(screen.getByRole('radio', { name: 'どれにも参加していない' }));
+        await user.click(screen.getByRole('button', { name: 'QR を出す' }));
+
+        expect(await screen.findByTitle('名刺の QR コード')).toBeInTheDocument();
+        expect(createIntroCardCode.mock.calls[0][0]).not.toHaveProperty('place');
+      });
+
+      it('lets someone without a card make it first', async () => {
+        await renderCard();
+
+        expect(await screen.findByRole('button', { name: '名刺を見せる' })).toBeInTheDocument();
+        expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      });
+
+      it('stays on the card when the event is no longer on', async () => {
+        saveCard();
+        loadSearchData.mockResolvedValue({ events: EVENTS, groups: GROUPS, savedAt: Date.now() });
+        await renderCard();
+
+        expect(await screen.findByRole('button', { name: '名刺を見せる' })).toBeInTheDocument();
+        expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+      });
     });
 
     it('leaves the place out when the person is not at any of them', async () => {

@@ -89,6 +89,6 @@ describe('formatLatestReceived', () => {
   });
 
   it('falls back when the name or the place is unknown', () => {
-    expect(formatLatestReceived({ ...base, name: null, placeTitle: undefined })).toBe('最近: 名前なし · 12/27');
+    expect(formatLatestReceived({ ...base, name: null, placeTitle: undefined })).toBe('最近: なまえなし · 12/27');
   });
 });

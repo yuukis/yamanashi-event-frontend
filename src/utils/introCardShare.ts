@@ -11,6 +11,12 @@ import type { ApiEvent } from '../types/events';
 // POST /card でコードを受け取り、/card/{コード} の QR を出す。
 
 export const INTRO_CARD_PATH = '/card';
+// トップページの入口から、開催中の★の会を「いま参加しているイベント」の初めの選択として渡す
+export const INTRO_CARD_PLACE_PARAM = 'place';
+
+export function buildIntroCardPlacePath(placeUid: string): string {
+  return `${INTRO_CARD_PATH}?${new URLSearchParams({ [INTRO_CARD_PLACE_PARAM]: placeUid })}`;
+}
 
 // sync-backend が使えない設定(別の地域のサイトなど)では、見せる機能を出さない
 export function isIntroCardShareAvailable(): boolean {

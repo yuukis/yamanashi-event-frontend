@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Box, Flex, Heading, Image, LinkBox, LinkOverlay, Text } from '@chakra-ui/react';
+import { Box, Flex, Heading, Image, LightMode, LinkBox, LinkOverlay, Text } from '@chakra-ui/react';
 import { FiArrowRight } from 'react-icons/fi';
 import type { ApiEvent } from '../types/events';
-import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
+import { VOICE_HEADING_PROPS } from '../voiceText';
 import { IntroCardAvatar } from './IntroCardAvatar';
 import { loadIntroCard } from '../utils/introCardStore';
 import { loadReceivedCards, RECEIVED_CARDS_PATH, type ReceivedCard } from '../utils/introCardReceived';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
-import { INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
+import { buildIntroCardPlacePath, INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
 import { getAvatarBgToken } from '../utils/introCardAvatar';
 import {
   BANNER_FACES,
@@ -25,6 +25,10 @@ import {
 
 const NIGHT_BG = 'radial-gradient(120% 160% at 0% 0%, #3a2878 0%, #1a1440 60%, #0e1230 100%)';
 const NIGHT_EDGE = '#1a1440';
+// ダークの地では夜空の札が溶けて見えるので、淡い縁と光で浮かせる
+const NIGHT_DARK_SHADOW = '0 0 0 1px rgba(155, 123, 255, 0.45), 0 0 18px rgba(155, 123, 255, 0.22)';
+// ★の会が開催中で、いま見せどきのときだけ、札を光らせる(ふだんは目立たせない)
+const NIGHT_LIVE_SHADOW = '0 0 0 2px rgba(255, 154, 139, 0.85), 0 6px 22px rgba(255, 126, 179, 0.5)';
 const BAND_BG = 'linear-gradient(120deg, #ff9a8b 0%, #ff7eb3 48%, #9b7bff 100%)';
 // 折り返すときは読点の後で折れるよう、塊ごとに分けておく
 const NEW_TITLE_PARTS = ['行ったイベントが、', 'あなたの名刺に'];
@@ -78,13 +82,17 @@ type Face = { item: ReceivedCard; image: string | null };
 type PartsProps = { state: BannerCardState; received: ReceivedCard[]; faces: Face[] };
 
 // title は塊に分けて組むので、読み上げでは label を一続きの名前として使う
-function cardTexts(state: BannerCardState): { title: ReactNode; label: string; note: string } {
+// 開催中の★の会があれば、その会を選んだ状態で「いま参加しているイベントは？」を開く(ほかの会にも選び直せる)
+function cardTexts(state: BannerCardState): { title: ReactNode; label: string; note: string; href: string; isLive: boolean } {
   if (state.kind === 'new') {
-    return { title: <NewTitle />, label: NEW_TITLE_PARTS.join(''), note: '会場で見せて、話のきっかけに' };
+    return { title: <NewTitle />, label: NEW_TITLE_PARTS.join(''), note: '会場で見せて、話のきっかけに', href: INTRO_CARD_PATH, isLive: false };
+  }
+  if (state.livePlace) {
+    // 開催中は「いま見せる」ことだけを言う。名前を添えると、狭い幅では名前がほとんど切れてしまう
+    return { title: '名刺を見せる', label: '名刺を見せる', note: `${state.livePlace.title} で`, href: buildIntroCardPlacePath(state.livePlace.uid), isLive: true };
   }
   const owner = getBannerCardOwner(state.name);
-  const suffix = state.livePlace ? 'の名刺を見せる' : 'の名刺';
-  return { title: <OwnerName name={owner} suffix={suffix} />, label: `${owner}${suffix}`, note: state.livePlace ? `${state.livePlace.title} で` : '会場で見せる' };
+  return { title: <OwnerName name={owner} suffix={'の名刺'} />, label: `${owner}の名刺`, note: '会場で見せる', href: INTRO_CARD_PATH, isLive: false };
 }
 
 function NewTitle() {
@@ -106,13 +114,14 @@ function OwnerName({ name, suffix }: { name: string; suffix: string }) {
 }
 
 function BannerStrip({ state, received, faces }: PartsProps) {
-  const { title, label, note } = cardTexts(state);
+  const { title, label, note, href, isLive } = cardTexts(state);
   return (
-    <Flex as={'aside'} aria-label={'イベント名刺'} bgImage={NIGHT_BG} color={'white'} borderRadius={'xl'} overflow={'hidden'} shadow={'sm'} align={'stretch'}>
+    <Flex as={'aside'} aria-label={'イベント名刺'} bgImage={NIGHT_BG} color={'white'} borderRadius={'xl'} overflow={'hidden'} align={'stretch'}
+          boxShadow={isLive ? NIGHT_LIVE_SHADOW : 'sm'} _dark={{ boxShadow: isLive ? NIGHT_LIVE_SHADOW : NIGHT_DARK_SHADOW }}>
       <LinkBox flex={'1'} minW={0} display={'flex'} alignItems={'center'} gap={'3'} px={'3.5'} py={'3'} _hover={{ bg: 'whiteAlpha.100' }}>
         <MiniCard state={state} size={'sm'} />
         <Box flex={'1'} minW={0}>
-          <LinkOverlay href={INTRO_CARD_PATH} aria-label={label} display={'block'} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+          <LinkOverlay href={href} aria-label={label} display={'block'} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
             {title}
           </LinkOverlay>
           <Text fontSize={'xs'} color={'whiteAlpha.800'} noOfLines={1}>{note}</Text>
@@ -122,8 +131,8 @@ function BannerStrip({ state, received, faces }: PartsProps) {
       {received.length > 0 && (
         <LinkBox display={'flex'} alignItems={'center'} gap={'1.5'} px={'3.5'} borderLeft={'1px solid'} borderColor={'whiteAlpha.300'} _hover={{ bg: 'whiteAlpha.100' }}>
           <Faces faces={faces} edge={NIGHT_EDGE} />
-          <LinkOverlay href={RECEIVED_CARDS_PATH} aria-label={`もらった名刺 ${received.length}枚`} fontSize={'sm'} fontWeight={'bold'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
-            {received.length}
+          <LinkOverlay href={RECEIVED_CARDS_PATH} aria-label={`もらった名刺 ${received.length}枚`} fontSize={'sm'} fontWeight={'bold'} whiteSpace={'nowrap'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+            {received.length}枚
           </LinkOverlay>
         </LinkBox>
       )}
@@ -132,24 +141,25 @@ function BannerStrip({ state, received, faces }: PartsProps) {
 }
 
 function BannerPanel({ state, received, faces }: PartsProps) {
-  const { title, label, note } = cardTexts(state);
+  const { title, label, note, href, isLive } = cardTexts(state);
   return (
     <Box as={'section'} aria-labelledby={'intro-card-banner-title'} bg={'bg.tint'} borderRadius={'xl'} p={'4'} display={'flex'} flexDirection={'column'} gap={'2.5'}>
       <Heading as={'h2'} id={'intro-card-banner-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>イベント名刺</Heading>
-      <LinkBox bgImage={NIGHT_BG} color={'white'} borderRadius={'xl'} p={'4'} shadow={'sm'} _hover={{ shadow: 'md' }} transition={'box-shadow 120ms ease-out'}>
+      <LinkBox bgImage={NIGHT_BG} color={'white'} borderRadius={'xl'} p={'4'} transition={'box-shadow 120ms ease-out'}
+               boxShadow={isLive ? NIGHT_LIVE_SHADOW : 'sm'} _hover={{ boxShadow: isLive ? NIGHT_LIVE_SHADOW : 'md' }}
+               _dark={{ boxShadow: isLive ? NIGHT_LIVE_SHADOW : NIGHT_DARK_SHADOW }}>
         {state.kind === 'new' ? (
           <Flex direction={'column'} gap={'3.5'}>
             {/* 見出しは1行で読めるよう、絵の横でなく上に置く */}
-            <LinkOverlay href={INTRO_CARD_PATH} aria-label={label} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+            <LinkOverlay href={href} aria-label={label} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
               {title}
             </LinkOverlay>
-            <Flex align={'center'} gap={'3.5'}>
+            <Flex align={'flex-end'} justify={'space-between'} gap={'3'}>
               <MiniCard state={state} size={'lg'} />
-              <Text fontSize={'xs'} {...VOICE_TEXT_PROPS} color={'whiteAlpha.800'}>会場で見せ合えば、同じ会に行った人や話のきっかけが見つかります</Text>
-            </Flex>
-            {/* 押せるのは札全体。ボタンの形は、押すと作る画面へ進むことを見せる印 */}
-            <Flex as={'span'} alignSelf={'flex-start'} align={'center'} gap={'1.5'} h={'9'} px={'4'} borderRadius={'full'} bg={'white'} color={'#2a1f5c'} fontSize={'sm'} fontWeight={'bold'} boxShadow={'0 0 16px rgba(255, 154, 139, 0.45)'} aria-hidden>
-              名刺を作る <FiArrowRight />
+              {/* 押せるのは札全体。ボタンの形は、押すと作る画面へ進むことを見せる印 */}
+              <Flex as={'span'} flexShrink={0} align={'center'} gap={'1.5'} h={'9'} px={'4'} borderRadius={'full'} bg={'white'} color={'#2a1f5c'} fontSize={'sm'} fontWeight={'bold'} boxShadow={'0 0 16px rgba(255, 154, 139, 0.45)'} aria-hidden>
+                名刺を作る <FiArrowRight />
+              </Flex>
             </Flex>
           </Flex>
         ) : (
@@ -157,7 +167,7 @@ function BannerPanel({ state, received, faces }: PartsProps) {
             {/* 名前を切らずに読めるよう、作った人の絵は小さい方にする */}
             <MiniCard state={state} size={'sm'} />
             <Box flex={'1'} minW={0}>
-              <LinkOverlay href={INTRO_CARD_PATH} aria-label={label} display={'block'} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
+              <LinkOverlay href={href} aria-label={label} display={'block'} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
                 {title}
               </LinkOverlay>
               <Text fontSize={'xs'} color={'whiteAlpha.800'} noOfLines={1}>{note}</Text>
@@ -182,16 +192,19 @@ function BannerPanel({ state, received, faces }: PartsProps) {
   );
 }
 
-// もらった名刺の顔を重ねる。縁取りは置いた地の色にして、重なりの境目を見せる
+// もらった名刺の顔を重ねる。縁取りは置いた地の色にして、重なりの境目を見せる。
+// 顔の色は名刺の中と同じく、ライト・ダークに関係なく明るい見た目にする
 function Faces({ faces, edge }: { faces: Face[]; edge: string }) {
   return (
-    <Flex aria-hidden flexShrink={0}>
-      {faces.map(({ item, image }, index) => (
-        <Box key={item.code} ml={index === 0 ? '0' : '-2.5'} borderRadius={'full'} border={'2px solid'} style={{ borderColor: edge }}>
-          <IntroCardAvatar name={item.name ?? ''} imageSrc={image} size={7} />
-        </Box>
-      ))}
-    </Flex>
+    <LightMode>
+      <Flex aria-hidden flexShrink={0} data-theme={'light'}>
+        {faces.map(({ item, image }, index) => (
+          <Box key={item.code} ml={index === 0 ? '0' : '-2.5'} borderRadius={'full'} border={'2px solid'} style={{ borderColor: edge }}>
+            <IntroCardAvatar name={item.name ?? ''} imageSrc={image} size={7} />
+          </Box>
+        ))}
+      </Flex>
+    </LightMode>
   );
 }
 

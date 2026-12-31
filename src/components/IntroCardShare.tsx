@@ -32,11 +32,13 @@ type PlacePickerProps = {
   isIssuing: boolean;
   onSubmit: (placeUid: string | null) => void;
   onBack: () => void;
+  // はじめから選んでおく会(トップページの入口から、開催中の★の会を渡されたとき)。ほかにも選び直せる
+  initialPlaceUid?: string | null;
 };
 
-// いま参加しているイベントを選ぶ。はじめは何も選ばず、選ぶまで QR は出せない
-export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onBack }: PlacePickerProps) {
-  const [value, setValue] = useState<string | null>(null);
+// いま参加しているイベントを選ぶ。はじめは何も選ばず(入口から会を渡されたときはその会)、選ぶまで QR は出せない
+export function IntroCardPlacePicker({ candidates, now, isIssuing, onSubmit, onBack, initialPlaceUid = null }: PlacePickerProps) {
+  const [value, setValue] = useState<string | null>(() => (candidates.some(({ event }) => event.uid === initialPlaceUid) ? initialPlaceUid : null));
   return (
     <Stack spacing={'6'}>
       <StageHeading as={'h2'}>いま参加している<br />イベントは？</StageHeading>

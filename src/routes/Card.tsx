@@ -39,6 +39,7 @@ import {
   buildIntroCardPayload,
   createIntroCardCode,
   getPlaceCandidates,
+  INTRO_CARD_PLACE_PARAM,
   isIntroCardShareAvailable,
   logIntroCardUrlForDev,
   type IntroCardIssueResult,
@@ -57,7 +58,7 @@ type LoadState = { isLoading: boolean; data: SearchData | null; errorMessage: st
 // 作る → (いま参加しているイベントを選ぶ) → 見せる
 type Step =
   | { kind: 'edit' }
-  | { kind: 'place'; candidates: PlaceCandidate<ApiEvent>[] }
+  | { kind: 'place'; candidates: PlaceCandidate<ApiEvent>[]; initialPlaceUid: string | null }
   | { kind: 'show'; place: ApiEvent | null; issued: IntroCardIssueResult };
 
 // 足すボタン。点線のピル型で「ここに入る」と分かるようにする
@@ -92,6 +93,19 @@ function Card() {
   const [sheet, setSheet] = useState<'events' | 'groups' | null>(null);
   const [isEditingUrl, setIsEditingUrl] = useState(false);
   const [step, setStep] = useState<Step>({ kind: 'edit' });
+  // トップページの入口(開催中の★の会があるとき)から来たら、その会を選んだ状態で「いま参加しているイベントは？」を開く。
+  // 開き直しで繰り返さないよう、読んだら URL から外す
+  const [requestedPlace] = useState(() => new URLSearchParams(window.location.search).get(INTRO_CARD_PLACE_PARAM));
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has(INTRO_CARD_PLACE_PARAM)) {
+      return;
+    }
+    params.delete(INTRO_CARD_PLACE_PARAM);
+    const query = params.toString();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+  }, []);
+  const [hasMadeCard] = useState(() => loadIntroCard() !== null);
   const [receivedCount] = useState(() => loadReceivedCards().length);
   const [isIssuing, setIsIssuing] = useState(false);
   const [issueError, setIssueError] = useState<IntroCardIssueError | null>(null);
@@ -178,12 +192,27 @@ function Card() {
     }
     if (candidates.length > 0) {
       setIsIssuing(false);
-      setStep({ kind: 'place', candidates });
+      setStep({ kind: 'place', candidates, initialPlaceUid: null });
       window.scrollTo({ top: 0 });
       return;
     }
     await issue(null);
   };
+
+  // 入口から会を渡されたら、名刺ができたところで選ぶ画面へ進む。まだ作っていない人は、まず作る画面のまま。
+  // 渡された会が候補に無ければ(もう終わったなど)、作る画面のまま
+  const [hasHandledRequestedPlace, setHasHandledRequestedPlace] = useState(false);
+  useEffect(() => {
+    if (!card || hasHandledRequestedPlace || !requestedPlace || !hasMadeCard || !isIntroCardShareAvailable()) {
+      return;
+    }
+    setHasHandledRequestedPlace(true);
+    // 候補は、名刺を作るために読んだ会の一覧から出す(「名刺を見せる」を押したときのように読み直さない)
+    const candidates = getPlaceCandidates(load.data?.events ?? [], new Date());
+    if (candidates.some(({ event }) => event.uid === requestedPlace)) {
+      setStep({ kind: 'place', candidates, initialPlaceUid: requestedPlace });
+    }
+  }, [card, hasHandledRequestedPlace, requestedPlace, hasMadeCard, load.data]);
 
   const submitPlace = (placeUid: string | null) => {
     if (step.kind !== 'place') {
@@ -218,7 +247,7 @@ function Card() {
             </Stack>
           ) : step.kind === 'place' ? (
             <Stack spacing={'3'}>
-              <IntroCardPlacePicker candidates={step.candidates} now={new Date()} isIssuing={isIssuing} onSubmit={submitPlace} onBack={backToEdit} />
+              <IntroCardPlacePicker candidates={step.candidates} initialPlaceUid={step.initialPlaceUid} now={new Date()} isIssuing={isIssuing} onSubmit={submitPlace} onBack={backToEdit} />
               {issueErrorMessage && <StageAlert>{issueErrorMessage}</StageAlert>}
             </Stack>
           ) : step.kind === 'show' ? (

@@ -44,6 +44,25 @@ describe('IntroCardBanner', () => {
     expect(screen.getByRole('link', { name: 'もらった名刺 2枚' })).toHaveAttribute('href', '/cards');
   });
 
+  it('shows 枚 next to the faces so the number reads as received cards', () => {
+    saveCard('山梨 太郎');
+    saveReceived(2);
+    renderWithChakra(<IntroCardBanner variant={'strip'} markedUids={new Set()} events={[]} />);
+
+    expect(screen.getByRole('link', { name: 'もらった名刺 2枚' })).toHaveTextContent('2枚');
+  });
+
+  it('asks to show the card at a starred event that is on now, with that event chosen', () => {
+    saveCard('山梨 太郎');
+    const start = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const end = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const live = { uid: 'live@example', title: '甲斐国もくもく会 #34', event_url: 'https://example.com', started_at: start, ended_at: end, updated_at: start, open_status: 'open' };
+    renderWithChakra(<IntroCardBanner variant={'strip'} markedUids={new Set(['live@example'])} events={[live]} />);
+
+    expect(screen.getByRole('link', { name: '名刺を見せる' })).toHaveAttribute('href', '/card?place=live%40example');
+    expect(screen.getByText('甲斐国もくもく会 #34 で')).toBeInTheDocument();
+  });
+
   it('calls a card without a name あなたの名刺', () => {
     saveCard('');
     renderWithChakra(<IntroCardBanner variant={'strip'} markedUids={new Set()} events={[]} />);

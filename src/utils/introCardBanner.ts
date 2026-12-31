@@ -53,9 +53,9 @@ export function getBannerCardOwner(name: string): string {
 }
 
 // もらった名刺の行の2行目: 「最近: 山梨 太郎 · 12/27 甲斐国もくもく会 #34」。
-// なまえの無い名刺は「名前なし」、場所の会が分からなければ日付だけ
+// なまえの無い名刺は「なまえなし」(もらった名刺の一覧と同じ)、場所の会が分からなければ日付だけ
 export function formatLatestReceived(card: ReceivedCard): string {
-  const name = card.name?.trim() || '名前なし';
+  const name = card.name?.trim() || 'なまえなし';
   const day = MINI_DAY_FORMAT.format(new Date(card.receivedAt));
   return `最近: ${name} · ${[day, card.placeTitle].filter(Boolean).join(' ')}`;
 }
