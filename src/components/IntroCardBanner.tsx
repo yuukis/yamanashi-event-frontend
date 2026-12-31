@@ -25,8 +25,6 @@ import {
 
 const NIGHT_BG = 'radial-gradient(120% 160% at 0% 0%, #3a2878 0%, #1a1440 60%, #0e1230 100%)';
 const NIGHT_EDGE = '#1a1440';
-// ダークの地では夜空の札が溶けて見えるので、淡い縁と光で浮かせる
-const NIGHT_DARK_SHADOW = '0 0 0 1px rgba(155, 123, 255, 0.45), 0 0 18px rgba(155, 123, 255, 0.22)';
 // ★の会が開催中で、いま見せどきのときだけ、札を光らせる(ふだんは目立たせない)
 const NIGHT_LIVE_SHADOW = '0 0 0 2px rgba(255, 154, 139, 0.85), 0 6px 22px rgba(255, 126, 179, 0.5)';
 const BAND_BG = 'linear-gradient(120deg, #ff9a8b 0%, #ff7eb3 48%, #9b7bff 100%)';
@@ -79,6 +77,28 @@ export function IntroCardBanner({ variant, markedUids, events }: IntroCardBanner
 }
 
 type Face = { item: ReceivedCard; image: string | null };
+
+// ふだんは押せるもの共通の白地＋枠線にし、色は名刺の絵だけに任せる(一覧より先に目が行かないように)。
+// ★の会が開催中で、いま見せどきのときだけ夜空にする。ふだんとの差で「今が使いどき」と伝える
+function bannerTone(isLive: boolean) {
+  return isLive
+    ? {
+      surface: { bgImage: NIGHT_BG, color: 'white', boxShadow: NIGHT_LIVE_SHADOW },
+      hoverBg: 'whiteAlpha.100',
+      note: 'whiteAlpha.800',
+      arrow: 'white',
+      divider: 'whiteAlpha.300',
+      edge: NIGHT_EDGE,
+    }
+    : {
+      surface: { bg: 'bg.surface', color: 'fg.default', border: '1px solid', borderColor: 'border.default' },
+      hoverBg: 'bg.surfaceHover',
+      note: 'fg.secondary',
+      arrow: 'fg.secondary',
+      divider: 'border.default',
+      edge: 'var(--chakra-colors-bg-surface)',
+    };
+}
 type PartsProps = { state: BannerCardState; received: ReceivedCard[]; faces: Face[] };
 
 // title は塊に分けて組むので、読み上げでは label を一続きの名前として使う
@@ -115,22 +135,24 @@ function OwnerName({ name, suffix }: { name: string; suffix: string }) {
 
 function BannerStrip({ state, received, faces }: PartsProps) {
   const { title, label, note, href, isLive } = cardTexts(state);
+  const tone = bannerTone(isLive);
   return (
-    <Flex as={'aside'} aria-label={'イベント名刺'} bgImage={NIGHT_BG} color={'white'} borderRadius={'xl'} overflow={'hidden'} align={'stretch'}
-          boxShadow={isLive ? NIGHT_LIVE_SHADOW : 'sm'} _dark={{ boxShadow: isLive ? NIGHT_LIVE_SHADOW : NIGHT_DARK_SHADOW }}>
-      <LinkBox flex={'1'} minW={0} display={'flex'} alignItems={'center'} gap={'3'} px={'3.5'} py={'3'} _hover={{ bg: 'whiteAlpha.100' }}>
+    // 下の「今後の開催予定」の見出しが帯とつながって見えないよう、見出しの下より広く空ける
+    // (帯も一覧のカードも白地＋枠線なので、近いと見出しが帯の側に属して見える)
+    <Flex as={'aside'} aria-label={'イベント名刺'} {...tone.surface} borderRadius={'xl'} overflow={'hidden'} align={'stretch'} mb={'4'}>
+      <LinkBox flex={'1'} minW={0} display={'flex'} alignItems={'center'} gap={'3'} px={'3.5'} py={'3'} _hover={{ bg: tone.hoverBg }}>
         <MiniCard state={state} size={'sm'} />
         <Box flex={'1'} minW={0}>
           <LinkOverlay href={href} aria-label={label} display={'block'} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
             {title}
           </LinkOverlay>
-          <Text fontSize={'xs'} color={'whiteAlpha.800'} noOfLines={1}>{note}</Text>
+          <Text fontSize={'xs'} color={tone.note} noOfLines={1}>{note}</Text>
         </Box>
-        {received.length === 0 && <FiArrowRight aria-hidden />}
+        {received.length === 0 && <Box color={tone.arrow}><FiArrowRight aria-hidden /></Box>}
       </LinkBox>
       {received.length > 0 && (
-        <LinkBox display={'flex'} alignItems={'center'} gap={'1.5'} px={'3.5'} borderLeft={'1px solid'} borderColor={'whiteAlpha.300'} _hover={{ bg: 'whiteAlpha.100' }}>
-          <Faces faces={faces} edge={NIGHT_EDGE} />
+        <LinkBox display={'flex'} alignItems={'center'} gap={'1.5'} px={'3.5'} borderLeft={'1px solid'} borderColor={tone.divider} _hover={{ bg: tone.hoverBg }}>
+          <Faces faces={faces} edge={tone.edge} />
           <LinkOverlay href={RECEIVED_CARDS_PATH} aria-label={`もらった名刺 ${received.length}枚`} fontSize={'sm'} fontWeight={'bold'} whiteSpace={'nowrap'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
             {received.length}枚
           </LinkOverlay>
@@ -142,12 +164,11 @@ function BannerStrip({ state, received, faces }: PartsProps) {
 
 function BannerPanel({ state, received, faces }: PartsProps) {
   const { title, label, note, href, isLive } = cardTexts(state);
+  const tone = bannerTone(isLive);
   return (
     <Box as={'section'} aria-labelledby={'intro-card-banner-title'} bg={'bg.tint'} borderRadius={'xl'} p={'4'} display={'flex'} flexDirection={'column'} gap={'2.5'}>
       <Heading as={'h2'} id={'intro-card-banner-title'} size={'xs'} {...VOICE_HEADING_PROPS} color={'fg.secondary'}>イベント名刺</Heading>
-      <LinkBox bgImage={NIGHT_BG} color={'white'} borderRadius={'xl'} p={'4'} transition={'box-shadow 120ms ease-out'}
-               boxShadow={isLive ? NIGHT_LIVE_SHADOW : 'sm'} _hover={{ boxShadow: isLive ? NIGHT_LIVE_SHADOW : 'md' }}
-               _dark={{ boxShadow: isLive ? NIGHT_LIVE_SHADOW : NIGHT_DARK_SHADOW }}>
+      <LinkBox {...tone.surface} borderRadius={'xl'} p={'4'} transition={'background 120ms ease-out'} _hover={isLive ? undefined : { bg: tone.hoverBg }}>
         {state.kind === 'new' ? (
           <Flex direction={'column'} gap={'3.5'}>
             {/* 見出しは1行で読めるよう、絵の横でなく上に置く */}
@@ -157,7 +178,8 @@ function BannerPanel({ state, received, faces }: PartsProps) {
             <Flex align={'flex-end'} justify={'space-between'} gap={'3'}>
               <MiniCard state={state} size={'lg'} />
               {/* 押せるのは札全体。ボタンの形は、押すと作る画面へ進むことを見せる印 */}
-              <Flex as={'span'} flexShrink={0} align={'center'} gap={'1.5'} h={'9'} px={'4'} borderRadius={'full'} bg={'white'} color={'#2a1f5c'} fontSize={'sm'} fontWeight={'bold'} boxShadow={'0 0 16px rgba(255, 154, 139, 0.45)'} aria-hidden>
+              {/* ほかのページへ進む印なので、誘導ボタン(guide)と同じ見た目 */}
+              <Flex as={'span'} flexShrink={0} align={'center'} gap={'1.5'} h={'9'} px={'4'} borderRadius={'full'} border={'1px solid'} borderColor={'fg.primary'} bg={'bg.surface'} color={'fg.primary'} fontSize={'sm'} fontWeight={'bold'} aria-hidden>
                 名刺を作る <FiArrowRight />
               </Flex>
             </Flex>
@@ -170,9 +192,9 @@ function BannerPanel({ state, received, faces }: PartsProps) {
               <LinkOverlay href={href} aria-label={label} display={'block'} fontSize={'md'} fontWeight={'bold'} {...VOICE_HEADING_PROPS} lineHeight={'short'} textDecoration={'none'} _hover={{ textDecoration: 'none' }}>
                 {title}
               </LinkOverlay>
-              <Text fontSize={'xs'} color={'whiteAlpha.800'} noOfLines={1}>{note}</Text>
+              <Text fontSize={'xs'} color={tone.note} noOfLines={1}>{note}</Text>
             </Box>
-            <FiArrowRight aria-hidden />
+            <Box color={tone.arrow}><FiArrowRight aria-hidden /></Box>
           </Flex>
         )}
       </LinkBox>
@@ -196,15 +218,18 @@ function BannerPanel({ state, received, faces }: PartsProps) {
 // 顔の色は名刺の中と同じく、ライト・ダークに関係なく明るい見た目にする
 function Faces({ faces, edge }: { faces: Face[]; edge: string }) {
   return (
-    <LightMode>
-      <Flex aria-hidden flexShrink={0} data-theme={'light'}>
-        {faces.map(({ item, image }, index) => (
-          <Box key={receivedCardKey(item)} ml={index === 0 ? '0' : '-2.5'} borderRadius={'full'} border={'2px solid'} style={{ borderColor: edge }}>
-            <IntroCardAvatar name={item.name ?? ''} imageSrc={image} size={7} />
-          </Box>
-        ))}
-      </Flex>
-    </LightMode>
+    <Flex aria-hidden flexShrink={0}>
+      {/* 縁取りは置いた地の色(ダークなら暗い色)のまま。明るくするのは顔だけ */}
+      {faces.map(({ item, image }, index) => (
+        <Box key={receivedCardKey(item)} ml={index === 0 ? '0' : '-2.5'} borderRadius={'full'} border={'2px solid'} style={{ borderColor: edge }}>
+          <LightMode>
+            <Box data-theme={'light'} borderRadius={'full'}>
+              <IntroCardAvatar name={item.name ?? ''} imageSrc={image} size={7} />
+            </Box>
+          </LightMode>
+        </Box>
+      ))}
+    </Flex>
   );
 }
 
