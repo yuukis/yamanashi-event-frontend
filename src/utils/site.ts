@@ -38,4 +38,5 @@ export const CUSTOMIZE_GUIDE_URL = `${SOURCE_REPOSITORY_URL}/blob/main/docs/cust
 
 // 「はじめての方へ」の、星の引き継ぎがある行のアンカー。年のまとめなど他のページから直接飛べるようにする。
 export const GUIDE_SYNC_ANCHOR = 'sync';
-export const GUIDE_SYNC_PATH = `/guide#${GUIDE_SYNC_ANCHOR}`;
+// 星とイベント名刺を別の端末へ引き継ぐページ
+export const SYNC_PATH = '/sync';

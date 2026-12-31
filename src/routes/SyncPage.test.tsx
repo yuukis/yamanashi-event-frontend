@@ -1,0 +1,111 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithChakra } from '../test/test-utils';
+import SyncPage from './SyncPage';
+import { getMarkedEventsSnapshot, updateMarkedEventsData } from '../utils/markedEventsStore';
+import { EMPTY_MARKED_EVENTS_DATA, markEvent } from '../utils/markedEvents';
+import { createSyncCode, fetchSyncData } from '../utils/sync';
+
+vi.mock('../components/Site', () => ({
+  SiteHeader: () => null,
+  SiteFooter: () => null,
+}));
+
+vi.mock('../utils/sync', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/sync')>()),
+  createSyncCode: vi.fn(),
+  fetchSyncData: vi.fn(),
+}));
+
+const NOW = new Date('2026-12-31T12:00:00+09:00');
+const CARD = { version: 1, name: 'やまなし', profileUrl: '', avatar: '', groups: [], events: [], seenMarkedUids: [] };
+const RECEIVED = { code: 'ABC234', issuedOn: '20261231', receivedAt: '2026-12-31T03:00:00.000Z', name: 'ふじ', profileUrl: null, groups: [], events: [], place: null };
+
+function sendList() {
+  return within(screen.getByRole('region', { name: 'この端末から送る' }));
+}
+
+describe('SyncPage', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    vi.mocked(createSyncCode).mockReset();
+    vi.mocked(fetchSyncData).mockReset();
+  });
+
+  it('shows what will be sent, leaving out what this device does not have', () => {
+    updateMarkedEventsData((previous) => markEvent(markEvent(previous, 'e1', NOW), 'e2', NOW));
+    window.localStorage.setItem('yamanashi-event-hub.received-cards.v1', JSON.stringify({ version: 1, cards: [RECEIVED] }));
+    renderWithChakra(<SyncPage />);
+
+    const rows = sendList().getAllByRole('listitem').map((row) => row.textContent);
+    expect(rows).toEqual(['星2件', 'もらった名刺1枚']);
+    expect(screen.getByRole('button', { name: 'QR コードを出す' })).toBeEnabled();
+  });
+
+  it('shows the name of the person\'s own card', () => {
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    renderWithChakra(<SyncPage />);
+
+    expect(sendList().getByText('やまなし')).toBeInTheDocument();
+  });
+
+  it('cannot send when there is nothing on this device', () => {
+    renderWithChakra(<SyncPage />);
+
+    expect(screen.getByText('送る記録がありません')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'QR コードを出す' })).toBeDisabled();
+  });
+
+  it('issues a code for the stars and name cards, and shows the QR code and the code', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    vi.mocked(createSyncCode).mockResolvedValue({ code: 'XM3QY6', expiresAt: '2026-12-31T12:10:00+09:00' });
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    expect(await screen.findByTestId('sync-code')).toHaveTextContent('XM3QY6');
+    expect(createSyncCode).toHaveBeenCalledWith(['e1'], expect.objectContaining({ card: expect.objectContaining({ name: 'やまなし' }) }));
+    expect(screen.queryByRole('button', { name: 'QR コードを出す' })).not.toBeInTheDocument();
+  });
+
+  it('shows the error when issuing fails', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    vi.mocked(createSyncCode).mockRejectedValue(new Error('コードの発行に失敗しました。しばらくしてから再度お試しください。'));
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('コードの発行に失敗しました。');
+  });
+
+  it('takes in a typed code and updates what this device has', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchSyncData).mockResolvedValue({ uids: ['e1'], cards: { card: null, received: [{ card: RECEIVED, avatar: null }] } });
+    renderWithChakra(<SyncPage />);
+
+    await user.type(screen.getByRole('textbox', { name: 'コード' }), 'xm3qy6');
+    await user.click(screen.getByRole('button', { name: '取り込む' }));
+
+    await waitFor(() => expect(sendList().getAllByRole('listitem').map((row) => row.textContent)).toEqual(['星1件', 'もらった名刺1枚']));
+    expect(fetchSyncData).toHaveBeenCalledWith('XM3QY6');
+    expect(getMarkedEventsSnapshot().records.e1).toBeDefined();
+    expect(screen.getByRole('textbox', { name: 'コード' })).toHaveValue('');
+  });
+
+  it('shows the error when the code is not found', async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchSyncData).mockRejectedValue(new Error('コードが見つからないか、有効期限が切れています。もう一度発行し直してください。'));
+    renderWithChakra(<SyncPage />);
+
+    await user.type(screen.getByRole('textbox', { name: 'コード' }), 'ZZZZZZ');
+    await user.click(screen.getByRole('button', { name: '取り込む' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('コードが見つからないか');
+    expect(fetchSyncData).toHaveBeenCalledTimes(1);
+  });
+});

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowRight } from 'react-icons/fi';
+import { FiArrowRight, FiSmartphone } from 'react-icons/fi';
 import { Box, Button, Flex, HStack, Input, LinkBox, LinkOverlay, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { IntroCardAvatar } from '../components/IntroCardAvatar';
 import { CardStackIcon, IntroCardStage, PaperCard, StageHeading, StageNote } from '../components/IntroCardStage';
@@ -11,7 +11,8 @@ import { useNoIndex } from '../utils/useNoIndex';
 import { INTRO_CARD_PATH } from '../utils/introCardShare';
 import { loadIntroCard } from '../utils/introCardStore';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
-import { SITE_NAME } from '../utils/site';
+import { SITE_NAME, SYNC_PATH } from '../utils/site';
+import { SYNC_API_ORIGIN } from '../utils/syncOrigin';
 
 // もらったカードの一覧(Issue #224)。もらった時刻の新しい順。
 // 場所の名前は、カードを開いたときに覚えた名前を出す
@@ -115,6 +116,14 @@ function Cards() {
             {hasMadeCard ? '自分の名刺' : '自分の名刺を作る'}
           </Button>
         </Flex>
+        {/* もらった名刺は、コードの期限が切れると取り直せない。端末を替えるときに移せるように */}
+        {SYNC_API_ORIGIN && (cards.length > 0 || hasMadeCard) && (
+          <Flex justify={'center'} mt={'-4'}>
+            <Button as={'a'} href={SYNC_PATH} variant={'ghost'} size={'sm'} color={'whiteAlpha.800'} fontWeight={'normal'} borderRadius={'full'} leftIcon={<FiSmartphone aria-hidden />}>
+              別の端末に移す
+            </Button>
+          </Flex>
+        )}
       </Stack>
     </IntroCardStage>
   );

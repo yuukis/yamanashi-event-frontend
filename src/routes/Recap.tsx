@@ -29,7 +29,7 @@ import {
   type RecapStyle,
 } from '../utils/recap';
 import { buildXShareUrl } from '../utils/share';
-import { GUIDE_SYNC_PATH, REGION_KANA, REGION_NAME, REGION_ROMAJI, SITE_NAME, SITE_NAME_EMPHASIS, SITE_NAME_REST, SYNC_ORIGIN } from '../utils/site';
+import { SYNC_PATH, REGION_KANA, REGION_NAME, REGION_ROMAJI, SITE_NAME, SITE_NAME_EMPHASIS, SITE_NAME_REST, SYNC_ORIGIN } from '../utils/site';
 import type { EventWithGroup } from '../types/events';
 
 type RecapState = {
@@ -256,7 +256,7 @@ function RecapOnboarding({ year }: { year: number }) {
           </a>
         </div>
         <p className={'recap-sub recap-note'}>
-          ★はこの端末のブラウザに保存されます。{SYNC_ORIGIN && (<>別の端末でつけた★は、<a href={GUIDE_SYNC_PATH}>はじめての方へ</a>のページから引き継げます。</>)}
+          ★はこの端末のブラウザに保存されます。{SYNC_ORIGIN && (<>別の端末でつけた★は、<a href={SYNC_PATH}>端末の引き継ぎ</a>のページから引き継げます。</>)}
         </p>
       </Reveal>
     </section>

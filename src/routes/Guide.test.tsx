@@ -2,16 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import Guide from './Guide';
-import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, OPERATOR_X_URL } from '../utils/site';
+import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, OPERATOR_X_URL, SYNC_PATH } from '../utils/site';
 
 vi.mock('../components/Site', () => ({
   SiteHeader: () => null,
   SiteFooter: () => null,
 }));
 
-vi.mock('../components/Sync', () => ({
-  SyncButton: () => <button type={'button'}>この記録を他の端末に引き継ぐ</button>,
-}));
 
 describe('Guide', () => {
   it('shows the steps to join an event in order', () => {
@@ -40,12 +37,20 @@ describe('Guide', () => {
     await waitFor(() => expect(answer).toBeVisible());
   });
 
-  it('keeps the button to carry starred events over to another device, under the sync anchor', () => {
+  it('links the star row to the starred events on the top page', () => {
+    renderWithChakra(<Guide />);
+
+    expect(screen.getByRole('link', { name: '星を付けたイベント' })).toHaveAttribute('href', '/?marked=1');
+  });
+
+  it('has its own row for using another device, under the old sync anchor, after stars and cards', () => {
     const { container } = renderWithChakra(<Guide />);
 
     const row = container.querySelector(`#${GUIDE_SYNC_ANCHOR}`) as HTMLElement;
-    expect(within(row).getByRole('heading', { name: '気になるイベントに星を付ける' })).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'この記録を他の端末に引き継ぐ' })).toBeInTheDocument();
+    expect(within(row).getByRole('heading', { name: '別の端末で使う' })).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: '端末の引き継ぎ' })).toHaveAttribute('href', SYNC_PATH);
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(headings.indexOf('別の端末で使う')).toBe(headings.indexOf('行ったイベントを名刺にする') + 1);
   });
 
   it('introduces the event card right after stars, which it is made from', () => {

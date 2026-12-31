@@ -25,17 +25,17 @@ import {
 import { ExternalLinkIcon } from '@chakra-ui/icons';
 import { FaXTwitter } from 'react-icons/fa6';
 import { PiIdentificationCardBold } from 'react-icons/pi';
-import { FiArchive, FiArrowRight, FiBell, FiCalendar, FiGrid, FiMail, FiMonitor, FiSearch, FiStar } from 'react-icons/fi';
+import { FiArchive, FiArrowRight, FiBell, FiCalendar, FiGrid, FiMail, FiMonitor, FiSearch, FiSmartphone, FiStar } from 'react-icons/fi';
 import { SiteHeader, SiteFooter } from '../components/Site';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
 import { PageIntro } from '../components/PageLayout';
-import { SyncButton } from '../components/Sync';
 import { SEARCH_PATH } from '../utils/siteSearch';
+import { withMarkedFilterParam } from '../utils/markedFilter';
 import '../style.css';
 import { CONTENT_MAX_W } from '../utils/layout';
 import { SLIDES_PATH } from '../utils/slides';
-import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, ICAL_URL, NOTIFY_ORIGIN, OPERATOR_NAME, OPERATOR_PROFILE_URL, OPERATOR_X_URL, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SOURCE_REPOSITORY_URL, SYNC_ORIGIN, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
+import { CUSTOMIZE_GUIDE_URL, GUIDE_SYNC_ANCHOR, ICAL_URL, NOTIFY_ORIGIN, OPERATOR_NAME, OPERATOR_PROFILE_URL, OPERATOR_X_URL, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SOURCE_REPOSITORY_URL, SYNC_ORIGIN, SYNC_PATH, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
 import { INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 
@@ -178,6 +178,9 @@ function UsageRow({ id, icon, title, link, children, actions }: {
   );
 }
 
+// トップページの開催予定を、星を付けたイベントだけに絞り込んだもの
+const MARKED_EVENTS_PATH = `/?${new URLSearchParams(withMarkedFilterParam({}, true))}`;
+
 function Guide() {
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
 
@@ -242,17 +245,26 @@ function Guide() {
               <UsageRow icon={<FiGrid size={20} />} title={'コミュニティから探す'} link={<TextLink href={'/groups'}>コミュニティ</TextLink>}>
                 最近の活動や次の予定から、雰囲気の合いそうなコミュニティを見つけられます。
               </UsageRow>
-              <UsageRow id={GUIDE_SYNC_ANCHOR}
-                        icon={<FiStar size={20} />}
+              <UsageRow icon={<FiStar size={20} />}
                         title={'気になるイベントに星を付ける'}
-                        actions={SYNC_ORIGIN ? <SyncButton /> : undefined}
+                        link={<TextLink href={MARKED_EVENTS_PATH}>星を付けたイベント</TextLink>}
                         >
-                星を付けたイベントはあとでまとめて見られます。{SYNC_ORIGIN ? '星はこの端末のブラウザに保存されるので、別の端末で使うときは下のボタンから引き継いでください。' : '星はこの端末のブラウザに保存されます。'}
+                星を付けたイベントはあとでまとめて見られます。{!SYNC_ORIGIN && '星はこの端末のブラウザに保存されます。'}
               </UsageRow>
               {/* 名刺は★を付けた会から作るので、星の次に置く。名刺を見せられるサイトだけに出す */}
               {isIntroCardShareAvailable() && (
                 <UsageRow icon={<PiIdentificationCardBold size={20} />} title={'行ったイベントを名刺にする'} link={<TextLink href={INTRO_CARD_PATH}>イベント名刺</TextLink>}>
                   星を付けて参加したイベントが、名刺に並びます。会場で QR コードを見せ合うと、相手の名刺を受け取れます。
+                </UsageRow>
+              )}
+              {/* 引き継ぎは星と名刺の両方を運ぶので、その2つの次に置く。前の案内の /guide#sync もここに着く */}
+              {SYNC_ORIGIN && (
+                <UsageRow id={GUIDE_SYNC_ANCHOR}
+                          icon={<FiSmartphone size={20} />}
+                          title={'別の端末で使う'}
+                          link={<TextLink href={SYNC_PATH}>端末の引き継ぎ</TextLink>}
+                          >
+                  {isIntroCardShareAvailable() ? '星とイベント名刺' : '星'}は、この端末のブラウザに保存されます。機種変更のときや、パソコンとスマホで使い分けるときは、QR コードで引き継げます。
                 </UsageRow>
               )}
               <UsageRow icon={<FiBell size={20} />}
