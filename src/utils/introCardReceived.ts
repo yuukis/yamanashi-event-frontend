@@ -192,6 +192,34 @@ export function addReceivedCard(issuedOn: string, code: string, content: Receive
   return card;
 }
 
+// 別の端末から引き継いだもらった名刺を足す。同じ日付＋コードはこの端末にあるほうを残す。
+// もらった時刻の新しい順に並べ直し、200件を超えたら古いものから消す。足した数を返す
+export function importReceivedCards(items: { card: ReceivedCard; avatar: string | null }[]): number {
+  const cards = loadReceivedCards();
+  const known = new Set(cards.map(receivedCardKey));
+  const added = items.filter(({ card }) => {
+    const key = receivedCardKey(card);
+    if (known.has(key)) {
+      return false;
+    }
+    known.add(key);
+    return true;
+  });
+  if (added.length === 0) {
+    return 0;
+  }
+  const next = [...cards, ...added.map(({ card }) => card)]
+    .sort((a, b) => new Date(b.receivedAt).getTime() - new Date(a.receivedAt).getTime())
+    .slice(0, MAX_RECEIVED_CARDS);
+  saveReceivedCards(next);
+  const keepKeys = next.map(receivedCardKey);
+  const keep = new Set(keepKeys);
+  const avatars = added.filter(({ card, avatar }) => avatar && keep.has(receivedCardKey(card)));
+  void Promise.all(avatars.map(({ card, avatar }) => putReceivedAvatar(receivedCardKey(card), avatar!)))
+    .then(() => pruneReceivedAvatars(keepKeys));
+  return added.filter(({ card }) => keep.has(receivedCardKey(card))).length;
+}
+
 export function setReceivedCardPlaceTitle(key: string, placeTitle: string) {
   const cards = loadReceivedCards();
   if (cards.some((card) => receivedCardKey(card) === key && card.placeTitle !== placeTitle)) {
