@@ -327,14 +327,19 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
       )}
 
       <Stack spacing={'4'} align={'center'} textAlign={'center'} pt={'6'}>
-        <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'whiteAlpha.800'}>
-          {SITE_NAME} は、{REGION_NAME}の IT 勉強会・コミュニティのイベントをまとめたサイトです
-        </Text>
+        {/* QR を読む人の多くはこのサイトを初めて見るので、紹介文からサイトの中へ進めるようにする */}
+        <Stack spacing={'1'} align={'center'}>
+          <Text fontSize={'sm'} {...VOICE_TEXT_PROPS} fontWeight={'medium'} color={'whiteAlpha.800'}>
+            {SITE_NAME} は、{REGION_NAME}の IT 勉強会・コミュニティのイベントをまとめたサイトです
+          </Text>
+          <Button as={'a'} href={'/'} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} rightIcon={<FiArrowRight aria-hidden />}>開催予定を見る</Button>
+        </Stack>
         <Button as={'a'} href={INTRO_CARD_PATH} variant={'stage'} size={'lg'} rightIcon={<FiArrowRight aria-hidden />}>自分の名刺を作る</Button>
       </Stack>
 
       <Flex justify={'center'} gap={'3'}>
         <Button as={'a'} href={RECEIVED_CARDS_PATH} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>もらった名刺</Button>
+        <Button as={'a'} href={'/'} variant={'link'} size={'sm'} h={'10'} px={'2'} color={'whiteAlpha.900'} fontWeight={'normal'}>トップへ</Button>
         <Button variant={'link'} size={'sm'} h={'10'} px={'2'} color={'#ffc2b8'} fontWeight={'normal'} onClick={onRemove}>この名刺を消す</Button>
       </Flex>
     </Stack>

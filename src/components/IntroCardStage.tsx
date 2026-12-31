@@ -18,8 +18,9 @@ export function IntroCardStage({ children, footer }: { children: ReactNode; foot
       <Box className={'ic-stage'} data-theme={'dark'} color={'fg.default'} display={'flex'} flexDirection={'column'}>
         <Box className={'ic-glow'} aria-hidden><span /><span /><span /></Box>
         <Box className={'ic-twinkle'} aria-hidden />
-        <Box as={'header'} className={'ic-content'} px={'4'} py={'3'}>
-          <Link href={'/'} display={'inline-flex'} alignItems={'center'} gap={'2'} color={'whiteAlpha.800'} textDecoration={'none'} _hover={{ color: 'white' }} fontSize={'sm'}>
+        <Box as={'header'} className={'ic-content'} px={'4'} py={'0.5'}>
+          {/* 押せる高さはスマホで押しやすい 44px にする(見た目の大きさと位置は変えない) */}
+          <Link href={'/'} display={'inline-flex'} alignItems={'center'} gap={'2'} minH={'2.75rem'} color={'whiteAlpha.800'} textDecoration={'none'} _hover={{ color: 'white' }} fontSize={'sm'}>
             <Image src={icon} boxSize={'6'} alt={''} />
             {/* サイトのほかの頭の帯と同じく、地域の名前(Yamanashi)だけ太字 */}
             <span><strong>{SITE_NAME_EMPHASIS}</strong>{SITE_NAME_REST}</span>

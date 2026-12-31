@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FiArrowRight } from 'react-icons/fi';
 import { Box, Button, Flex, HStack, Input, LinkBox, LinkOverlay, SimpleGrid, Stack, Text } from '@chakra-ui/react';
 import { IntroCardAvatar } from '../components/IntroCardAvatar';
 import { CardStackIcon, IntroCardStage, PaperCard, StageHeading, StageNote } from '../components/IntroCardStage';
@@ -7,6 +8,8 @@ import { VOICE_HEADING_PROPS, VOICE_TEXT_PROPS } from '../voiceText';
 import '../style.css';
 import { buildReceivedCardPath, formatCardDay, formatReceivedAt, loadReceivedCards, normalizeCardCode, receivedCardKey } from '../utils/introCardReceived';
 import { useNoIndex } from '../utils/useNoIndex';
+import { INTRO_CARD_PATH } from '../utils/introCardShare';
+import { loadIntroCard } from '../utils/introCardStore';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { SITE_NAME } from '../utils/site';
 
@@ -17,6 +20,7 @@ function Cards() {
   document.title = `もらった名刺 - ${SITE_NAME}`;
   const navigate = useNavigate();
   const [cards] = useState(() => loadReceivedCards());
+  const [hasMadeCard] = useState(() => loadIntroCard() !== null);
   const [avatars, setAvatars] = useState<Map<string, string>>(new Map());
 
   useEffect(() => {
@@ -104,6 +108,13 @@ function Cards() {
             <Button type={'submit'} variant={'stage'} isDisabled={!code} flexShrink={0}>開く</Button>
           </HStack>
         </Stack>
+
+        {/* トップページの「◯枚」から来た人も、自分の名刺へ進めるように(作る画面の「もらった名刺」と対) */}
+        <Flex justify={'center'}>
+          <Button as={'a'} href={INTRO_CARD_PATH} variant={'ghost'} color={'whiteAlpha.900'} fontWeight={'normal'} borderRadius={'full'} rightIcon={<FiArrowRight aria-hidden />}>
+            {hasMadeCard ? '自分の名刺' : '自分の名刺を作る'}
+          </Button>
+        </Flex>
       </Stack>
     </IntroCardStage>
   );

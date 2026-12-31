@@ -33,10 +33,21 @@ describe('Cards', () => {
     setReceivedCardPlaceTitle('20261230/BBBBBB', '□□もくもく会 #41');
     renderCards();
 
-    const links = within(screen.getByRole('main')).getAllByRole('link');
+    const links = within(screen.getByRole('list')).getAllByRole('link');
     expect(links.map((link) => link.textContent)).toEqual(['やまなし', 'ふじ']);
     expect(links[0]).toHaveAttribute('href', '/card/20261230/BBBBBB');
     expect(screen.getByText('12/30 21:40・□□もくもく会 #41 の会場で')).toBeInTheDocument();
+  });
+
+  it('leads to making a card when the person has none', () => {
+    renderCards();
+    expect(screen.getByRole('link', { name: '自分の名刺を作る' })).toHaveAttribute('href', '/card');
+  });
+
+  it('leads back to the person\'s own card', () => {
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify({ version: 1, name: 'やまなし', profileUrl: '', avatar: '', groups: [], events: [], seenMarkedUids: [] }));
+    renderCards();
+    expect(screen.getByRole('link', { name: '自分の名刺' })).toHaveAttribute('href', '/card');
   });
 
   it('opens a card from a typed code, in any case', async () => {

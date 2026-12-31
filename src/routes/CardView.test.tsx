@@ -76,6 +76,9 @@ describe('CardView', () => {
     // 次の会には、場所として出した会は入れない
     expect(screen.getByRole('button', { name: '○○勉強会 #24 に☆を付ける' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /自分の名刺を作る/ })).toHaveAttribute('href', '/card');
+    // 初めて見る人も、紹介文や下のリンクからサイトの中へ進める
+    expect(screen.getByRole('link', { name: '開催予定を見る' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'トップへ' })).toHaveAttribute('href', '/');
   });
 
   it('lists recent events newest first, whatever order they were sent in', async () => {
