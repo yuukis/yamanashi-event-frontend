@@ -5,6 +5,7 @@ import type { ApiEvent } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { IntroCardAvatar } from './IntroCardAvatar';
 import { loadIntroCard } from '../utils/introCardStore';
+import { subscribeIntroCardsChanged } from '../utils/introCardEvents';
 import { loadReceivedCards, RECEIVED_CARDS_PATH, receivedCardKey, type ReceivedCard } from '../utils/introCardReceived';
 import { getReceivedAvatars } from '../utils/receivedAvatarStore';
 import { buildIntroCardPlacePath, INTRO_CARD_PATH, isIntroCardShareAvailable } from '../utils/introCardShare';
@@ -39,10 +40,19 @@ type IntroCardBannerProps = {
 
 export function IntroCardBanner({ variant, markedUids, events }: IntroCardBannerProps) {
   const [now] = useState(() => new Date());
-  const [card] = useState(() => loadIntroCard());
-  const [received] = useState(() => loadReceivedCards());
+  const [card, setCard] = useState(() => loadIntroCard());
+  const [received, setReceived] = useState(() => loadReceivedCards());
+  // 画像を読み直すきっかけ(引き継ぎで取り込んだ画像は、名刺より少し遅れて置かれる)
+  const [imagesVersion, setImagesVersion] = useState(0);
   const faceCodes = useMemo(() => received.slice(0, BANNER_FACES).map(receivedCardKey), [received]);
   const [faceImages, setFaceImages] = useState<Map<string, string>>(() => new Map());
+
+  // QR から開いたトップページで引き継ぎを取り込むと、名刺が変わる。読み直さないと前の名刺が出たままになる
+  useEffect(() => subscribeIntroCardsChanged(() => {
+    setCard(loadIntroCard());
+    setReceived(loadReceivedCards());
+    setImagesVersion((version) => version + 1);
+  }), []);
 
   useEffect(() => {
     if (faceCodes.length === 0) {
@@ -61,7 +71,7 @@ export function IntroCardBanner({ variant, markedUids, events }: IntroCardBanner
     return () => {
       cancelled = true;
     };
-  }, [faceCodes]);
+  }, [faceCodes, imagesVersion]);
 
   const state = useMemo(() => getBannerCardState(card, markedUids, events, now), [card, markedUids, events, now]);
 

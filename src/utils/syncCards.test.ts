@@ -5,6 +5,7 @@ import { loadIntroCard, saveIntroCard } from './introCardStore';
 import { loadReceivedCards, type ReceivedCard } from './introCardReceived';
 import { updateMarkedEventsData } from './markedEventsStore';
 import { EMPTY_MARKED_EVENTS_DATA, markEvent } from './markedEvents';
+import { subscribeIntroCardsChanged } from './introCardEvents';
 
 vi.mock('./receivedAvatarStore', () => ({
   getReceivedAvatars: vi.fn(async () => new Map<string, string>()),
@@ -144,6 +145,16 @@ describe('mergeSyncCards', () => {
     expect(mergeSyncCards({ card: CARD, received: [{ card: received('ABC234', '2026-12-31T03:00:00.000Z'), avatar: null }] }))
       .toEqual({ isCardAdded: false, receivedAdded: 0 });
     setItem.mockRestore();
+  });
+
+  it('tells the page that the cards changed, but only when something came in', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeIntroCardsChanged(listener);
+    mergeSyncCards({ card: null, received: [] });
+    expect(listener).not.toHaveBeenCalled();
+    mergeSyncCards({ card: CARD, received: [] });
+    expect(listener).toHaveBeenCalledTimes(1);
+    unsubscribe();
   });
 
   it('keeps my card on this device when none is sent', () => {

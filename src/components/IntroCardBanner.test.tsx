@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { IntroCardBanner } from './IntroCardBanner';
 import { INTRO_CARD_STORAGE_KEY } from '../utils/introCardStore';
 import { RECEIVED_CARDS_STORAGE_KEY } from '../utils/introCardReceived';
+import { notifyIntroCardsChanged } from '../utils/introCardEvents';
 
 function saveCard(name: string) {
   localStorage.setItem(INTRO_CARD_STORAGE_KEY, JSON.stringify({ version: 1, name, profileUrl: '', avatar: '', groups: [], events: [], seenMarkedUids: [] }));
@@ -42,6 +43,19 @@ describe('IntroCardBanner', () => {
 
     expect(screen.getByRole('link', { name: '山梨 太郎の名刺' })).toHaveAttribute('href', '/card');
     expect(screen.getByRole('link', { name: 'もらった名刺 2枚' })).toHaveAttribute('href', '/cards');
+  });
+
+  it('shows the card that came in through a transfer on the same page, without a reload', () => {
+    saveCard('ふるい');
+    renderWithChakra(<IntroCardBanner variant={'strip'} markedUids={new Set()} events={[]} />);
+    expect(screen.getByRole('link', { name: 'ふるいの名刺' })).toBeInTheDocument();
+
+    saveCard('あたらしい');
+    saveReceived(1);
+    act(() => notifyIntroCardsChanged());
+
+    expect(screen.getByRole('link', { name: 'あたらしいの名刺' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'もらった名刺 1枚' })).toBeInTheDocument();
   });
 
   it('shows 枚 next to the faces so the number reads as received cards', () => {

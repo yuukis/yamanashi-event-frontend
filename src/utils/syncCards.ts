@@ -21,6 +21,7 @@ import {
 import { loadIntroCard, saveIntroCard } from './introCardStore';
 import { getReceivedAvatars } from './receivedAvatarStore';
 import { getMarkedEventsSnapshot } from './markedEventsStore';
+import { notifyIntroCardsChanged } from './introCardEvents';
 
 // 引き継ぎ(sync-backend の POST /sync の version 2)で、星と一緒に送るイベント名刺。
 // 自分の名刺と、もらった名刺(Issue: yuukis/yamanashi-event-sync-backend#13)
@@ -200,6 +201,9 @@ export function mergeSyncCards(cards: SyncCards): { isCardAdded: boolean; receiv
     const seenMarkedUids = [...new Set([...cards.card.seenMarkedUids, ...Object.keys(getMarkedEventsSnapshot().records)])];
     isCardAdded = saveIntroCard({ ...cards.card, seenMarkedUids });
   }
-  const receivedAdded = cards.received.length > 0 ? importReceivedCards(cards.received) : 0;
+  const receivedAdded = cards.received.length > 0 ? importReceivedCards(cards.received, notifyIntroCardsChanged) : 0;
+  if (isCardAdded || receivedAdded > 0) {
+    notifyIntroCardsChanged();
+  }
   return { isCardAdded, receivedAdded };
 }

@@ -103,6 +103,9 @@ function SyncPage() {
   };
 
   const handleIssue = async () => {
+    if (isRedeeming) {
+      return;
+    }
     setIsIssuing(true);
     setIssueError('');
     try {
@@ -135,7 +138,8 @@ function SyncPage() {
   const handleRedeem = async (e: FormEvent) => {
     e.preventDefault();
     const code = redeemInput.trim();
-    if (!code) {
+    // 発行の途中に取り込むと、届いたコードに取り込んだ分が入らない
+    if (!code || isIssuing) {
       return;
     }
     setIsRedeeming(true);
@@ -223,7 +227,7 @@ function SyncPage() {
                   </Text>
                 </Stack>
               ) : (
-                <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={pickedItems.length === 0}>
+                <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={pickedItems.length === 0 || isRedeeming}>
                   QR コードを出す
                 </Button>
               )}
@@ -243,7 +247,7 @@ function SyncPage() {
                        autoComplete={'off'}
                        bg={'bg.surface'}
                        />
-                <Button type={'submit'} variant={'guide'} flexShrink={0} isLoading={isRedeeming} isDisabled={!redeemInput.trim()}>
+                <Button type={'submit'} variant={'guide'} flexShrink={0} isLoading={isRedeeming} isDisabled={!redeemInput.trim() || isIssuing}>
                   取り込む
                 </Button>
               </HStack>

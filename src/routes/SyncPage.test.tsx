@@ -106,6 +106,20 @@ describe('SyncPage', () => {
     expect(screen.getByRole('checkbox', { name: /自分の名刺/ })).toBeEnabled();
   });
 
+  it('does not take in a code while a code is being issued', async () => {
+    const user = userEvent.setup();
+    updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
+    vi.mocked(createSyncCode).mockReturnValue(new Promise(() => {}));
+    renderWithChakra(<SyncPage />);
+
+    await user.type(screen.getByRole('textbox', { name: 'コード' }), 'XM3QY6');
+    await user.click(screen.getByRole('button', { name: 'QR コードを出す' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '取り込む' })).toBeDisabled());
+    await user.type(screen.getByRole('textbox', { name: 'コード' }), '{Enter}');
+    expect(fetchSyncData).not.toHaveBeenCalled();
+  });
+
   it('sends no stars when they are unchecked', async () => {
     const user = userEvent.setup();
     updateMarkedEventsData((previous) => markEvent(previous, 'e1', NOW));
