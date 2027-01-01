@@ -170,4 +170,45 @@ describe('SyncPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('コードが見つからないか');
     expect(fetchSyncData).toHaveBeenCalledTimes(1);
   });
+
+  it('cannot clear when this device has nothing but the notification record', () => {
+    window.localStorage.setItem('yamanashi-event-hub.new-event-tracking.v1', '{}');
+    renderWithChakra(<SyncPage />);
+
+    expect(screen.getByRole('button', { name: 'すべて消す' })).toBeDisabled();
+  });
+
+  it('clears everything this site left on the device after asking, and reloads', async () => {
+    const user = userEvent.setup();
+    const reload = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    window.localStorage.setItem('yamanashi-event-hub.recap-name.v1', 'やまなし');
+    window.localStorage.setItem('other-site', 'keep');
+    window.sessionStorage.setItem('yamanashi-event-hub.recap-return-year', '2026');
+    renderWithChakra(<SyncPage />);
+
+    await user.click(screen.getByRole('button', { name: 'すべて消す' }));
+    // 窓でやめると何も消えない
+    await user.click(await screen.findByRole('button', { name: 'やめる' }));
+    expect(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'すべて消す' }));
+    await user.click(await screen.findByRole('button', { name: '消す' }));
+
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    expect(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')).toBeNull();
+    expect(window.localStorage.getItem('yamanashi-event-hub.recap-name.v1')).toBeNull();
+    expect(window.localStorage.getItem('other-site')).toBe('keep');
+    expect(window.sessionStorage.getItem('yamanashi-event-hub.recap-return-year')).toBeNull();
+    vi.restoreAllMocks();
+  });
+
+  it('tells once that the records were cleared, after reloading', async () => {
+    window.sessionStorage.setItem('yamanashi-event-hub.device-cleared', '1');
+    renderWithChakra(<SyncPage />);
+
+    expect(await screen.findByText('この端末の記録を消しました')).toBeInTheDocument();
+    expect(window.sessionStorage.getItem('yamanashi-event-hub.device-cleared')).toBeNull();
+  });
 });

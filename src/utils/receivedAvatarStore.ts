@@ -97,3 +97,26 @@ export async function pruneReceivedAvatars(keepKeys: string[]): Promise<void> {
     return () => undefined;
   });
 }
+
+// 端末の記録をすべて消すとき(/sync)に、画像の置き場所ごと消す。
+// この画面で開いたままの接続があると消せないので、先に閉じる。
+// ほかのタブが開いていると(blocked)、それが閉じたときに消える
+export async function deleteReceivedAvatarDb(): Promise<void> {
+  const db = dbPromise ? await dbPromise : null;
+  db?.close();
+  dbPromise = null;
+  await new Promise<void>((resolve) => {
+    if (typeof indexedDB === 'undefined') {
+      resolve();
+      return;
+    }
+    try {
+      const request = indexedDB.deleteDatabase(DB_NAME);
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}

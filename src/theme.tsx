@@ -134,6 +134,8 @@ const theme = extendTheme({
         yellow: { default: 'yellow.800', _dark: 'yellow.200' },
         teal: { default: 'teal.700', _dark: 'teal.200' },
         error: { default: 'red.600', _dark: 'red.300' },
+        // 元に戻せない操作のボタンの文字。red.600 は白い地で文字のコントラストが足りないので一段濃くする
+        danger: { default: 'red.700', _dark: 'red.300' },
       },
       // 月ごとの開催状況のマス目と棒グラフ。ダークモードでは、多い月ほど
       // 少しだけ明るくする。1回の月も、開催なしのマス目とはっきり分かる明るさにする
@@ -278,6 +280,16 @@ const theme = extendTheme({
         tool: (props: StyleFunctionProps) => ({
           ...chakraTheme.components.Button.variants?.outline(props),
           fontWeight: 'normal',
+          bg: 'bg.surface',
+          _hover: { bg: 'bg.surfaceHover', _disabled: { bg: 'bg.surface' } },
+          _active: { bg: 'bg.surfaceActive' },
+        }),
+        // 危ない道具ボタン: 消すなど元に戻せない操作。道具ボタンの形のまま文字だけ赤くする。
+        // 目立たせすぎないよう地は塗らず、地まで赤いボタンは確認の窓の最後の一押しだけに使う
+        danger: (props: StyleFunctionProps) => ({
+          ...chakraTheme.components.Button.variants?.outline(props),
+          fontWeight: 'normal',
+          color: 'fg.danger',
           bg: 'bg.surface',
           _hover: { bg: 'bg.surfaceHover', _disabled: { bg: 'bg.surface' } },
           _active: { bg: 'bg.surfaceActive' },
