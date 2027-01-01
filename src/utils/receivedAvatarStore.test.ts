@@ -33,6 +33,14 @@ describe('receivedAvatarStore when IndexedDB never answers', () => {
     await expect(avatars).resolves.toEqual(new Map());
   });
 
+  it('keeps waiting to read what will be sent to another device', async () => {
+    const { store } = await loadWithSilentIndexedDB();
+    let isDone = false;
+    void store.getReceivedAvatars(['AAAAAA'], { waitForAll: true }).then(() => { isDone = true; });
+    await vi.advanceTimersByTimeAsync(store.AVATAR_READ_TIMEOUT_MS * 2);
+    expect(isDone).toBe(false);
+  });
+
   it('keeps waiting to write, so a received avatar is not thrown away', async () => {
     const { store } = await loadWithSilentIndexedDB();
     let isDone = false;
@@ -81,8 +89,23 @@ describe('deleteReceivedAvatarDb', () => {
     await expect(store.deleteReceivedAvatarDb()).resolves.toBe(true);
   });
 
-  it.each(['onerror', 'onblocked'] as const)('tells that deleting did not finish (%s)', async (event) => {
-    const store = await loadWithDeleteAnswering(event);
+  it('tells that deleting did not finish when it fails', async () => {
+    const store = await loadWithDeleteAnswering('onerror');
     await expect(store.deleteReceivedAvatarDb()).resolves.toBe(false);
+  });
+
+  it('keeps waiting when blocked, and tells it did not finish only after the limit', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = await loadWithDeleteAnswering('onblocked');
+      let result: boolean | null = null;
+      void store.deleteReceivedAvatarDb().then((value) => { result = value; });
+      await vi.advanceTimersByTimeAsync(store.AVATAR_DELETE_TIMEOUT_MS - 1);
+      expect(result).toBeNull();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(result).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

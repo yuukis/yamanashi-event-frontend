@@ -92,7 +92,9 @@ export async function putReceivedAvatar(key: string, dataUrl: string): Promise<v
   });
 }
 
-export async function getReceivedAvatars(keys: string[]): Promise<Map<string, string>> {
+// waitForAll: 上限なしで読み終わるまで待つ。引き継ぎで送る中身を作るときに使う
+// (黙って画像なしで送ると、送ったあとに元の端末で消したとき画像がどこにも残らない)
+export async function getReceivedAvatars(keys: string[], { waitForAll = false }: { waitForAll?: boolean } = {}): Promise<Map<string, string>> {
   const avatars = new Map<string, string>();
   const reading = run('readonly', (store) => {
     keys.forEach((key) => {
@@ -105,6 +107,10 @@ export async function getReceivedAvatars(keys: string[]): Promise<Map<string, st
     });
     return () => undefined;
   });
+  if (waitForAll) {
+    await reading;
+    return avatars;
+  }
   // 待ちきれないときは画像なし(頭文字)で出す。途中まで読めた分も使わない
   return await withTimeout(reading.then(() => avatars), AVATAR_READ_TIMEOUT_MS, new Map<string, string>());
 }
@@ -130,7 +136,7 @@ export async function pruneReceivedAvatars(keepKeys: string[]): Promise<void> {
 
 // 端末の記録をすべて消すとき(/sync)に、画像の置き場所ごと消す。消し終わったら true。
 // この画面で開いたままの接続があると消せないので、先に閉じる。
-// 失敗したとき・ほかのタブに待たされたとき(blocked)・待ちきれないときは false
+// 失敗したとき・ほかのタブに待たされて上限までに消し終わらないときは false
 export async function deleteReceivedAvatarDb(): Promise<boolean> {
   const db = dbPromise ? await withTimeout(dbPromise, AVATAR_DELETE_TIMEOUT_MS, null) : null;
   db?.close();
@@ -144,7 +150,7 @@ export async function deleteReceivedAvatarDb(): Promise<boolean> {
       const request = indexedDB.deleteDatabase(DB_NAME);
       request.onsuccess = () => resolve(true);
       request.onerror = () => resolve(false);
-      request.onblocked = () => resolve(false);
+      // blocked は待たされているだけで、あとで消し終わることがあるので、上限まで待つ
     } catch {
       resolve(false);
     }
