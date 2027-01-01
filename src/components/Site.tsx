@@ -32,7 +32,7 @@ import {
   useMediaQuery
 } from '@chakra-ui/react';
 import { RepeatClockIcon } from "@chakra-ui/icons";
-import { Github, Calendar3, ChevronRight } from '@chakra-icons/bootstrap';
+import { Github, Calendar3, ChevronRight, StarFill } from '@chakra-icons/bootstrap';
 import { FiCopy, FiCheck, FiCalendar, FiSearch } from 'react-icons/fi';
 import { SiGoogle, SiApple } from 'react-icons/si';
 import { PiMicrosoftOutlookLogoFill } from 'react-icons/pi';
@@ -62,6 +62,7 @@ import { SEARCH_INPUT_ID, SEARCH_PATH } from '../utils/siteSearch';
 import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 import { formatLastModified } from '../utils/lastModified';
+import { subscribeMarkedEvents, getMarkedEventsSnapshot } from '../utils/markedEventsStore';
 
 // カレンダーの購読を使わない(ICAL_URL が null)ときは、これらを使う部分を描かない
 const ICAL_CALENDAR_URL = ICAL_URL ?? '';
@@ -576,6 +577,7 @@ export function ICalendarButton() {
               selectedDayKey={canHover ? undefined : selectedDayKey}
               suppressTooltips={!canHover}
               plainEmptyDays
+              showMarks
             />
             {!canHover && selectedDayKey && selectedDayEvents.length > 0 && (
               <CalendarDayEvents dayKey={selectedDayKey}
@@ -610,6 +612,7 @@ function CalendarDayEvents({ dayKey, todayKey, events, onSelect }: {
   // 日付キーは YYYY-MM-DD なので、文字列の大小がそのまま日付の前後になる。
   const isPast = dayKey < todayKey;
   const sortedEvents = [...events].sort(sortByStartedAtAsc);
+  const markedRecords = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot).records;
 
   return (
     <Box as={'section'}
@@ -665,6 +668,9 @@ function CalendarDayEvents({ dayKey, todayKey, events, onSelect }: {
                     <Text fontSize={'xs'} color={'fg.subtle'} noOfLines={1} mt={'1'}>{organizer}</Text>
                   )}
                 </Box>
+                {event.uid in markedRecords && (
+                  <Box as={StarFill} alignSelf={'center'} flexShrink={0} boxSize={'3.5'} color={'bg.markRibbon'} aria-label={'星'} role={'img'} />
+                )}
                 <ChevronRight alignSelf={'center'} flexShrink={0} boxSize={'3'} color={'fg.faint'} aria-hidden />
               </HStack>
             </Button>

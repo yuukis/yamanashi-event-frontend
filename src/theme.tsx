@@ -114,6 +114,8 @@ const theme = extendTheme({
         // 星の絞り込みのバッジ。カードの星と同じ黄色
         yellowSubtle: { default: 'yellow.50', _dark: 'rgba(250, 240, 137, 0.12)' },
         yellowMuted: { default: 'yellow.100', _dark: 'rgba(250, 240, 137, 0.22)' },
+        // カレンダーで、星を付けたイベントのある日の角に付けるしおり。緑のマスの上でも分かる黄色
+        markRibbon: { default: 'yellow.500', _dark: 'yellow.300' },
       },
       fg: {
         strong: { default: 'gray.900', _dark: 'white' },

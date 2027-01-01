@@ -6,6 +6,8 @@ import { makeEvent } from '../test/fixtures';
 import { fetchEvents } from '../utils/api';
 import { jumpToAnchor } from '../utils/hashScroll';
 import { getEventAnchorId, getEventDateAnchorId } from '../utils/eventAnchors';
+import { updateMarkedEventsData } from '../utils/markedEventsStore';
+import { EMPTY_MARKED_EVENTS_DATA, markEvent } from '../utils/markedEvents';
 
 const FIXED_NOW = new Date('2026-01-10T12:00:00+09:00');
 
@@ -224,6 +226,23 @@ describe('ICalendarButton', () => {
 
       fireEvent.click(rows[1]);
       expect(jumpToAnchor).toHaveBeenCalledWith(getEventAnchorId('late'));
+    });
+
+    it('星を付けたイベントのある日はそう伝え、一覧ではそのイベントにだけ星を添える', async () => {
+      mockMatchMedia(false);
+      mockEvents(DAY_EVENTS);
+      updateMarkedEventsData(() => markEvent(EMPTY_MARKED_EVENTS_DATA, 'late', new Date()));
+      try {
+        await openIcalPopover();
+
+        fireEvent.click(await screen.findByRole('button', { name: '1月15日 イベントあり 星を付けたイベントあり' }));
+
+        const rows = within(screen.getByRole('region', { name: '1月15日のイベント' })).getAllByRole('button');
+        expect(within(rows[0]).queryByRole('img', { name: '星' })).not.toBeInTheDocument();
+        expect(within(rows[1]).getByRole('img', { name: '星' })).toBeInTheDocument();
+      } finally {
+        updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+      }
     });
 
     it('closes the list when the same day is pressed again', async () => {

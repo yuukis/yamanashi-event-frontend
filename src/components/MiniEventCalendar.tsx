@@ -1,4 +1,7 @@
-import { Grid, SimpleGrid, Center, Stack, Text, Tooltip } from '@chakra-ui/react';
+import { useSyncExternalStore } from 'react';
+import { Box, Grid, SimpleGrid, Center, Stack, Text, Tooltip } from '@chakra-ui/react';
+import { StarFill } from '@chakra-icons/bootstrap';
+import { subscribeMarkedEvents, getMarkedEventsSnapshot } from '../utils/markedEventsStore';
 import type { CalendarDay } from '../utils/calendar';
 
 type MiniEventCalendarEvent = {
@@ -24,6 +27,10 @@ type MiniEventCalendarProps<T extends MiniEventCalendarEvent> = {
   // イベントのある日は淡い地にとけないよう、淡い地用の濃い緑にする(白いふきだしでもそろえる)。
   // よそのサイトに埋め込むブログパーツでは使わない。
   plainEmptyDays?: boolean;
+  // 星を付けたイベントのある日に、右上の角をしおりのように染める(サイトの中のカレンダーだけ)。
+  // ふきだしの一覧や説明では、星を付けたイベントに星を添える。
+  // 星はこの端末の記録なので、よそのサイトに埋め込むブログパーツでは出さない。
+  showMarks?: boolean;
 };
 
 const WEEK_DAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -40,8 +47,11 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
   suppressTooltips = false,
   selectedDayKey,
   plainEmptyDays = false,
+  showMarks = false,
 }: MiniEventCalendarProps<T>) {
   const isSelectable = selectedDayKey !== undefined;
+  const markedRecords = useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot).records;
+  const isMarked = (event: T) => showMarks && event.uid in markedRecords;
 
   return (
     <Stack spacing={'2'} flex={fillHeight ? '1' : undefined} minH={0}>
@@ -65,6 +75,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
         {calendarDays.map((day) => {
           const dayEvents = eventsByDate.get(day.key) ?? [];
           const hasEvent = dayEvents.length > 0;
+          const hasMarked = dayEvents.some(isMarked);
           const isActivatable = hasEvent && !!onDayActivate;
           const isToday = day.key === todayKey;
           const isSelected = isSelectable && day.key === selectedDayKey;
@@ -85,6 +96,8 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
           const dayCell = (
             <Center key={day.key}
                     h={fillHeight ? '100%' : '9'}
+                    position={'relative'}
+                    overflow={'hidden'}
                     borderRadius={'md'}
                     border={isToday || isSelected ? '2px solid' : '1px solid'}
                     borderColor={isSelected ? 'bg.inverted' : isToday ? 'impact.500' : isPlain ? 'transparent' : 'border.subtle'}
@@ -103,9 +116,20 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
                         activateDay();
                       }
                     } : undefined}
-                    aria-label={`${dayLabel}${isToday ? ' 今日' : ''}${hasEvent ? ' イベントあり' : ''}`}
+                    aria-label={`${dayLabel}${isToday ? ' 今日' : ''}${hasEvent ? ' イベントあり' : ''}${hasMarked ? ' 星を付けたイベントあり' : ''}`}
                     >
               {day.date.getDate()}
+              {hasMarked && (
+                <Box as={'span'}
+                     aria-hidden
+                     position={'absolute'}
+                     top={0}
+                     right={0}
+                     borderTop={'13px solid'}
+                     borderTopColor={'bg.markRibbon'}
+                     borderLeft={'13px solid transparent'}
+                     />
+              )}
             </Center>
           );
 
@@ -115,7 +139,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
 
           return (
             <Tooltip key={day.key}
-                     label={<EventDayTooltip events={dayEvents} />}
+                     label={<EventDayTooltip events={dayEvents} isMarked={isMarked} />}
                      hasArrow
                      maxW={{base: '240px', md: '280px'}}
                      placement='top'
@@ -136,7 +160,7 @@ export function MiniEventCalendar<T extends MiniEventCalendarEvent>({
   );
 }
 
-function EventDayTooltip<T extends MiniEventCalendarEvent>({ events }: { events: T[] }) {
+function EventDayTooltip<T extends MiniEventCalendarEvent>({ events, isMarked }: { events: T[]; isMarked: (event: T) => boolean }) {
   return (
     <Stack spacing={'1'}>
       {events.map((event) => (
@@ -148,6 +172,9 @@ function EventDayTooltip<T extends MiniEventCalendarEvent>({ events }: { events:
             {formatEventTime(event.started_at)}
           </Text>{' '}
           {event.title}
+          {isMarked(event) && (
+            <Box as={StarFill} display={'inline-block'} ml={'1'} verticalAlign={'-0.1em'} color={'yellow.300'} _dark={{ color: 'yellow.700' }} aria-label={'星'} role={'img'} />
+          )}
         </Text>
       ))}
     </Stack>
