@@ -89,6 +89,14 @@ describe('buildSyncCardsPayload', () => {
     expect(withAvatar.slice(0, 3)).toEqual([true, true, true]);
     expect(withAvatar[withAvatar.length - 1]).toBe(false);
   });
+
+  it('waits until every avatar is read, so none is left out silently', async () => {
+    storeReceived([received('ABC234', '2026-12-01T00:00:00.000Z')]);
+
+    await buildSyncCardsPayload();
+
+    expect(getReceivedAvatars).toHaveBeenCalledWith(expect.any(Array), { waitForAll: true });
+  });
 });
 
 describe('parseSyncCards', () => {

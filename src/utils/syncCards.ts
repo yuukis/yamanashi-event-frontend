@@ -116,7 +116,7 @@ export type SyncCardsSelection = { card: boolean; received: boolean };
 export async function buildSyncCardsPayload(selection: SyncCardsSelection = { card: true, received: true }): Promise<SyncCardsPayload> {
   const card = selection.card ? loadIntroCard() : null;
   const received = selection.received ? loadReceivedCards() : [];
-  const avatars = received.length > 0 ? await getReceivedAvatars(received.map(receivedCardKey)) : new Map<string, string>();
+  const avatars = received.length > 0 ? await getReceivedAvatars(received.map(receivedCardKey), { waitForAll: true }) : new Map<string, string>();
   let budget = SYNC_AVATAR_BUDGET;
   const receivedWire = received.map((item) => {
     const avatar = avatars.get(receivedCardKey(item)) ?? null;

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import {
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogOverlay,
   Box,
   Button,
   Checkbox,
@@ -29,6 +35,7 @@ import { SYNC_API_ORIGIN } from '../utils/syncOrigin';
 import { createSyncCode, fetchSyncData, mergeSyncDataAndNotify, SYNC_QUERY_PARAM, type SyncIssueResult } from '../utils/sync';
 import { buildSyncCardsPayload } from '../utils/syncCards';
 import { useNoIndex } from '../utils/useNoIndex';
+import { clearDeviceData, hasDeviceData, takeDeviceClearedFlag } from '../utils/clearDeviceData';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import '../style.css';
 
@@ -54,7 +61,9 @@ function SyncPage() {
   useNoIndex();
   const headerBoundaryRef = useFixedHeaderBoundary<HTMLDivElement>();
   const toast = useToast();
-  const [isAvailable] = useState(() => Boolean(SYNC_API_ORIGIN) && isLocalStorageAvailable());
+  const [isStorageAvailable] = useState(isLocalStorageAvailable);
+  // 消すのは引き継ぎのサーバーが無くてもできるので、送る・受け取るだけをこちらで分ける
+  const isSyncAvailable = Boolean(SYNC_API_ORIGIN) && isStorageAvailable;
   const markedCount = Object.keys(useSyncExternalStore(subscribeMarkedEvents, getMarkedEventsSnapshot).records).length;
   const [cards, setCards] = useState(readCards);
 
@@ -71,6 +80,12 @@ function SyncPage() {
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState('');
 
+  // 消すものが残っているか。送る一覧に出ないもの(年まとめの設定・読めない記録など)も数える
+  const [hasData, setHasData] = useState(hasDeviceData);
+  const [isClearOpen, setIsClearOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+  const cancelClearRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     document.title = `端末の引き継ぎ - ${SITE_NAME}`;
     return () => {
@@ -79,6 +94,22 @@ function SyncPage() {
       }
     };
   }, []);
+
+  // 消したあとは読み込み直すので、知らせは読み込み直した画面で出す
+  useEffect(() => {
+    const cleared = takeDeviceClearedFlag();
+    if (cleared === 'done') {
+      toast({ title: 'この端末の記録を消しました', status: 'success', duration: 3000, isClosable: true });
+    } else if (cleared === 'avatarsLeft') {
+      toast({
+        title: 'もらった名刺の画像を消せませんでした',
+        description: 'ほかのタブを閉じてから、もう一度消してください。',
+        status: 'warning',
+        duration: null,
+        isClosable: true,
+      });
+    }
+  }, [toast]);
 
   // 0件のものは並べない
   const items = ([
@@ -148,6 +179,7 @@ function SyncPage() {
       mergeSyncDataAndNotify(await fetchSyncData(code), toast);
       setRedeemInput('');
       setCards(readCards());
+      setHasData(hasDeviceData());
       // 中身が変わったので、出しているコードは古くなる
       setIssued(null);
     } catch (err) {
@@ -155,6 +187,17 @@ function SyncPage() {
     } finally {
       setIsRedeeming(false);
     }
+  };
+
+  const handleClear = async () => {
+    setIsClearing(true);
+    try {
+      await clearDeviceData();
+    } catch {
+      // 消せるものは消しているので、読み込み直して残ったものを見せる
+    }
+    // ★などは画面の中でも覚えているので、読み込み直してまっさらにする
+    window.location.reload();
   };
 
   const syncUrl = issued ? `${SITE_URL}/?${SYNC_QUERY_PARAM}=${encodeURIComponent(issued.code)}` : '';
@@ -168,92 +211,122 @@ function SyncPage() {
       </Container>
       <Container maxW={'40rem'} px={'4'} pt={'8'} pb={'16'} flex={'1'}>
         <Box ref={headerBoundaryRef} />
-        {!isAvailable ? (
+        {!isStorageAvailable ? (
           <Text as={'main'} color={'fg.muted'}>このブラウザでは記録を保存できないため、引き継ぎは使えません。</Text>
         ) : (
           <Stack as={'main'} spacing={'10'}>
-            <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-send'}>
-              <Box id={'sync-send'}><SectionHeading>この端末から送る</SectionHeading></Box>
-              {items.length > 0 ? (
-                // 行ごとに送るかを選べる(押せる行なので、枠線のある白い面にする)
-                <Stack as={'ul'} listStyleType={'none'} m={'0'} spacing={'0'} bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} px={'4'} py={'1'}>
-                  {items.map((item, i) => (
-                    <Box as={'li'} key={item.key} borderTop={i > 0 ? '1px solid' : undefined} borderColor={'border.default'}>
-                      <Checkbox colorScheme={'primary'}
-                                size={'lg'}
-                                isChecked={!unpicked.has(item.key)}
-                                // 発行の途中で選び直すと、外したものが届いたコードに入ってしまう
-                                isDisabled={isIssuing}
-                                onChange={() => togglePicked(item.key)}
-                                w={'full'}
-                                py={'3'}
-                                sx={{
-                                  '.chakra-checkbox__label': { flex: '1', minW: 0, ml: '3' },
-                                  // 主ボタンと同じ濃い色にそろえる(colorScheme の 500 は淡すぎる)
-                                  '.chakra-checkbox__control[data-checked], .chakra-checkbox__control[data-checked][data-hover]': { bg: 'fg.primary', borderColor: 'fg.primary', color: 'bg.surface' },
-                                }}
-                                >
-                        {/* 送らない行は淡くして、送るものとの違いが一目で分かるようにする */}
-                        <HStack spacing={'3'} opacity={unpicked.has(item.key) ? 0.45 : 1} transition={'opacity 0.15s'}>
-                          <Box color={'fg.primary'} aria-hidden>{item.icon}</Box>
-                          <Text flex={'1'} fontSize={'md'} color={'fg.default'}>{item.label}</Text>
-                          <Text fontSize={'md'} fontWeight={'bold'} color={'fg.default'} noOfLines={1} maxW={'60%'}>{item.value}</Text>
-                        </HStack>
-                      </Checkbox>
+            {!isSyncAvailable ? (
+              <Text color={'fg.muted'}>いまは引き継ぎを使えません。</Text>
+            ) : (
+              <>
+              <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-send'}>
+                <Box id={'sync-send'}><SectionHeading>この端末から送る</SectionHeading></Box>
+                {items.length > 0 ? (
+                  // 行ごとに送るかを選べる(押せる行なので、枠線のある白い面にする)
+                  <Stack as={'ul'} listStyleType={'none'} m={'0'} spacing={'0'} bg={'bg.surface'} border={'1px solid'} borderColor={'border.default'} borderRadius={'xl'} px={'4'} py={'1'}>
+                    {items.map((item, i) => (
+                      <Box as={'li'} key={item.key} borderTop={i > 0 ? '1px solid' : undefined} borderColor={'border.default'}>
+                        <Checkbox colorScheme={'primary'}
+                                  size={'lg'}
+                                  isChecked={!unpicked.has(item.key)}
+                                  // 発行の途中で選び直すと、外したものが届いたコードに入ってしまう
+                                  isDisabled={isIssuing}
+                                  onChange={() => togglePicked(item.key)}
+                                  w={'full'}
+                                  py={'3'}
+                                  sx={{
+                                    '.chakra-checkbox__label': { flex: '1', minW: 0, ml: '3' },
+                                    // 主ボタンと同じ濃い色にそろえる(colorScheme の 500 は淡すぎる)
+                                    '.chakra-checkbox__control[data-checked], .chakra-checkbox__control[data-checked][data-hover]': { bg: 'fg.primary', borderColor: 'fg.primary', color: 'bg.surface' },
+                                  }}
+                                  >
+                          {/* 送らない行は淡くして、送るものとの違いが一目で分かるようにする */}
+                          <HStack spacing={'3'} opacity={unpicked.has(item.key) ? 0.45 : 1} transition={'opacity 0.15s'}>
+                            <Box color={'fg.primary'} aria-hidden>{item.icon}</Box>
+                            <Text flex={'1'} fontSize={'md'} color={'fg.default'}>{item.label}</Text>
+                            <Text fontSize={'md'} fontWeight={'bold'} color={'fg.default'} noOfLines={1} maxW={'60%'}>{item.value}</Text>
+                          </HStack>
+                        </Checkbox>
+                      </Box>
+                    ))}
+                  </Stack>
+                ) : (
+                  <Text color={'fg.muted'}>送る記録がありません</Text>
+                )}
+                {issueError && <ErrorText>{issueError}</ErrorText>}
+                {issued ? (
+                  <Stack spacing={'3'} align={'center'} pt={'2'}>
+                    {/* 読み取りに要る明るい余白(クワイエットゾーン)を兼ねるので、ダークモードでも白のままにする */}
+                    <Box bg={'white'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'border.default'}>
+                      <QRCodeSVG value={syncUrl} size={176} />
                     </Box>
-                  ))}
-                </Stack>
-              ) : (
-                <Text color={'fg.muted'}>送る記録がありません</Text>
-              )}
-              {issueError && <ErrorText>{issueError}</ErrorText>}
-              {issued ? (
-                <Stack spacing={'3'} align={'center'} pt={'2'}>
-                  {/* 読み取りに要る明るい余白(クワイエットゾーン)を兼ねるので、ダークモードでも白のままにする */}
-                  <Box bg={'white'} p={'3'} borderRadius={'md'} border={'1px solid'} borderColor={'border.default'}>
-                    <QRCodeSVG value={syncUrl} size={176} />
-                  </Box>
-                  <HStack>
-                    <Text fontSize={'2xl'} fontWeight={'bold'} letterSpacing={'widest'} color={'fg.default'} data-testid={'sync-code'}>{issued.code}</Text>
-                    <IconButton aria-label={'コードをコピー'}
-                                icon={isCodeCopied ? <FiCheck /> : <FiCopy />}
-                                size={'sm'}
-                                variant={'tool'}
-                                onClick={handleCopyCode}
-                                />
-                  </HStack>
-                  <Text fontSize={'sm'} color={'fg.muted'} textAlign={'center'}>
-                    別の端末のカメラで QR コードを読むか、このページでコードを入れると取り込まれます(10分間有効)
-                  </Text>
-                </Stack>
-              ) : (
-                <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={pickedItems.length === 0 || isRedeeming}>
-                  QR コードを出す
-                </Button>
-              )}
-            </Stack>
+                    <HStack>
+                      <Text fontSize={'2xl'} fontWeight={'bold'} letterSpacing={'widest'} color={'fg.default'} data-testid={'sync-code'}>{issued.code}</Text>
+                      <IconButton aria-label={'コードをコピー'}
+                                  icon={isCodeCopied ? <FiCheck /> : <FiCopy />}
+                                  size={'sm'}
+                                  variant={'tool'}
+                                  onClick={handleCopyCode}
+                                  />
+                    </HStack>
+                    <Text fontSize={'sm'} color={'fg.muted'} textAlign={'center'}>
+                      別の端末のカメラで QR コードを読むか、このページでコードを入れると取り込まれます(10分間有効)
+                    </Text>
+                  </Stack>
+                ) : (
+                  <Button variant={'primary'} size={'lg'} onClick={() => void handleIssue()} isLoading={isIssuing} isDisabled={pickedItems.length === 0 || isRedeeming}>
+                    QR コードを出す
+                  </Button>
+                )}
+              </Stack>
 
-            <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-receive'}>
-              <Box id={'sync-receive'}><SectionHeading>前の端末から受け取る</SectionHeading></Box>
-              <Text fontSize={'sm'} color={'fg.muted'}>前の端末の QR コードをカメラで読むか、コードを入れます。</Text>
-              {redeemError && <ErrorText>{redeemError}</ErrorText>}
-              <HStack as={'form'} onSubmit={(e) => void handleRedeem(e)}>
-                <Input placeholder={'コード'}
-                       aria-label={'コード'}
-                       value={redeemInput}
-                       onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
-                       maxLength={6}
-                       letterSpacing={'0.2em'}
-                       autoComplete={'off'}
-                       bg={'bg.surface'}
-                       />
-                <Button type={'submit'} variant={'guide'} flexShrink={0} isLoading={isRedeeming} isDisabled={!redeemInput.trim() || isIssuing}>
-                  取り込む
+              <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-receive'}>
+                <Box id={'sync-receive'}><SectionHeading>前の端末から受け取る</SectionHeading></Box>
+                <Text fontSize={'sm'} color={'fg.muted'}>前の端末の QR コードをカメラで読むか、コードを入れます。</Text>
+                {redeemError && <ErrorText>{redeemError}</ErrorText>}
+                <HStack as={'form'} onSubmit={(e) => void handleRedeem(e)}>
+                  <Input placeholder={'コード'}
+                         aria-label={'コード'}
+                         value={redeemInput}
+                         onChange={(e) => setRedeemInput(e.target.value.toUpperCase())}
+                         maxLength={6}
+                         letterSpacing={'0.2em'}
+                         autoComplete={'off'}
+                         bg={'bg.surface'}
+                         />
+                  <Button type={'submit'} variant={'guide'} flexShrink={0} isLoading={isRedeeming} isDisabled={!redeemInput.trim() || isIssuing}>
+                    取り込む
+                  </Button>
+                </HStack>
+              </Stack>
+              </>
+            )}
+
+            {/* 送る・受け取るとは働きが逆なので、区切り線で離して最後に置く */}
+            <Stack as={'section'} spacing={'3'} aria-labelledby={'sync-clear'} borderTop={'1px solid'} borderColor={'border.default'} pt={'8'}>
+              <Box id={'sync-clear'}><SectionHeading>この端末の記録を消す</SectionHeading></Box>
+              <Text fontSize={'sm'} color={'fg.muted'}>端末を手放すときなどに、星・名刺・もらった名刺など、このサイトがこの端末に残した記録をすべて消します。</Text>
+              <Box>
+                <Button variant={'danger'} onClick={() => setIsClearOpen(true)} isDisabled={(items.length === 0 && !hasData) || isIssuing || isRedeeming}>
+                  すべて消す
                 </Button>
-              </HStack>
+              </Box>
             </Stack>
           </Stack>
         )}
+        <AlertDialog isOpen={isClearOpen} leastDestructiveRef={cancelClearRef} onClose={() => setIsClearOpen(false)} isCentered closeOnOverlayClick={!isClearing} closeOnEsc={!isClearing}>
+          <AlertDialogOverlay />
+          <AlertDialogContent mx={'4'} borderRadius={'2xl'}>
+            <AlertDialogHeader fontSize={'lg'} {...VOICE_HEADING_PROPS}>この端末の記録をすべて消しますか？</AlertDialogHeader>
+            <AlertDialogBody fontSize={'sm'} color={'fg.secondary'}>
+              元に戻せません。残したいものは、先に別の端末へ送っておいてください。
+            </AlertDialogBody>
+            <AlertDialogFooter gap={'2'}>
+              <Button ref={cancelClearRef} variant={'ghost'} borderRadius={'full'} onClick={() => setIsClearOpen(false)} isDisabled={isClearing}>やめる</Button>
+              <Button colorScheme={'red'} borderRadius={'full'} onClick={() => void handleClear()} isLoading={isClearing}>消す</Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </Container>
       <SiteFooter />
     </Box>
