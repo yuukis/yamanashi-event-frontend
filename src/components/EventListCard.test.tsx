@@ -694,6 +694,17 @@ describe('詳細パネル', () => {
     });
   });
 
+  it('PC では、パネルの星にもカードと同じ説明(「星を付ける」)を出す', async () => {
+    mockMatchMedia(true);
+    renderWithChakra(<Component event={upcoming} />);
+    const panel = await openDetail(upcoming.title);
+    const star = within(panel).getByRole('button', { name: '星', pressed: false });
+
+    fireEvent.pointerEnter(star.parentElement!);
+
+    expect(await screen.findByRole('tooltip', { name: '星を付ける' })).toBeInTheDocument();
+  });
+
   it.each([
     ['会場名がなければ、住所を一度だけ出す', '山梨県甲府市丸の内1-1-1', undefined, '山梨県甲府市丸の内1-1-1'],
     ['県外でも、住所にある都道府県名は添えない', '東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', 'SUMIDA INNOVATION CORE'],

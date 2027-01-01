@@ -16,6 +16,7 @@ import {
   MenuList,
   Stack,
   Text,
+  Tooltip,
   useToast,
 } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
@@ -353,11 +354,14 @@ export function EventDetailActions({ d, isOnTint = false }: { d: EventCardData; 
             {getEventCtaLabel(d.is_closed)}
           </Button>
         )}
-        <MarkButton isMarked={d.isMarked}
-                    boxSize={'12'}
-                    variant={'outline'}
-                    onToggle={d.toggleAttendanceMark}
-                    />
+        {/* カードの星と同じく、PC ではマウスを乗せると「星を付ける」「星を外す」と出す */}
+        <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
+          <MarkButton isMarked={d.isMarked}
+                      boxSize={'12'}
+                      variant={'outline'}
+                      onToggle={d.toggleAttendanceMark}
+                      />
+        </Tooltip>
       </HStack>
       {d.event_url && isConnpassUrl(d.event_url) && <ConnpassSource href={d.event_url} isOnTint={isOnTint} />}
     </>
