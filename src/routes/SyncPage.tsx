@@ -27,23 +27,20 @@ import { PageIntro } from '../components/PageLayout';
 import { CardStackIcon } from '../components/IntroCardStage';
 import { useFixedHeaderBoundary } from '../utils/headerHooks';
 import { CONTENT_MAX_W } from '../utils/layout';
-import { getMarkedEventsSnapshot, isLocalStorageAvailable, MARKED_EVENTS_STORAGE_KEY, subscribeMarkedEvents } from '../utils/markedEventsStore';
-import { INTRO_CARD_STORAGE_KEY, loadIntroCard } from '../utils/introCardStore';
-import { loadReceivedCards, RECEIVED_CARDS_STORAGE_KEY } from '../utils/introCardReceived';
+import { getMarkedEventsSnapshot, isLocalStorageAvailable, subscribeMarkedEvents } from '../utils/markedEventsStore';
+import { loadIntroCard } from '../utils/introCardStore';
+import { loadReceivedCards } from '../utils/introCardReceived';
 import { SITE_NAME, SITE_URL, SYNC_PATH } from '../utils/site';
 import { SYNC_API_ORIGIN } from '../utils/syncOrigin';
 import { createSyncCode, fetchSyncData, mergeSyncDataAndNotify, SYNC_QUERY_PARAM, type SyncIssueResult } from '../utils/sync';
 import { buildSyncCardsPayload } from '../utils/syncCards';
 import { useNoIndex } from '../utils/useNoIndex';
-import { clearDeviceData, hasDeviceDataBesides, takeDeviceClearedFlag } from '../utils/clearDeviceData';
+import { clearDeviceData, hasDeviceData, takeDeviceClearedFlag } from '../utils/clearDeviceData';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import '../style.css';
 
 type SendKey = 'marked' | 'card' | 'received';
 type SendItem = { key: SendKey; icon: ReactNode; label: string; value: string };
-
-// 送る一覧に並ぶ記録の置き場所(中身があるかは一覧で分かる)
-const SEND_LIST_STORAGE_KEYS = [MARKED_EVENTS_STORAGE_KEY, INTRO_CARD_STORAGE_KEY, RECEIVED_CARDS_STORAGE_KEY];
 
 // 名刺は localStorage を直接読むので、取り込んだあとに読み直す
 function readCards() {
@@ -83,8 +80,8 @@ function SyncPage() {
   const [isRedeeming, setIsRedeeming] = useState(false);
   const [redeemError, setRedeemError] = useState('');
 
-  // 送る一覧に出ないもの(年まとめの設定など)が残っているか
-  const [hasHiddenData, setHasHiddenData] = useState(() => hasDeviceDataBesides(SEND_LIST_STORAGE_KEYS));
+  // 消すものが残っているか。送る一覧に出ないもの(年まとめの設定・読めない記録など)も数える
+  const [hasData, setHasData] = useState(hasDeviceData);
   const [isClearOpen, setIsClearOpen] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const cancelClearRef = useRef<HTMLButtonElement>(null);
@@ -173,7 +170,7 @@ function SyncPage() {
       mergeSyncDataAndNotify(await fetchSyncData(code), toast);
       setRedeemInput('');
       setCards(readCards());
-      setHasHiddenData(hasDeviceDataBesides(SEND_LIST_STORAGE_KEYS));
+      setHasData(hasDeviceData());
       // 中身が変わったので、出しているコードは古くなる
       setIssued(null);
     } catch (err) {
@@ -301,7 +298,7 @@ function SyncPage() {
               <Box id={'sync-clear'}><SectionHeading>この端末の記録を消す</SectionHeading></Box>
               <Text fontSize={'sm'} color={'fg.muted'}>端末を手放すときなどに、星・名刺・もらった名刺など、このサイトがこの端末に残した記録をすべて消します。</Text>
               <Box>
-                <Button variant={'danger'} onClick={() => setIsClearOpen(true)} isDisabled={(items.length === 0 && !hasHiddenData) || isIssuing || isRedeeming}>
+                <Button variant={'danger'} onClick={() => setIsClearOpen(true)} isDisabled={(items.length === 0 && !hasData) || isIssuing || isRedeeming}>
                   すべて消す
                 </Button>
               </Box>

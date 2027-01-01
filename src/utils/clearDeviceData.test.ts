@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearDeviceData, reloadWhenClearedElsewhere } from './clearDeviceData';
+import { clearDeviceData, hasDeviceData, reloadWhenClearedElsewhere } from './clearDeviceData';
 
 describe('clearDeviceData', () => {
   afterEach(() => {
@@ -24,6 +24,35 @@ describe('clearDeviceData', () => {
 
     await expect(clearDeviceData()).resolves.toBeUndefined();
     expect(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')).toBeNull();
+  });
+});
+
+describe('hasDeviceData', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('does not count empty records, the notification record, or other sites', () => {
+    window.localStorage.setItem('yamanashi-event-hub.marked-events.v1', JSON.stringify({ version: 1, records: {} }));
+    window.localStorage.setItem('yamanashi-event-hub.received-cards.v1', JSON.stringify({ version: 1, cards: [] }));
+    window.localStorage.setItem('yamanashi-event-hub.recap-exclusions.v1', JSON.stringify({ version: 1, years: {} }));
+    window.localStorage.setItem('yamanashi-event-hub.new-event-tracking.v1', JSON.stringify({ version: 1, seen: ['e1'] }));
+    window.localStorage.setItem('other-site', 'keep');
+
+    expect(hasDeviceData()).toBe(false);
+  });
+
+  it('counts records that cannot be read', () => {
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', '{broken');
+
+    expect(hasDeviceData()).toBe(true);
+  });
+
+  it('counts what is only in sessionStorage', () => {
+    window.sessionStorage.setItem('yamanashi-event-hub.recap-return-year', '2026');
+
+    expect(hasDeviceData()).toBe(true);
   });
 });
 

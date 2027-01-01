@@ -22,15 +22,41 @@ function keysWithPrefix(storage: Storage): string[] {
   return keys;
 }
 
-// ignoredKeys のほかに消すものがあるか。通知の既読はページを開くたびに作り直されるので数えない。
-// ★や名刺は、すべて外しても空の記録が残るので、呼んだ側で中身を見て数え、ここでは ignoredKeys に入れる
-export function hasDeviceDataBesides(ignoredKeys: readonly string[]): boolean {
-  const ignored = new Set([...ignoredKeys, NEW_EVENT_TRACKING_STORAGE_KEY]);
+// 空の入れ物だけの記録か(★をすべて外した・もらった名刺をすべて消した・年まとめの除外を戻した、など)。
+// version のほかの項目が、みな空の配列か空のオブジェクトなら空とみなす。読めない記録は空とみなさない
+function isEmptyRecord(raw: string): boolean {
   try {
-    return keysWithPrefix(window.localStorage).some((key) => !ignored.has(key));
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      return false;
+    }
+    return Object.entries(parsed).every(([key, value]) => key === 'version'
+      || (Array.isArray(value) && value.length === 0)
+      || (typeof value === 'object' && value !== null && Object.keys(value).length === 0));
   } catch {
     return false;
   }
+}
+
+// 消すものがあるか。localStorage と sessionStorage の、このサイトの記録で、空でない中身のものを数える。
+// 通知の既読はページを開くたびに作り直され、消したあとの知らせの印はすぐ消えるので数えない。
+// IndexedDB の画像は、もらった名刺を消すと一緒に片付くので見ない
+export function hasDeviceData(): boolean {
+  const ignored = new Set([NEW_EVENT_TRACKING_STORAGE_KEY, CLEARED_FLAG_KEY]);
+  return [() => window.localStorage, () => window.sessionStorage].some((getStorage) => {
+    try {
+      const storage = getStorage();
+      return keysWithPrefix(storage).some((key) => {
+        if (ignored.has(key)) {
+          return false;
+        }
+        const raw = storage.getItem(key);
+        return raw !== null && !isEmptyRecord(raw);
+      });
+    } catch {
+      return false;
+    }
+  });
 }
 
 // 端末に残した記録をすべて消す。画面の中で覚えている値も古くなるので、呼んだ側で読み込み直す

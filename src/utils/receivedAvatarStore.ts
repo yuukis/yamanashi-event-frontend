@@ -8,13 +8,36 @@ const DB_NAME = 'yamanashi-event-hub';
 const DB_VERSION = 1;
 const STORE_NAME = 'received-card-avatars';
 
+// 一部のブラウザでは、開く・消す処理が成功も失敗も知らせないまま止まることがある。
+// ほかのタブ(古い版など)が開いたままで、消す処理が待ちになっているときも同じ。
+// 待ちきれないときは画像なしで続ける
+export const AVATAR_DB_TIMEOUT_MS = 2000;
+
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function openDb(): Promise<IDBDatabase | null> {
   if (dbPromise) {
     return dbPromise;
   }
-  dbPromise = new Promise((resolve) => {
+  const opening = new Promise<IDBDatabase | null>((resolveOnce) => {
+    let isSettled = false;
+    const resolve = (db: IDBDatabase | null) => {
+      if (isSettled) {
+        // 待ちきれずに諦めたあとで開けたものは、使わずに閉じる
+        db?.close();
+        return;
+      }
+      isSettled = true;
+      window.clearTimeout(timeoutId);
+      resolveOnce(db);
+    };
+    const timeoutId = window.setTimeout(() => {
+      resolve(null);
+      // 次に使うときに開き直す
+      if (dbPromise === opening) {
+        dbPromise = null;
+      }
+    }, AVATAR_DB_TIMEOUT_MS);
     if (typeof indexedDB === 'undefined') {
       resolve(null);
       return;
@@ -42,7 +65,8 @@ function openDb(): Promise<IDBDatabase | null> {
       resolve(null);
     }
   });
-  return dbPromise;
+  dbPromise = opening;
+  return opening;
 }
 
 // 取引を1つ開いて action を流し、終わったら action が返した関数で結果を作る。失敗したら null
@@ -115,7 +139,10 @@ export async function deleteReceivedAvatarDb(): Promise<void> {
   db?.close();
   dbPromise = null;
   await new Promise<void>((resolve) => {
+    // 消す処理が知らせないまま止まっても、呼んだ側(読み込み直し)を待たせない
+    const timeoutId = window.setTimeout(resolve, AVATAR_DB_TIMEOUT_MS);
     if (typeof indexedDB === 'undefined') {
+      window.clearTimeout(timeoutId);
       resolve();
       return;
     }
