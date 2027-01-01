@@ -167,7 +167,7 @@ function EventTitle({ event }: { event: ApiEvent }) {
   );
 }
 
-// 行の中の、イベントページへ進むのとは別のボタン(☆・カレンダーに登録)。行全体の押せる範囲より上に置く
+// 行の中の、イベントページへ進むのとは別のボタン(星・カレンダーに登録)。行全体の押せる範囲より上に置く
 function RowAction({ children, ...rest }: BoxProps & { children: ReactNode }) {
   return <Box position={'relative'} zIndex={1} {...rest}>{children}</Box>;
 }
@@ -177,7 +177,7 @@ function EventMark({ event }: { event: ApiEvent }) {
   const isMarked = event.uid in markedEventsData.records;
   return (
     <MarkButton isMarked={isMarked}
-                label={isMarked ? `${event.title} の☆を外す` : `${event.title} に☆を付ける`}
+                label={`${event.title} の星`}
                 size={'md'}
                 variant={'outline'}
                 flexShrink={0}
@@ -331,7 +331,7 @@ function ReadingView({ card, avatar: receivedAvatar, onRemove }: { card: Receive
               </LinkBox>
             ))}
           </Box>
-          <Text fontSize={'xs'} color={'whiteAlpha.700'}>☆を付けると、このサイトでまとめて見られます</Text>
+          <Text fontSize={'xs'} color={'whiteAlpha.700'}>星を付けると、このサイトでまとめて見られます</Text>
         </Stack>
       )}
 

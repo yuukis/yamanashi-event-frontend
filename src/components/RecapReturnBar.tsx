@@ -49,7 +49,7 @@ export function RecapReturnBar({ year, events, onClose }: RecapReturnBarProps) {
           <Text fontSize={'lg'} aria-live={'polite'}>{markedCount}</Text>
         </Flex>
         <Text flex={1} minW={0} fontSize={{base: 'xs', md: 'sm'}} lineHeight={'short'}>
-          参加したイベントに★をつけて、ふりかえりに戻りましょう
+          参加したイベントに星を付けて、ふりかえりに戻りましょう
         </Text>
         <Button as={'a'}
                 href={buildRecapPath(year)}

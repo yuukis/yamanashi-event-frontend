@@ -154,7 +154,7 @@ describe('Event', () => {
     expect(screen.getByText('申し込み12人 / 定員20人')).toBeInTheDocument();
     // ほかのイベントのカードにも同じボタンがあるので、イベントの本文の中だけを見る
     const article = screen.getByRole('heading', { level: 1, name: '忘年会2026' }).closest('article')!;
-    expect(within(article).getByRole('button', { name: '気になる' })).toBeInTheDocument();
+    expect(within(article).getByRole('button', { name: '星', pressed: false })).toBeInTheDocument();
   });
 
   it('コミュニティの情報が取得できなくても、イベントは見せる', async () => {

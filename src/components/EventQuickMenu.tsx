@@ -7,6 +7,7 @@ import { FiExternalLink, FiLink, FiShare2, FiX } from 'react-icons/fi';
 import { copyEventLink } from '../utils/copyEventLink';
 import { formatEventPeriod, getEventCtaLabel } from '../utils/eventDetail';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
+import { notifyEventMarked } from '../utils/markFeedback';
 import type { EventCardData } from './useEventBodyData';
 
 type EventQuickMenuProps = {
@@ -56,7 +57,12 @@ export function EventQuickMenu({ d, isOpen, onClose, triggerRef }: EventQuickMen
         </DrawerHeader>
         <DrawerBody px={'2'} pt={'2'} pb={'calc(1rem + env(safe-area-inset-bottom))'}>
           <Stack spacing={'0'}>
-            {renderItem(d.attendanceMarkLabel, d.isMarked ? <StarFill /> : <Star />, d.toggleAttendanceMark)}
+            {renderItem(d.attendanceMarkLabel, d.isMarked ? <StarFill /> : <Star />, () => {
+              if (!d.isMarked) {
+                notifyEventMarked();
+              }
+              d.toggleAttendanceMark();
+            })}
             {isNativeShareSupported()
               ? renderItem(d.nativeShareLabel, <FiShare2 />, () => shareEventViaNativeShare(d.event, toast))
               : [
