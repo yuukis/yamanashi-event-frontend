@@ -7,6 +7,10 @@ const STORAGE_PREFIX = 'yamanashi-event-hub.';
 // 消したあとに読み込み直した画面で「消しました」と知らせるための印(sessionStorage)
 const CLEARED_FLAG_KEY = `${STORAGE_PREFIX}device-cleared`;
 
+// ほかのタブへ「消した」と伝える合図(localStorage)。書いてすぐ消すので残らない。
+// ほかのタブは★などを画面の中で覚えていて、次に保存するときに消した記録を書き戻してしまう
+const CLEARED_SIGNAL_KEY = `${STORAGE_PREFIX}device-cleared-signal`;
+
 function keysWithPrefix(storage: Storage): string[] {
   const keys: string[] = [];
   for (let i = 0; i < storage.length; i += 1) {
@@ -31,12 +35,20 @@ export function hasDeviceDataBesides(ignoredKeys: readonly string[]): boolean {
 
 // 端末に残した記録をすべて消す。画面の中で覚えている値も古くなるので、呼んだ側で読み込み直す
 export async function clearDeviceData(): Promise<void> {
-  for (const storage of [window.localStorage, window.sessionStorage]) {
+  for (const getStorage of [() => window.localStorage, () => window.sessionStorage]) {
     try {
+      // 設定で禁止されていると、読むだけでも失敗する
+      const storage = getStorage();
       keysWithPrefix(storage).forEach((key) => storage.removeItem(key));
     } catch {
       // 使えないストレージには何も残っていない
     }
+  }
+  try {
+    window.localStorage.setItem(CLEARED_SIGNAL_KEY, String(Date.now()));
+    window.localStorage.removeItem(CLEARED_SIGNAL_KEY);
+  } catch {
+    // ほかのタブには伝わらない
   }
   await deleteReceivedAvatarDb();
   try {
@@ -55,4 +67,13 @@ export function takeDeviceClearedFlag(): boolean {
   } catch {
     return false;
   }
+}
+
+// ほかのタブで消されたら、このタブも読み込み直して、覚えていた記録を捨てる。起動時に一度だけ呼ぶ
+export function reloadWhenClearedElsewhere(): void {
+  window.addEventListener('storage', (e) => {
+    if (e.key === CLEARED_SIGNAL_KEY && e.newValue !== null) {
+      window.location.reload();
+    }
+  });
 }

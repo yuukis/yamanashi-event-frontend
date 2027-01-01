@@ -26,7 +26,16 @@ function openDb(): Promise<IDBDatabase | null> {
           request.result.createObjectStore(STORE_NAME);
         }
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        // ほかのタブが置き場所を消そうとしたら、すぐ閉じて譲る(開いたままだと消せずに待ち続ける)。
+        // 次に使うときは開き直す
+        db.onversionchange = () => {
+          db.close();
+          dbPromise = null;
+        };
+        resolve(db);
+      };
       request.onerror = () => resolve(null);
       request.onblocked = () => resolve(null);
     } catch {

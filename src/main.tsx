@@ -29,6 +29,7 @@ import SyncPage from './routes/SyncPage.jsx'
 import NotFound from './routes/NotFound.jsx'
 import AppTheme from './theme.tsx'
 import { colorModeManager } from './utils/colorMode'
+import { reloadWhenClearedElsewhere } from './utils/clearDeviceData'
 import { ChakraProvider } from '@chakra-ui/react'
 
 
@@ -124,6 +125,8 @@ const router = createBrowserRouter([
   },
 ]);
 import { FIRST_EVENT_YEAR } from './utils/site';
+
+reloadWhenClearedElsewhere()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

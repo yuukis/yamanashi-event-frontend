@@ -12,6 +12,9 @@ vi.mock('../components/Site', () => ({
   SiteFooter: () => null,
 }));
 
+const syncOrigin = vi.hoisted(() => ({ SYNC_API_ORIGIN: 'https://sync.example.test' as string | null }));
+vi.mock('../utils/syncOrigin', () => syncOrigin);
+
 vi.mock('../utils/sync', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/sync')>()),
   createSyncCode: vi.fn(),
@@ -29,6 +32,7 @@ function sendList() {
 describe('SyncPage', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    syncOrigin.SYNC_API_ORIGIN = 'https://sync.example.test';
     updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
     vi.mocked(createSyncCode).mockReset();
     vi.mocked(fetchSyncData).mockReset();
@@ -210,5 +214,14 @@ describe('SyncPage', () => {
 
     expect(await screen.findByText('この端末の記録を消しました')).toBeInTheDocument();
     expect(window.sessionStorage.getItem('yamanashi-event-hub.device-cleared')).toBeNull();
+  });
+
+  it('can still clear the records when syncing is not available', () => {
+    syncOrigin.SYNC_API_ORIGIN = null;
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', JSON.stringify(CARD));
+    renderWithChakra(<SyncPage />);
+
+    expect(screen.queryByRole('region', { name: 'この端末から送る' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'すべて消す' })).toBeEnabled();
   });
 });
