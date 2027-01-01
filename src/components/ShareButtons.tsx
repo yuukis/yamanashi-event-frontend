@@ -1,16 +1,13 @@
-import { HStack, IconButton, Button, useToast } from '@chakra-ui/react';
+import { HStack, IconButton, useToast } from '@chakra-ui/react';
 import type { IconType } from 'react-icons';
 import { FaXTwitter, FaLink } from 'react-icons/fa6';
 import { FiShare2 } from 'react-icons/fi';
 import {
   buildXShareUrl,
-  toEventShareContext,
   isNativeShareSupported,
-  shareEventViaNativeShare,
   shareViaNativeShare,
   type ShareContext,
 } from '../utils/share';
-import type { EventWithGroup } from '../types/events';
 import { copyEventLink } from '../utils/copyEventLink';
 
 type ShareTarget = {
@@ -69,40 +66,3 @@ export function ShareContextIconRow({ ctx, nativeShareLabel = NATIVE_SHARE_LABEL
     </HStack>
   );
 }
-
-export function XShareButton({ event }: { event: EventWithGroup }) {
-  const ctx = toEventShareContext(event);
-
-  return (
-    <Button w="full"
-            leftIcon={<FaXTwitter />}
-            onClick={() => window.open(buildXShareUrl(ctx))}
-            >
-      X(Twitter)でシェア
-    </Button>
-  );
-}
-
-type ShareButtonProps = {
-  event: EventWithGroup;
-  onAfterAction?: () => void;
-  label?: string;
-};
-
-export function ShareButton({ event, onAfterAction, label = NATIVE_SHARE_LABEL }: ShareButtonProps) {
-  const toast = useToast();
-
-  if (!isNativeShareSupported()) {
-    return null;
-  }
-
-  return (
-    <Button w="full"
-            leftIcon={<FiShare2 />}
-            onClick={() => shareEventViaNativeShare(event, toast, onAfterAction)}
-            >
-      { label }
-    </Button>
-  );
-}
-

@@ -1,12 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
-import { HStack, Text, Button, useMediaQuery, useDisclosure, useToast } from '@chakra-ui/react';
+import { useMediaQuery } from '@chakra-ui/react';
 import { formatEventDateKey } from '../utils/eventAnchors';
 import { getEventPlace } from '../utils/eventPlace';
-import { copyEventLink } from '../utils/copyEventLink';
 import { closeEventDetail, isEventDetailOpenOn, openEventDetail, registerEventCard, subscribeEventDetail, syncEventDetailHistory } from '../utils/eventDetailStore';
 import { EVENT_CARD_HIGHLIGHT_EVENT, EVENT_CARD_OPEN_EVENT } from '../utils/hashScroll';
 import { NATIVE_SHARE_LABEL } from './ShareButtons';
-import { buildEventShareUrl, isNativeShareSupported, shareEventViaNativeShare } from '../utils/share';
 import { subscribeNow, getNow } from '../utils/nowTicker';
 import { isEventNew } from '../utils/newEventTracking';
 import { subscribeTrackingData, getTrackingDataSnapshot } from '../utils/newEventTrackingStore';
@@ -15,7 +13,6 @@ import { isArchiveEvent, isVisibleEvent } from '../utils/eventGroups';
 import { subscribeMarkedEvents, getMarkedEventsSnapshot, updateMarkedEventsData } from '../utils/markedEventsStore';
 import { buildEventXSearchUrl, getEventXSearchLabel } from '../utils/eventXSearch';
 import type { EventWithGroup } from '../types/events';
-import { getRecapReturnYear } from '../utils/recapReturn';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -48,7 +45,7 @@ export function useEventBodyData(data: EventBodyProps) {
   const has_ended = now.getTime() > end_date.getTime();
   const is_ongoing = now.getTime() >= start_date.getTime() && !has_ended;
   const is_cancelled = !isVisibleEvent(event);
-  // もう参加できない。申し込みや「行きたい」を勧めない
+  // もう参加できない。申し込みを勧めない
   const is_closed = has_ended || is_cancelled;
   const is_new = isEventNew(trackingData, event, now);
   const days_until = Math.round(
@@ -128,60 +125,17 @@ export function useEventBodyData(data: EventBodyProps) {
     return () => card?.removeEventListener(EVENT_CARD_OPEN_EVENT, openDetail);
   }, [openDetail]);
 
-  const { isOpen: isMarkPopoverOpen, onOpen: onMarkPopoverOpen, onClose: onMarkPopoverClose } = useDisclosure();
-  const toast = useToast();
 
-  const attendanceMarkLabel = is_closed
-    ? (isMarked ? '気になる解除' : '気になる')
-    : (isMarked ? '行きたいから外す' : '行きたいに追加');
-  const attendanceMarkConfirmationText = is_closed ? '気になるに追加しました' : '行きたいに追加しました';
-  const attendanceInviteSubtext = is_closed ? '友達にシェアしてみませんか?' : '一緒に行く友達を誘ってみませんか?';
+  // 星は「気になる・あとで見返す」ための自分用の印。開催前も終了後も同じ言い方にする
+  const attendanceMarkLabel = isMarked ? '星を外す' : '星を付ける';
   const nativeShareLabel = is_closed ? '友達にシェア' : NATIVE_SHARE_LABEL;
 
-  const toggleAttendanceMark = (): boolean => {
-    const nowMarked = !isMarked;
+  // 星を押したときは通知や吹き出しを出さない(PC・スマホとも)。手応えは星の動きで返し、
+  // シェアは詳細パネル・クイックメニュー・イベントのページから行う。
+  const toggleAttendanceMark = () => {
     updateMarkedEventsData((previous) =>
-      nowMarked ? markEvent(previous, event.uid, new Date()) : unmarkEvent(previous, event.uid)
+      isMarked ? unmarkEvent(previous, event.uid) : markEvent(previous, event.uid, new Date())
     );
-    return nowMarked;
-  };
-
-  const handleCardMarkClick = () => {
-    const nowMarked = toggleAttendanceMark();
-    if (!nowMarked) {
-      onMarkPopoverClose();
-      return;
-    }
-    if (has_ended && getRecapReturnYear() !== null) {
-      return;
-    }
-    if (isDesktopScreenSize) {
-      onMarkPopoverOpen();
-    } else {
-      toast({
-        position: 'bottom',
-        duration: 4000,
-        isClosable: true,
-        render: ({ onClose: onToastClose }) => (
-          <HStack bg={'gray.700'} color={'white'} borderRadius={'md'} px={'4'} py={'3'} boxShadow={'lg'} spacing={'3'}>
-            <Text fontSize={'sm'} flex={'1'}>{ attendanceMarkConfirmationText }</Text>
-            <Button size={'xs'} onClick={() => {
-              if (isNativeShareSupported()) {
-                shareEventViaNativeShare(event, toast, onToastClose);
-              } else {
-                // 通知が出ている間に絞り込みでカードが消えていたら、パネルの代わりにリンクをコピーする
-                if (!openEventDetail(uid)) {
-                  copyEventLink(buildEventShareUrl(uid), toast);
-                }
-                onToastClose();
-              }
-            }}>
-              { nativeShareLabel }
-            </Button>
-          </HStack>
-        ),
-      });
-    }
   };
 
   return {
@@ -235,15 +189,10 @@ export function useEventBodyData(data: EventBodyProps) {
     isDetailOpen,
     openDetail,
     closeDetail,
-    isMarkPopoverOpen,
-    onMarkPopoverClose,
 
     attendanceMarkLabel,
-    attendanceMarkConfirmationText,
-    attendanceInviteSubtext,
     nativeShareLabel,
 
-    handleCardMarkClick,
     toggleAttendanceMark,
   };
 }

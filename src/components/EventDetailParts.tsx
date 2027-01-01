@@ -354,7 +354,6 @@ export function EventDetailActions({ d, isOnTint = false }: { d: EventCardData; 
           </Button>
         )}
         <MarkButton isMarked={d.isMarked}
-                    label={d.attendanceMarkLabel}
                     boxSize={'12'}
                     variant={'outline'}
                     onToggle={d.toggleAttendanceMark}

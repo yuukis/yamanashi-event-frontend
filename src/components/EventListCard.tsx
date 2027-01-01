@@ -8,12 +8,6 @@ import {
   HStack,
   Heading,
   Link,
-  Portal,
-  Popover,
-  PopoverAnchor,
-  PopoverArrow,
-  PopoverBody,
-  PopoverContent,
   Skeleton,
   Stack,
   type StackProps,
@@ -33,7 +27,6 @@ import { MarkButton } from './MarkButton';
 import { EventImage } from './EventImage';
 import { EventDetailPanel } from './EventDetailPanel';
 import { EventQuickMenu } from './EventQuickMenu';
-import { ShareButton, XShareButton } from './ShareButtons';
 import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/animations';
 import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
 import { DayOfWeek } from './DayOfWeek';
@@ -249,36 +242,14 @@ function CardActions({ d, showSourceLink, ...rest }: { d: EventCardData; showSou
     // スマホでは両方とも 44px の押せる範囲があり、それだけで間が空くので詰める
     <HStack spacing={{ base: '0', md: '3' }} position={'relative'} zIndex={1} flexShrink={0} mr={{ base: '-1.5', md: '0' }} my={{ base: '-1.5', md: '0' }} {...rest}>
       {showSourceLink && <SourceLink d={d} />}
-      <Popover isOpen={d.isMarkPopoverOpen} onClose={d.onMarkPopoverClose} placement={'top-end'} isLazy>
-        <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
-          <PopoverAnchor>
-            <MarkButton isMarked={d.isMarked}
-                        label={d.attendanceMarkLabel}
-                        size={'sm'}
-                        boxSize={{ base: '2.75rem', md: '8' }}
-                        variant={'ghost'}
-                        onToggle={d.handleCardMarkClick}
-                        />
-          </PopoverAnchor>
-        </Tooltip>
-        {/* カードの中に置くと、親の重なり順(zIndex 1)と一覧の枠(overflow: hidden)に
-            閉じ込められ、次のカードに隠れたり枠の外で切れたりするため、body 直下に出す。 */}
-        <Portal>
-          <PopoverContent w={'auto'}>
-            <PopoverArrow />
-            <PopoverBody>
-              <Stack spacing={'2'}>
-                <Stack spacing={'0'}>
-                  <Text fontSize={'sm'} fontWeight={'bold'}>{d.attendanceMarkConfirmationText}</Text>
-                  <Text fontSize={'xs'} color={'fg.subtle'}>{d.attendanceInviteSubtext}</Text>
-                </Stack>
-                <XShareButton event={d.event} />
-                <ShareButton event={d.event} label={d.nativeShareLabel} />
-              </Stack>
-            </PopoverBody>
-          </PopoverContent>
-        </Portal>
-      </Popover>
+      <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
+        <MarkButton isMarked={d.isMarked}
+                    size={'sm'}
+                    boxSize={{ base: '2.75rem', md: '8' }}
+                    variant={'ghost'}
+                    onToggle={d.toggleAttendanceMark}
+                    />
+      </Tooltip>
     </HStack>
   );
 }

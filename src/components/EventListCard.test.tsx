@@ -3,6 +3,7 @@ import { screen, fireEvent, waitFor, act, within, cleanup } from '@testing-libra
 import { renderWithChakra, mockMatchMedia } from '../test/test-utils';
 import { makeEvent } from '../test/fixtures';
 import { EventListCard, EventListRow } from './EventListCard';
+import { EVENT_MARKED_EVENT } from '../utils/markFeedback';
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import { updateMarkedEventsData } from '../utils/markedEventsStore';
 import { closeEventDetail, getOpenEventDetailUid } from '../utils/eventDetailStore';
@@ -111,7 +112,7 @@ describe.each([
 
     const panel = await openDetail(noLinkEvent.title);
     expect(within(panel).queryByRole('link', { name: /詳細・申し込み/ })).not.toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: '行きたいに追加' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: '星', pressed: false })).toBeInTheDocument();
   });
 });
 
@@ -171,36 +172,6 @@ describe.each([
   ])('%s', (_case, address, place, expected) => {
     renderWithChakra(<Component event={{ ...pastEvent, address, place }} />);
     expect(screen.getByText(expected)).toBeInTheDocument();
-  });
-});
-
-// 星の吹き出しをカードの中に描くと、カードの重なり順(zIndex)や
-// 一覧の枠(overflow: hidden)に閉じ込められ、次のカードに隠れたり枠の外で切れたりする。
-// 見え方そのものは jsdom では確かめられないため、カードの外(body 直下の Portal)に
-// 描かれていることを確かめて、うっかりカードの中に戻すのを防ぐ。
-describe.each([
-  ['EventListCard', EventListCard],
-  ['EventListRow', EventListRow],
-])('%s の吹き出しの描画先', (_name, Component) => {
-  beforeEach(() => {
-    mockMatchMedia(true);
-    updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
-    vi.mocked(useEventSummarizerSupport).mockReturnValue(false);
-  });
-
-  function expectOutsideCard(container: HTMLElement, popup: HTMLElement) {
-    const card = container.querySelector('article[data-event-card]') as HTMLElement;
-    expect(card).not.toBeNull();
-    expect(card).not.toContainElement(popup);
-    expect(popup.closest('.chakra-portal')).not.toBeNull();
-  }
-
-  it('星を押したときの吹き出しはカードの外に描く', async () => {
-    const { container } = renderWithChakra(<Component event={pastEvent} />);
-
-    fireEvent.click(screen.getByRole('button', { pressed: false }));
-
-    expectOutsideCard(container, await screen.findByRole('dialog'));
   });
 });
 
@@ -396,8 +367,13 @@ describe.each([
       expect(menu).not.toHaveAccessibleName('イベントの詳細');
       expect(within(menu).getByRole('button', { name: 'イベントページを見る' })).toBeInTheDocument();
       expect(within(menu).getByRole('button', { name: 'リンクをコピー' })).toBeInTheDocument();
-      fireEvent.click(within(menu).getByRole('button', { name: '気になる' }));
+      const markedListener = vi.fn();
+      window.addEventListener(EVENT_MARKED_EVENT, markedListener);
+      fireEvent.click(within(menu).getByRole('button', { name: '星を付ける' }));
+      window.removeEventListener(EVENT_MARKED_EVENT, markedListener);
       expect(document.querySelector('[data-event-card] button[aria-pressed="true"]')).not.toBeNull();
+      // クイックメニューから付けても、星のボタンと同じく星ピルに知らせる
+      expect(markedListener).toHaveBeenCalledTimes(1);
       expect(getOpenEventDetailUid()).toBeNull();
     });
 
@@ -503,121 +479,70 @@ describe.each([
     });
   });
 
-  describe('星(行きたい・気になる)', () => {
+  describe('星', () => {
     afterEach(() => {
       Reflect.deleteProperty(navigator, 'share');
     });
 
-    it('PC で星を押すと印を付け、シェアへの導線のある吹き出しを開く', async () => {
-      mockMatchMedia(true);
+    it.each([
+      ['PC', true],
+      ['スマホ', false],
+    ])('%s で星を押すと印を付け、吹き出しや通知は出さない', async (_name, isDesktop) => {
+      mockMatchMedia(isDesktop);
       Object.defineProperty(navigator, 'share', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
       renderWithChakra(<Component event={makeEvent({ uid: 'event-1' })} />);
 
-      fireEvent.click(screen.getByRole('button', { name: '行きたいに追加' }));
+      fireEvent.click(screen.getByRole('button', { name: '星', pressed: false }));
 
-      expect(screen.getByRole('button', { name: '行きたいから外す' })).toBeInTheDocument();
-      const dialog = (await screen.findByText('行きたいに追加しました')).closest('[role="dialog"]') as HTMLElement;
-      expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(['X(Twitter)でシェア', '友達を誘う']);
-    });
-
-    it('吹き出しの「X(Twitter)でシェア」で投稿画面を開く', async () => {
-      mockMatchMedia(true);
-      const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-      const event = makeEvent({ uid: 'event-1', title: '甲府もくもく会 #1', hash_tag: 'kofu' });
-      renderWithChakra(<Component event={event} />);
-
-      fireEvent.click(screen.getByRole('button', { name: '行きたいに追加' }));
-      const dialog = (await screen.findByText('行きたいに追加しました')).closest('[role="dialog"]') as HTMLElement;
-      fireEvent.click(within(dialog).getByRole('button', { name: 'X(Twitter)でシェア' }));
-
-      expect(windowOpenSpy).toHaveBeenCalledWith(buildXShareUrl({ title: event.title, url: buildEventShareUrl(event.uid), hashTag: event.hash_tag }));
-      windowOpenSpy.mockRestore();
-    });
-
-    it('もう一度押すと印を外し、吹き出しは開き直さない', () => {
-      mockMatchMedia(true);
-      renderWithChakra(<Component event={makeEvent({ uid: 'event-1' })} />);
-
-      fireEvent.click(screen.getByRole('button', { name: '行きたいに追加' }));
-      fireEvent.click(screen.getByRole('button', { name: '行きたいから外す' }));
-
-      expect(screen.getByRole('button', { name: '行きたいに追加' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '星', pressed: true })).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, 50));
       expect(screen.queryByText('行きたいに追加しました')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
     });
 
-    it('スマホでは、トーストの「友達を誘う」から端末の共有機能を直接呼ぶ', async () => {
-      mockMatchMedia(false);
-      const shareSpy = vi.fn().mockResolvedValue(undefined);
-      Object.defineProperty(navigator, 'share', { value: shareSpy, configurable: true });
-      const event = makeEvent({ uid: 'event-1', title: '甲府もくもく会 #1', hash_tag: 'kofu' });
-      renderWithChakra(<Component event={event} />);
-
-      fireEvent.click(screen.getByRole('button', { name: '行きたいに追加' }));
-      await screen.findByText('行きたいに追加しました');
-      fireEvent.click(screen.getByRole('button', { name: '友達を誘う' }));
-
-      await waitFor(() => expect(shareSpy).toHaveBeenCalledWith({ title: event.title, text: '甲府もくもく会 #1 #kofu', url: buildEventShareUrl(event.uid) }));
-      expect(screen.queryByRole('dialog', { name: 'イベントの詳細' })).not.toBeInTheDocument();
-    });
-
-    it('スマホで端末の共有機能がないときは、トーストから詳細パネルを開く', async () => {
-      mockMatchMedia(false);
-      expect(navigator.share).toBeUndefined();
+    it('星を付けたときだけ、星ピルに知らせる', () => {
+      mockMatchMedia(true);
+      const listener = vi.fn();
+      window.addEventListener(EVENT_MARKED_EVENT, listener);
       renderWithChakra(<Component event={makeEvent({ uid: 'event-1' })} />);
 
-      fireEvent.click(screen.getByRole('button', { name: '行きたいに追加' }));
-      await screen.findByText('行きたいに追加しました');
-      fireEvent.click(screen.getByRole('button', { name: '友達を誘う' }));
+      fireEvent.click(screen.getByRole('button', { name: '星', pressed: false }));
+      fireEvent.click(screen.getByRole('button', { name: '星', pressed: true }));
 
-      expect(await screen.findByRole('dialog', { name: 'イベントの詳細' })).toBeInTheDocument();
+      expect(listener).toHaveBeenCalledTimes(1);
+      window.removeEventListener(EVENT_MARKED_EVENT, listener);
+    });
+
+    it('もう一度押すと印を外す', () => {
+      mockMatchMedia(true);
+      renderWithChakra(<Component event={makeEvent({ uid: 'event-1' })} />);
+
+      fireEvent.click(screen.getByRole('button', { name: '星', pressed: false }));
+      fireEvent.click(screen.getByRole('button', { name: '星', pressed: true }));
+
+      expect(screen.getByRole('button', { name: '星', pressed: false })).toBeInTheDocument();
     });
 
     it('付けた印は、カードを描き直しても残る', () => {
       mockMatchMedia(true);
       const event = makeEvent({ uid: 'event-1' });
       const { unmount } = renderWithChakra(<Component event={event} />);
-      fireEvent.click(screen.getByRole('button', { name: '行きたいに追加' }));
+      fireEvent.click(screen.getByRole('button', { name: '星', pressed: false }));
       unmount();
 
       renderWithChakra(<Component event={event} />);
-      expect(screen.getByRole('button', { name: '行きたいから外す' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: '星', pressed: true })).toBeInTheDocument();
     });
 
     describe('終わったイベント', () => {
       const makePastEvent = () => makeEvent({ uid: 'event-1', started_at: '2026-01-01T18:00:00+09:00', ended_at: '2026-01-01T20:00:00+09:00' });
 
-      it('星のボタンを「行きたいに追加」ではなく「気になる」にする', () => {
+      it('開催前と同じ星のボタンにする(「気になる」などの名前を付けない)', () => {
         mockMatchMedia(true);
         renderWithChakra(<Component event={makePastEvent()} />);
-        expect(screen.getByRole('button', { name: '気になる' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: '行きたいに追加' })).not.toBeInTheDocument();
-      });
-
-      it('PC の吹き出しは「気になるに追加しました」とし、共有のボタンを「友達にシェア」にする', async () => {
-        mockMatchMedia(true);
-        Object.defineProperty(navigator, 'share', { value: vi.fn().mockResolvedValue(undefined), configurable: true });
-        renderWithChakra(<Component event={makePastEvent()} />);
-
-        fireEvent.click(screen.getByRole('button', { name: '気になる' }));
-
-        expect(screen.getByRole('button', { name: '気になる解除' })).toBeInTheDocument();
-        const dialog = (await screen.findByText('気になるに追加しました')).closest('[role="dialog"]') as HTMLElement;
-        expect(screen.getByText('友達にシェアしてみませんか?')).toBeInTheDocument();
-        expect(screen.queryByText('行きたいに追加しました')).not.toBeInTheDocument();
-        expect(within(dialog).getByRole('button', { name: '友達にシェア' })).toBeInTheDocument();
-        expect(within(dialog).queryByRole('button', { name: '友達を誘う' })).not.toBeInTheDocument();
-      });
-
-      it('スマホのトーストも「気になるに追加しました」とし、ボタンを「友達にシェア」にする', async () => {
-        mockMatchMedia(false);
-        renderWithChakra(<Component event={makePastEvent()} />);
-
-        fireEvent.click(screen.getByRole('button', { name: '気になる' }));
-
-        expect(screen.getByRole('button', { name: '気になる解除' })).toBeInTheDocument();
-        await screen.findByText('気になるに追加しました');
-        expect(screen.queryByText('行きたいに追加しました')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: '友達にシェア' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '星', pressed: false })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: '気になる' })).not.toBeInTheDocument();
       });
     });
   });
@@ -764,8 +689,8 @@ describe('詳細パネル', () => {
     it('パネルの中で印を付けられ、パネルは閉じない', async () => {
       renderWithChakra(<Component event={upcoming} />);
       const panel = await openDetail(upcoming.title);
-      fireEvent.click(within(panel).getByRole('button', { name: '行きたいに追加' }));
-      expect(within(panel).getByRole('button', { name: '行きたいから外す' })).toBeInTheDocument();
+      fireEvent.click(within(panel).getByRole('button', { name: '星', pressed: false }));
+      expect(within(panel).getByRole('button', { name: '星', pressed: true })).toBeInTheDocument();
     });
   });
 

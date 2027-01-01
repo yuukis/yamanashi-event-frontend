@@ -69,12 +69,12 @@ describe('CardView', () => {
     expect(await screen.findByText(/□□もくもく会 #41 の会場でもらいました$/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /github\.com\/yamanashi/ })).toHaveAttribute('href', 'https://github.com/yamanashi');
     expect(screen.getByRole('heading', { name: 'いっしょに参加したイベント' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '□□もくもく会 #41 に☆を付ける' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '□□もくもく会 #41 の星', pressed: false })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '○○勉強会' })).toHaveAttribute('href', '/groups/a');
     expect(screen.getByText('○○勉強会 #23')).toBeInTheDocument();
     expect(screen.getByText('Python')).toBeInTheDocument();
     // 次の会には、場所として出した会は入れない
-    expect(screen.getByRole('button', { name: '○○勉強会 #24 に☆を付ける' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '○○勉強会 #24 の星', pressed: false })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /自分の名刺を作る/ })).toHaveAttribute('href', '/card');
     // 初めて見る人も、紹介文や下のリンクからサイトの中へ進める
     expect(screen.getByRole('link', { name: '開催予定を見る' })).toHaveAttribute('href', '/');
@@ -96,9 +96,9 @@ describe('CardView', () => {
     const user = userEvent.setup();
     await renderAt('/card/20261231/ABC234');
 
-    await user.click(await screen.findByRole('button', { name: '○○勉強会 #24 に☆を付ける' }));
+    await user.click(await screen.findByRole('button', { name: '○○勉強会 #24 の星', pressed: false }));
 
-    expect(screen.getByRole('button', { name: '○○勉強会 #24 の☆を外す' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '○○勉強会 #24 の星', pressed: true })).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem('yamanashi-event-hub.marked-events.v1') ?? '{}').records).toHaveProperty('n1');
   });
 
