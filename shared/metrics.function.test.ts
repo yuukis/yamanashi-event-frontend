@@ -16,7 +16,7 @@ describe('functions/api/metrics', () => {
     const run = vi.fn(async () => ({ success: true, meta: { changes: 1 } }));
     const bind = vi.fn(() => ({ run }));
     const budget = vi.fn(() => ({ first: async () => null, run: async () => ({ success: true }) }));
-    const db = { prepare: vi.fn((sql: string) => (sql.includes('daily_budget') ? { bind: budget } : { bind })) };
+    const db = { prepare: vi.fn((sql: string) => (sql.startsWith('INSERT INTO daily_budget') ? { bind: budget } : { bind })) };
     const pending: Promise<unknown>[] = [];
     const waitUntil = vi.fn((p: Promise<unknown>) => pending.push(p));
     const body = JSON.stringify({ a: 'menu-open', p: 'group', e: 'event_1@connpass.com' });
@@ -32,7 +32,7 @@ describe('functions/api/metrics', () => {
     }
 
     expect(response.status).toBe(204);
-    expect(bind).toHaveBeenCalledWith(expect.any(String), 'menu-open', 'group', 'event_1@connpass.com', 'tech-mujin', expect.any(Number));
+    expect(bind).toHaveBeenCalledWith(expect.any(String), 'menu-open', 'group', 'event_1@connpass.com', 'tech-mujin', expect.any(Number), expect.any(Number));
     expect(run).toHaveBeenCalledOnce();
   });
 });

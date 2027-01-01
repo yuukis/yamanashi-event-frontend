@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearKnownEventsMemory, COUNT_DAILY_WRITE_SQL, findKnownEventGroup, formatMetricDay, handleMetricsRequest, METRICS_MAX_BODY_BYTES, parseMetricsRequest, READ_DAILY_WRITES_SQL, readMetricsLimits, RECORD_METRIC_SQL, type MetricsContext } from './metrics';
+import { clearKnownEventsMemory, COUNT_DAILY_WRITE_SQL, findKnownEventGroup, formatMetricDay, handleMetricsRequest, METRICS_MAX_BODY_BYTES, parseMetricsRequest, readMetricsLimits, RECORD_METRIC_SQL, type MetricsContext } from './metrics';
 
 const SITE_ORIGIN = 'https://hub.yamanashi.dev';
 const UPCOMING_URL = 'https://api.event.yamanashi.dev/events/upcoming?fields=uid,group_key';
@@ -17,19 +17,13 @@ function makeRequest(body: string, headers: Record<string, string> = { origin: S
 }
 
 // D1 の代わり。SQL ごとに、渡された値と結果を決める
-function makeDb({ dailyWrites = 0, changes = 1 }: { dailyWrites?: number; changes?: number } = {}) {
+function makeDb({ changes = 1 }: { changes?: number } = {}) {
   const run = vi.fn(async () => ({ success: true, meta: { changes } }));
   const bind = vi.fn<(...values: unknown[]) => { run: typeof run }>(() => ({ run }));
-  const readWrites = vi.fn<(...values: unknown[]) => { first: () => Promise<unknown> }>(() => ({ first: async () => (dailyWrites > 0 ? { writes: dailyWrites } : null) }));
   const countRun = vi.fn(async () => ({ success: true }));
   const countWrite = vi.fn<(...values: unknown[]) => { run: typeof countRun }>(() => ({ run: countRun }));
-  const prepare = vi.fn((sql: string) => {
-    if (sql === READ_DAILY_WRITES_SQL) {
-      return { bind: readWrites };
-    }
-    return sql === COUNT_DAILY_WRITE_SQL ? { bind: countWrite } : { bind };
-  });
-  return { db: { prepare } as unknown as D1Database, prepare, bind, run, readWrites, countWrite };
+  const prepare = vi.fn((sql: string) => (sql === COUNT_DAILY_WRITE_SQL ? { bind: countWrite } : { bind }));
+  return { db: { prepare } as unknown as D1Database, prepare, bind, run, countWrite };
 }
 
 // テスト用の上限(本番の値ではない)
@@ -247,7 +241,7 @@ describe('handleMetricsRequest', () => {
 
     expect(response.status).toBe(204);
     expect(vi.mocked(db.prepare)).toHaveBeenCalledWith(RECORD_METRIC_SQL);
-    expect(bind).toHaveBeenCalledWith('2027-01-01', 'outbound', 'panel-button', 'event_1@connpass.com', 'tech-mujin', 7);
+    expect(bind).toHaveBeenCalledWith('2027-01-01', 'outbound', 'panel-button', 'event_1@connpass.com', 'tech-mujin', 7, 300);
     expect(run).toHaveBeenCalledOnce();
     // 書き込んだので、その日の回数も1つ進める
     expect(countWrite).toHaveBeenCalledWith('2027-01-01');
@@ -259,7 +253,7 @@ describe('handleMetricsRequest', () => {
     const { context, settle } = makeContext({ env: { METRICS_DB: db, ...LIMITS }, now: new Date('2027-01-01T00:00:00Z') });
     await handleMetricsRequest(makeRequest(JSON.stringify({ a: 'panel-open', p: 'year', e: 'jag-2011-05-14-001@yamanashi-event-archive' })), context);
     await settle();
-    expect(bind).toHaveBeenCalledWith('2027-01-01', 'panel-open', 'year', 'jag-2011-05-14-001@yamanashi-event-archive', '', 7);
+    expect(bind).toHaveBeenCalledWith('2027-01-01', 'panel-open', 'year', 'jag-2011-05-14-001@yamanashi-event-archive', '', 7, 300);
   });
 
   it('一覧にないイベントは記録しない(でたらめな uid で行を増やされない)', async () => {
@@ -272,20 +266,9 @@ describe('handleMetricsRequest', () => {
     expect(prepare).not.toHaveBeenCalled();
   });
 
-  it('その日の記録の上限に達していたら、記録しない', async () => {
+  it('上限に達していて行を書き換えなかったときは、その日の回数を進めない(1件への送信で1日の記録を止められない)', async () => {
     stubApi();
-    const { db, readWrites, bind, countWrite } = makeDb({ dailyWrites: 300 });
-    const { context, settle } = makeContext({ env: { METRICS_DB: db, ...LIMITS }, now: new Date('2027-01-01T00:00:00Z') });
-    await handleMetricsRequest(makeRequest(JSON.stringify({ a: 'panel-open', p: 'top', e: 'event_1@connpass.com' })), context);
-    await settle();
-    expect(readWrites).toHaveBeenCalledWith('2027-01-01');
-    expect(bind).not.toHaveBeenCalled();
-    expect(countWrite).not.toHaveBeenCalled();
-  });
-
-  it('行が上限に達していて書き換えなかったときは、その日の回数を進めない(1件への送信で1日の記録を止められない)', async () => {
-    stubApi();
-    const { db, run, countWrite } = makeDb({ dailyWrites: 10, changes: 0 });
+    const { db, run, countWrite } = makeDb({ changes: 0 });
     const { context, settle } = makeContext({ env: { METRICS_DB: db, ...LIMITS } });
     await handleMetricsRequest(makeRequest(JSON.stringify({ a: 'panel-open', p: 'top', e: 'event_1@connpass.com' })), context);
     await settle();

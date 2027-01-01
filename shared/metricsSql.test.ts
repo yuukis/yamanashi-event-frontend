@@ -16,8 +16,13 @@ function createDb(): DatabaseSync {
   return db;
 }
 
-function record(db: DatabaseSync, day: string, uid: string, rowCap = 3): number {
-  return Number(db.prepare(RECORD_METRIC_SQL).run(day, 'outbound', 'panel-button', uid, 'tech-mujin', rowCap).changes);
+// 記録したら、その日の回数も進める(受け口と同じ順番)
+function record(db: DatabaseSync, day: string, uid: string, { rowCap = 3, dailyBudget = 100 } = {}): number {
+  const changes = Number(db.prepare(RECORD_METRIC_SQL).run(day, 'outbound', 'panel-button', uid, 'tech-mujin', rowCap, dailyBudget).changes);
+  if (changes > 0) {
+    db.prepare(COUNT_DAILY_WRITE_SQL).run(day);
+  }
+  return changes;
 }
 
 function countOf(db: DatabaseSync, day: string, uid: string): number {
@@ -51,14 +56,23 @@ describe('RECORD_METRIC_SQL', () => {
   });
 });
 
-describe('READ_DAILY_WRITES_SQL・COUNT_DAILY_WRITE_SQL', () => {
-  it('その日に記録した回数を数え、日ごとに分ける', () => {
+describe('1日の上限', () => {
+  it('その日に記録した回数が上限に達したら、どの行も書き換えない。日が変われば、また記録できる', () => {
     const db = createDb();
-    expect(dailyWrites(db, '2027-01-02')).toBe(0);
-    db.prepare(COUNT_DAILY_WRITE_SQL).run('2027-01-02');
-    db.prepare(COUNT_DAILY_WRITE_SQL).run('2027-01-02');
-    db.prepare(COUNT_DAILY_WRITE_SQL).run('2027-01-03');
+    const limits = { rowCap: 10, dailyBudget: 3 };
+    expect(['a', 'b', 'c', 'd', 'a'].map((uid) => record(db, '2027-01-02', `event_${uid}@connpass.com`, limits))).toEqual([1, 1, 1, 0, 0]);
+    expect(dailyWrites(db, '2027-01-02')).toBe(3);
+    expect(countOf(db, '2027-01-02', 'event_d@connpass.com')).toBe(0);
+    expect(record(db, '2027-01-03', 'event_a@connpass.com', limits)).toBe(1);
+  });
+
+  it('行の上限に達して書き換えなかった送信では、その日の回数を進めない', () => {
+    const db = createDb();
+    const limits = { rowCap: 2, dailyBudget: 100 };
+    for (let i = 0; i < 10; i++) {
+      record(db, '2027-01-02', 'event_1@connpass.com', limits);
+    }
+    expect(countOf(db, '2027-01-02', 'event_1@connpass.com')).toBe(2);
     expect(dailyWrites(db, '2027-01-02')).toBe(2);
-    expect(dailyWrites(db, '2027-01-03')).toBe(1);
   });
 });

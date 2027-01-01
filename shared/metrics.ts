@@ -47,9 +47,11 @@ export function readMetricsLimits(env: MetricsEnv): MetricsLimits | null {
   return rowCap !== null && dailyBudget !== null ? { rowCap, dailyBudget } : null;
 }
 
-// 上限に達した行は書き換えない
+// その日の記録が1日の上限(?7)に達していなければ、行の回数を1つ進める。行の上限(?6)に達した行は書き換えない。
+// 1日の上限の確かめと書き込みを1つの文で行う
 export const RECORD_METRIC_SQL =
-  'INSERT INTO daily_counts (day, action, place, event_uid, group_key, count) VALUES (?1, ?2, ?3, ?4, ?5, 1) ' +
+  'INSERT INTO daily_counts (day, action, place, event_uid, group_key, count) ' +
+  'SELECT ?1, ?2, ?3, ?4, ?5, 1 WHERE COALESCE((SELECT writes FROM daily_budget WHERE day = ?1), 0) < ?7 ' +
   'ON CONFLICT (day, action, place, event_uid, group_key) DO UPDATE SET count = count + 1 WHERE count < ?6';
 
 // その日に記録した回数
@@ -256,7 +258,7 @@ export async function parseMetricsRequest(request: Request): Promise<MetricsRequ
   return metric ? { ok: true, metric } : { ok: false, status: 400 };
 }
 
-export function buildRecordMetricStatement(db: D1Database, metric: Metric, groupKey: string, now: Date, rowCap: number): D1PreparedStatement {
+export function buildRecordMetricStatement(db: D1Database, metric: Metric, groupKey: string, now: Date, { rowCap, dailyBudget }: MetricsLimits): D1PreparedStatement {
   return db.prepare(RECORD_METRIC_SQL).bind(
     formatMetricDay(now),
     metric.action,
@@ -265,12 +267,8 @@ export function buildRecordMetricStatement(db: D1Database, metric: Metric, group
     metric.eventUid ?? '',
     groupKey,
     rowCap,
+    dailyBudget,
   );
-}
-
-async function hasDailyBudget(db: D1Database, now: Date, dailyBudget: number): Promise<boolean> {
-  const row = await db.prepare(READ_DAILY_WRITES_SQL).bind(formatMetricDay(now)).first<{ writes: number }>();
-  return (row?.writes ?? 0) < dailyBudget;
 }
 
 // イベントに関わる操作は、実在するイベントのときだけ、そのコミュニティと一緒に記録する
@@ -289,11 +287,8 @@ async function recordMetric(db: D1Database, metric: Metric, context: MetricsCont
     console.error('metrics: METRICS_ROW_CAP and METRICS_DAILY_BUDGET must be positive integers');
     return;
   }
-  if (!(await hasDailyBudget(db, now, limits.dailyBudget))) {
-    return;
-  }
-  // 上限に達した行は書き換えない。書き換えなかったときは、その日の回数も進めない
-  const result = await buildRecordMetricStatement(db, metric, groupKey, now, limits.rowCap).run();
+  // どちらかの上限に達していて書き換えなかったときは、その日の回数も進めない
+  const result = await buildRecordMetricStatement(db, metric, groupKey, now, limits).run();
   if ((result.meta?.changes ?? 0) > 0) {
     await db.prepare(COUNT_DAILY_WRITE_SQL).bind(formatMetricDay(now)).run();
   }
