@@ -209,7 +209,7 @@ describe('SyncPage', () => {
   });
 
   it('tells once that the records were cleared, after reloading', async () => {
-    window.sessionStorage.setItem('yamanashi-event-hub.device-cleared', '1');
+    window.sessionStorage.setItem('yamanashi-event-hub.device-cleared', 'done');
     renderWithChakra(<SyncPage />);
 
     expect(await screen.findByText('この端末の記録を消しました')).toBeInTheDocument();
@@ -223,5 +223,13 @@ describe('SyncPage', () => {
 
     expect(screen.queryByRole('region', { name: 'この端末から送る' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'すべて消す' })).toBeEnabled();
+  });
+
+  it('tells that the avatars are left when they could not be deleted', async () => {
+    window.sessionStorage.setItem('yamanashi-event-hub.device-cleared', 'avatarsLeft');
+    renderWithChakra(<SyncPage />);
+
+    expect(await screen.findByText('もらった名刺の画像を消せませんでした')).toBeInTheDocument();
+    expect(screen.queryByText('この端末の記録を消しました')).not.toBeInTheDocument();
   });
 });

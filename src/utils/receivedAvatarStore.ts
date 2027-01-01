@@ -10,8 +10,23 @@ const STORE_NAME = 'received-card-avatars';
 
 // 一部のブラウザでは、開く・消す処理が成功も失敗も知らせないまま止まることがある。
 // ほかのタブ(古い版など)が開いたままで、消す処理が待ちになっているときも同じ。
-// 待ちきれないときは画像なしで続ける
-export const AVATAR_DB_TIMEOUT_MS = 2000;
+// 待たれると画面が止まる所(読む・消す)だけ、待ちきれないときは先へ進む。
+// 書き込みと片付けは、開き終わるまで待つ(諦めると受け取った名刺の画像が捨てられてしまう)
+export const AVATAR_READ_TIMEOUT_MS = 5000;
+export const AVATAR_DELETE_TIMEOUT_MS = 2000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise<T>((resolve) => {
+    const timeoutId = window.setTimeout(() => resolve(fallback), ms);
+    promise.then((value) => {
+      window.clearTimeout(timeoutId);
+      resolve(value);
+    }, () => {
+      window.clearTimeout(timeoutId);
+      resolve(fallback);
+    });
+  });
+}
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
@@ -19,25 +34,7 @@ function openDb(): Promise<IDBDatabase | null> {
   if (dbPromise) {
     return dbPromise;
   }
-  const opening = new Promise<IDBDatabase | null>((resolveOnce) => {
-    let isSettled = false;
-    const resolve = (db: IDBDatabase | null) => {
-      if (isSettled) {
-        // 待ちきれずに諦めたあとで開けたものは、使わずに閉じる
-        db?.close();
-        return;
-      }
-      isSettled = true;
-      window.clearTimeout(timeoutId);
-      resolveOnce(db);
-    };
-    const timeoutId = window.setTimeout(() => {
-      resolve(null);
-      // 次に使うときに開き直す
-      if (dbPromise === opening) {
-        dbPromise = null;
-      }
-    }, AVATAR_DB_TIMEOUT_MS);
+  dbPromise = new Promise((resolve) => {
     if (typeof indexedDB === 'undefined') {
       resolve(null);
       return;
@@ -65,8 +62,7 @@ function openDb(): Promise<IDBDatabase | null> {
       resolve(null);
     }
   });
-  dbPromise = opening;
-  return opening;
+  return dbPromise;
 }
 
 // 取引を1つ開いて action を流し、終わったら action が返した関数で結果を作る。失敗したら null
@@ -98,7 +94,7 @@ export async function putReceivedAvatar(key: string, dataUrl: string): Promise<v
 
 export async function getReceivedAvatars(keys: string[]): Promise<Map<string, string>> {
   const avatars = new Map<string, string>();
-  await run('readonly', (store) => {
+  const reading = run('readonly', (store) => {
     keys.forEach((key) => {
       const request = store.get(key);
       request.onsuccess = () => {
@@ -109,7 +105,8 @@ export async function getReceivedAvatars(keys: string[]): Promise<Map<string, st
     });
     return () => undefined;
   });
-  return avatars;
+  // 待ちきれないときは画像なし(頭文字)で出す。途中まで読めた分も使わない
+  return await withTimeout(reading.then(() => avatars), AVATAR_READ_TIMEOUT_MS, new Map<string, string>());
 }
 
 // もらったカードの一覧から消えたカード(消したもの・200枚を超えて消えたもの)の画像を消す
@@ -131,28 +128,26 @@ export async function pruneReceivedAvatars(keepKeys: string[]): Promise<void> {
   });
 }
 
-// 端末の記録をすべて消すとき(/sync)に、画像の置き場所ごと消す。
+// 端末の記録をすべて消すとき(/sync)に、画像の置き場所ごと消す。消し終わったら true。
 // この画面で開いたままの接続があると消せないので、先に閉じる。
-// ほかのタブが開いていると(blocked)、それが閉じたときに消える
-export async function deleteReceivedAvatarDb(): Promise<void> {
-  const db = dbPromise ? await dbPromise : null;
+// 失敗したとき・ほかのタブに待たされたとき(blocked)・待ちきれないときは false
+export async function deleteReceivedAvatarDb(): Promise<boolean> {
+  const db = dbPromise ? await withTimeout(dbPromise, AVATAR_DELETE_TIMEOUT_MS, null) : null;
   db?.close();
   dbPromise = null;
-  await new Promise<void>((resolve) => {
-    // 消す処理が知らせないまま止まっても、呼んだ側(読み込み直し)を待たせない
-    const timeoutId = window.setTimeout(resolve, AVATAR_DB_TIMEOUT_MS);
+  const deleting = new Promise<boolean>((resolve) => {
     if (typeof indexedDB === 'undefined') {
-      window.clearTimeout(timeoutId);
-      resolve();
+      resolve(true);
       return;
     }
     try {
       const request = indexedDB.deleteDatabase(DB_NAME);
-      request.onsuccess = () => resolve();
-      request.onerror = () => resolve();
-      request.onblocked = () => resolve();
+      request.onsuccess = () => resolve(true);
+      request.onerror = () => resolve(false);
+      request.onblocked = () => resolve(false);
     } catch {
-      resolve();
+      resolve(false);
     }
   });
+  return withTimeout(deleting, AVATAR_DELETE_TIMEOUT_MS, false);
 }

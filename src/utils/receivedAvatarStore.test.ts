@@ -26,28 +26,63 @@ describe('receivedAvatarStore when IndexedDB never answers', () => {
     return { store: await import('./receivedAvatarStore'), open };
   }
 
-  it('gives up waiting and goes on without avatars, then tries again next time', async () => {
-    const { store, open } = await loadWithSilentIndexedDB();
+  it('gives up reading and goes on without avatars', async () => {
+    const { store } = await loadWithSilentIndexedDB();
     const avatars = store.getReceivedAvatars(['AAAAAA']);
-    await vi.advanceTimersByTimeAsync(store.AVATAR_DB_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(store.AVATAR_READ_TIMEOUT_MS);
     await expect(avatars).resolves.toEqual(new Map());
-
-    void store.getReceivedAvatars(['AAAAAA']);
-    expect(open).toHaveBeenCalledTimes(2);
   });
 
-  it('does not keep the caller waiting when deleting never finishes', async () => {
+  it('keeps waiting to write, so a received avatar is not thrown away', async () => {
+    const { store } = await loadWithSilentIndexedDB();
+    let isDone = false;
+    void store.putReceivedAvatar('AAAAAA', 'data:image/jpeg;base64,/9j/').then(() => { isDone = true; });
+    await vi.advanceTimersByTimeAsync(store.AVATAR_READ_TIMEOUT_MS * 2);
+    expect(isDone).toBe(false);
+  });
+
+  it('tells that deleting did not finish, without keeping the caller waiting', async () => {
     const { store } = await loadWithSilentIndexedDB();
     const deleting = store.deleteReceivedAvatarDb();
-    await vi.advanceTimersByTimeAsync(store.AVATAR_DB_TIMEOUT_MS);
-    await expect(deleting).resolves.toBeUndefined();
+    await vi.advanceTimersByTimeAsync(store.AVATAR_DELETE_TIMEOUT_MS);
+    await expect(deleting).resolves.toBe(false);
   });
 
   it('does not keep the caller waiting when an opening in progress never finishes', async () => {
     const { store } = await loadWithSilentIndexedDB();
     void store.getReceivedAvatars(['AAAAAA']);
     const deleting = store.deleteReceivedAvatarDb();
-    await vi.advanceTimersByTimeAsync(store.AVATAR_DB_TIMEOUT_MS * 2);
-    await expect(deleting).resolves.toBeUndefined();
+    await vi.advanceTimersByTimeAsync(store.AVATAR_DELETE_TIMEOUT_MS * 2);
+    await expect(deleting).resolves.toBe(false);
+  });
+});
+
+describe('deleteReceivedAvatarDb', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  async function loadWithDeleteAnswering(event: 'onsuccess' | 'onerror' | 'onblocked') {
+    vi.stubGlobal('indexedDB', {
+      open: vi.fn(() => ({})),
+      deleteDatabase: vi.fn(() => {
+        const request: Record<string, (() => void) | undefined> = {};
+        queueMicrotask(() => request[event]?.());
+        return request;
+      }),
+    });
+    vi.resetModules();
+    return import('./receivedAvatarStore');
+  }
+
+  it('tells that deleting finished', async () => {
+    const store = await loadWithDeleteAnswering('onsuccess');
+    await expect(store.deleteReceivedAvatarDb()).resolves.toBe(true);
+  });
+
+  it.each(['onerror', 'onblocked'] as const)('tells that deleting did not finish (%s)', async (event) => {
+    const store = await loadWithDeleteAnswering(event);
+    await expect(store.deleteReceivedAvatarDb()).resolves.toBe(false);
   });
 });

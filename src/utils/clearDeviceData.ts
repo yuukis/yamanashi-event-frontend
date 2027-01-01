@@ -11,6 +11,12 @@ const CLEARED_FLAG_KEY = `${STORAGE_PREFIX}device-cleared`;
 // ほかのタブは★などを画面の中で覚えていて、次に保存するときに消した記録を書き戻してしまう
 const CLEARED_SIGNAL_KEY = `${STORAGE_PREFIX}device-cleared-signal`;
 
+// もらった名刺の画像を消しきれなかった印(localStorage)。残っているあいだは「すべて消す」を押せるままにし、
+// もう一度押すとやり直す
+const AVATARS_LEFT_KEY = `${STORAGE_PREFIX}avatars-left`;
+
+export type DeviceClearedResult = 'done' | 'avatarsLeft';
+
 function keysWithPrefix(storage: Storage): string[] {
   const keys: string[] = [];
   for (let i = 0; i < storage.length; i += 1) {
@@ -60,7 +66,7 @@ export function hasDeviceData(): boolean {
 }
 
 // 端末に残した記録をすべて消す。画面の中で覚えている値も古くなるので、呼んだ側で読み込み直す
-export async function clearDeviceData(): Promise<void> {
+export async function clearDeviceData(): Promise<DeviceClearedResult> {
   for (const getStorage of [() => window.localStorage, () => window.sessionStorage]) {
     try {
       // 設定で禁止されていると、読むだけでも失敗する
@@ -76,22 +82,30 @@ export async function clearDeviceData(): Promise<void> {
   } catch {
     // ほかのタブには伝わらない
   }
-  await deleteReceivedAvatarDb();
+  const result: DeviceClearedResult = await deleteReceivedAvatarDb() ? 'done' : 'avatarsLeft';
   try {
-    window.sessionStorage.setItem(CLEARED_FLAG_KEY, '1');
+    if (result === 'avatarsLeft') {
+      window.localStorage.setItem(AVATARS_LEFT_KEY, '1');
+    }
+  } catch {
+    // 押せるままにはならないが、知らせは出る
+  }
+  try {
+    window.sessionStorage.setItem(CLEARED_FLAG_KEY, result);
   } catch {
     // 知らせが出ないだけ
   }
+  return result;
 }
 
-// 消したあとの読み込み直しかを返し、印は消す(一度だけ知らせる)
-export function takeDeviceClearedFlag(): boolean {
+// 消したあとの読み込み直しなら、消しきれたかを返し、印は消す(一度だけ知らせる)
+export function takeDeviceClearedFlag(): DeviceClearedResult | null {
   try {
-    const isCleared = window.sessionStorage.getItem(CLEARED_FLAG_KEY) !== null;
+    const flag = window.sessionStorage.getItem(CLEARED_FLAG_KEY);
     window.sessionStorage.removeItem(CLEARED_FLAG_KEY);
-    return isCleared;
+    return flag === 'done' || flag === 'avatarsLeft' ? flag : null;
   } catch {
-    return false;
+    return null;
   }
 }
 

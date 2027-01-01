@@ -97,8 +97,17 @@ function SyncPage() {
 
   // 消したあとは読み込み直すので、知らせは読み込み直した画面で出す
   useEffect(() => {
-    if (takeDeviceClearedFlag()) {
+    const cleared = takeDeviceClearedFlag();
+    if (cleared === 'done') {
       toast({ title: 'この端末の記録を消しました', status: 'success', duration: 3000, isClosable: true });
+    } else if (cleared === 'avatarsLeft') {
+      toast({
+        title: 'もらった名刺の画像を消せませんでした',
+        description: 'ほかのタブを閉じてから、もう一度消してください。',
+        status: 'warning',
+        duration: null,
+        isClosable: true,
+      });
     }
   }, [toast]);
 

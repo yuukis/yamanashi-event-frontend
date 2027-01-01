@@ -1,11 +1,35 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearDeviceData, hasDeviceData, reloadWhenClearedElsewhere } from './clearDeviceData';
+import { clearDeviceData, hasDeviceData, reloadWhenClearedElsewhere, takeDeviceClearedFlag } from './clearDeviceData';
+import { deleteReceivedAvatarDb } from './receivedAvatarStore';
+
+vi.mock('./receivedAvatarStore', () => ({ deleteReceivedAvatarDb: vi.fn(async () => true) }));
 
 describe('clearDeviceData', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
     window.sessionStorage.clear();
+  });
+
+  it('tells once that everything was cleared', async () => {
+    window.localStorage.setItem('yamanashi-event-hub.intro-card.v1', '{}');
+
+    await expect(clearDeviceData()).resolves.toBe('done');
+    expect(hasDeviceData()).toBe(false);
+    expect(takeDeviceClearedFlag()).toBe('done');
+    expect(takeDeviceClearedFlag()).toBeNull();
+  });
+
+  it('keeps the clear button usable when the avatars could not be deleted', async () => {
+    vi.mocked(deleteReceivedAvatarDb).mockResolvedValueOnce(false);
+
+    await expect(clearDeviceData()).resolves.toBe('avatarsLeft');
+    expect(hasDeviceData()).toBe(true);
+    expect(takeDeviceClearedFlag()).toBe('avatarsLeft');
+
+    // もう一度消すと、やり直して印も消える
+    await expect(clearDeviceData()).resolves.toBe('done');
+    expect(hasDeviceData()).toBe(false);
   });
 
   it('leaves a signal for other tabs without keeping it', async () => {
@@ -22,7 +46,7 @@ describe('clearDeviceData', () => {
       throw new DOMException('denied', 'SecurityError');
     });
 
-    await expect(clearDeviceData()).resolves.toBeUndefined();
+    await expect(clearDeviceData()).resolves.toBe('done');
     expect(window.localStorage.getItem('yamanashi-event-hub.intro-card.v1')).toBeNull();
   });
 });
