@@ -4,7 +4,7 @@ import { Star, StarFill } from '@chakra-icons/bootstrap';
 import { PRESS_TRANSITION, REDUCED_MOTION, markPop, markRing, markSpark } from '../utils/animations';
 import { notifyEventMarked } from '../utils/markFeedback';
 
-type MarkButtonProps = Omit<IconButtonProps, 'aria-label' | 'icon' | 'onClick'> & {
+type MarkButtonProps = Omit<IconButtonProps, 'aria-label' | 'icon'> & {
   isMarked: boolean;
   // 読み上げの名前。付いているかどうかは aria-pressed で伝わるので、状態で変えない
   label?: string;
@@ -59,7 +59,7 @@ function MarkBurst({ onEnd }: { onEnd: () => void }) {
 }
 
 // 気になるイベントに付ける星。カード・詳細パネル・受け取った名刺で共通。
-export const MarkButton = forwardRef<MarkButtonProps, 'button'>(function MarkButton({ isMarked, label = '星', onToggle, variant, ...rest }, ref) {
+export const MarkButton = forwardRef<MarkButtonProps, 'button'>(function MarkButton({ isMarked, label = '星', onToggle, onClick, variant, ...rest }, ref) {
   // 印を付けた直後だけ弾ませる。開いたときから付いている印は動かさない。
   // 続けて押したときも最初から動かし直すため、回数を key にする。
   const [popCount, setPopCount] = useState(0);
@@ -78,13 +78,16 @@ export const MarkButton = forwardRef<MarkButtonProps, 'button'>(function MarkBut
                 overflow={'visible'}
                 transition={`${PRESS_TRANSITION}, background-color 150ms ease-out`}
                 sx={{ '&:active': { transform: 'scale(0.88)' }, [REDUCED_MOTION]: { '&:active': { transform: 'none' } } }}
-                onClick={() => {
+                // Tooltip で直接包むと、Tooltip が渡す onClick も届く。上書きせず、星の切り替えと一緒に呼ぶ
+                // (包むための span が要らないので、Tab の止まり先が増えず、説明もボタンに付く)
+                onClick={(event) => {
                   if (!isMarked) {
                     setPopCount((count) => count + 1);
                     notifyEventMarked();
                   }
                   setIsPopping(!isMarked);
                   onToggle();
+                  onClick?.(event);
                 }}
                 {...rest}
                 >

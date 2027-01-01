@@ -355,7 +355,7 @@ export function EventDetailActions({ d, isOnTint = false }: { d: EventCardData; 
           </Button>
         )}
         {/* カードの星と同じく、PC ではマウスを乗せると「星を付ける」「星を外す」と出す */}
-        <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
+        <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} isDisabled={!d.isDesktopScreenSize}>
           <MarkButton isMarked={d.isMarked}
                       boxSize={'12'}
                       variant={'outline'}

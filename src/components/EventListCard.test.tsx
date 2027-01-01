@@ -700,9 +700,16 @@ describe('詳細パネル', () => {
     const panel = await openDetail(upcoming.title);
     const star = within(panel).getByRole('button', { name: '星', pressed: false });
 
-    fireEvent.pointerEnter(star.parentElement!);
+    fireEvent.pointerEnter(star);
 
-    expect(await screen.findByRole('tooltip', { name: '星を付ける' })).toBeInTheDocument();
+    const tooltip = await screen.findByRole('tooltip', { name: '星を付ける' });
+    // ボタンを包む要素を挟まないので、Tab の止まり先は増えず、説明はボタン自身に付く
+    expect(star.parentElement).not.toHaveAttribute('tabindex');
+    expect(star).toHaveAttribute('aria-describedby', tooltip.id);
+
+    // Tooltip が渡す onClick があっても、星の切り替えは効く
+    fireEvent.click(star);
+    expect(within(panel).getByRole('button', { name: '星', pressed: true })).toBeInTheDocument();
   });
 
   it.each([
