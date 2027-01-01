@@ -63,6 +63,8 @@ API の「[ほかの地域で使う](https://github.com/yuukis/yamanashi-event-a
 
 ほかのサービスに置く場合は、`functions/` に当たる処理を別に用意する必要があります。
 
+サイトの使われ方（元ページへ移った回数など）を数える場合は、Cloudflare D1 をつなぎます。手順は [使われ方の計測](metrics.ja.md) にあります。つながなければ何も記録しません。
+
 ## 画面で書き換える箇所
 
 ### 1. `site.config.ts`

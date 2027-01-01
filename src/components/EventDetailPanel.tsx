@@ -8,6 +8,7 @@ import { EventImage, EventImageFrame } from './EventImage';
 import { EventDetailAbout, EventDetailActions, EventDetailInfo, EventDetailLinks, EventKeywords, EventShareAction, EventStatusBadge } from './EventDetailParts';
 import type { EventCardData } from './useEventBodyData';
 import { useSwipeDownToClose } from './useSwipeDownToClose';
+import { metricSurfaceProps } from '../utils/metrics';
 
 const PANEL_LABEL = 'イベントの詳細';
 const PANEL_WIDTH = '440px';
@@ -44,7 +45,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
         </Flex>
       </Box>
 
-      <Box flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
+      <Box flex={'1'} minH={0} overflowY={'auto'} overscrollBehavior={'contain'} {...metricSurfaceProps('panel', event)} px={{ base: '5', md: '7' }} pt={{ base: '1', md: '5' }} pb={'4'}>
         {event.image_url && !isImageFailed && (
           // 説明文が最初の画面に入るよう、画像は低めにおさえる
           <EventImageFrame href={d.event_url} h={{ base: '7.5rem', md: '10rem' }} mb={'4'} borderRadius={'lg'}>
@@ -75,6 +76,7 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
       </Box>
 
       <Box flexShrink={0}
+           {...metricSurfaceProps('panel', event)}
            px={{ base: '5', md: '7' }}
            pt={'3'}
            pb={'calc(1rem + env(safe-area-inset-bottom))'}

@@ -27,6 +27,7 @@ import { MarkButton } from './MarkButton';
 import { EventImage } from './EventImage';
 import { EventDetailPanel } from './EventDetailPanel';
 import { EventQuickMenu } from './EventQuickMenu';
+import { metricLinkProps, metricSurfaceProps, sendEventPageMetric } from '../utils/metrics';
 import { PRESS_TRANSITION, REDUCED_MOTION, ongoingDotPulse } from '../utils/animations';
 import { useEventBodyData, type EventBodyProps, type EventCardData } from './useEventBodyData';
 import { DayOfWeek } from './DayOfWeek';
@@ -178,7 +179,13 @@ export function OpenDetailButton({ d, triggerRef, borderRadius }: {
   borderRadius?: string;
 }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const pressHandlers = useLongPress(() => setIsMenuOpen(true), d.isDetailOpen ? d.closeDetail : d.openDetail);
+  const pressHandlers = useLongPress(() => {
+    sendEventPageMetric('menu-open', d.event);
+    setIsMenuOpen(true);
+  }, d.isDetailOpen ? d.closeDetail : () => {
+    sendEventPageMetric('panel-open', d.event);
+    d.openDetail();
+  });
 
   return (
     <>
@@ -213,6 +220,7 @@ function SourceLink({ d }: { d: EventCardData }) {
   return (
     <Link href={d.event_url}
           isExternal
+          {...metricLinkProps('direct')}
           aria-label={`${d.title} のイベントページを開く（新しいタブ）`}
           title={'イベントページを開く'}
           display={'inline-flex'}
@@ -290,6 +298,7 @@ export function EventListCard({ showGroupName = true, ...data }: EventListItemPr
                id={d.anchorId}
                role={'group'}
                data-event-card
+               {...metricSurfaceProps('card', d.event)}
                data-event-date={formatEventDateKey(d.start_date).replace(/-/g, '')}
                className={d.isHighlighted ? 'event-card-highlight' : undefined}
                scrollMarginTop={{ base: '4.5rem', md: '5.5rem' }}
@@ -604,6 +613,7 @@ export function EventListRow({ showGroupName = true, searchTerms, ...data }: Eve
                id={d.anchorId}
                role={'group'}
                data-event-card
+               {...metricSurfaceProps('card', d.event)}
                data-event-date={formatEventDateKey(d.start_date).replace(/-/g, '')}
                className={d.isHighlighted ? 'event-card-highlight' : undefined}
                scrollMarginTop={{ base: '4.5rem', md: '5.5rem' }}

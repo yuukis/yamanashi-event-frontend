@@ -21,6 +21,7 @@ import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
+import { metricSurfaceProps } from '../utils/metrics';
 
 const SHELF_FETCH_PER_PAGE = 50;
 const SHELF_FETCH_MAX_PAGES = 3;
@@ -41,7 +42,7 @@ function EventArticle({ event }: { event: EventWithGroup }) {
   return (
     // 本文はカードで囲まず、ページの主役の帯(EventBand)にのせる。
     // スマホでは下に固定する申し込み欄が帯の終わりになるので、下の余白はその有無と同じ判定で決める
-    <Box as={'article'} pb={d.isDesktopScreenSize ? '8' : '0'}>
+    <Box as={'article'} pb={d.isDesktopScreenSize ? '8' : '0'} {...metricSurfaceProps('event', event)}>
       <Grid templateColumns={{ base: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }}
             templateRows={{ md: 'auto 1fr' }}
             templateAreas={{
