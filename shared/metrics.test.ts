@@ -89,6 +89,14 @@ describe('parseMetricsRequest', () => {
     expect(await parseMetricsRequest(makeRequest(body, { origin: 'https://yamanashi-event.pages.dev' }))).toEqual({ ok: false, status: 403 });
   });
 
+  it('本番のサイトの URL 以外(*.pages.dev など)に届いたものは、Origin を偽っていても断る', async () => {
+    const body = JSON.stringify({ a: 'panel-open', p: 'top', e: 'event_1@connpass.com' });
+    for (const url of ['https://yamanashi-event-frontend.pages.dev/api/metrics', 'https://abc123.yamanashi-event-frontend.pages.dev/api/metrics', 'http://hub.yamanashi.dev/api/metrics']) {
+      const request = new Request(url, { method: 'POST', body, headers: { origin: SITE_ORIGIN } });
+      expect(await parseMetricsRequest(request)).toEqual({ ok: false, status: 403 });
+    }
+  });
+
   it('壊れた JSON や一覧にない操作は断る', async () => {
     expect(await parseMetricsRequest(makeRequest('{'))).toEqual({ ok: false, status: 400 });
     expect(await parseMetricsRequest(makeRequest('null'))).toEqual({ ok: false, status: 400 });
