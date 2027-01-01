@@ -97,6 +97,17 @@ describe('parseMetricsRequest', () => {
     }
   });
 
+  it('パスの書き方を変えたもの(末尾の /、% で書いた文字、大文字)は断る', async () => {
+    const body = JSON.stringify({ a: 'panel-open', p: 'top', e: 'event_1@connpass.com' });
+    for (const path of ['/api/metrics/', '/api/%6Detrics', '/api/metrics%2F', '/API/metrics', '//api/metrics', '/api/./metrics/']) {
+      const request = new Request(`${SITE_ORIGIN}${path}`, { method: 'POST', body, headers: { origin: SITE_ORIGIN } });
+      expect(await parseMetricsRequest(request), path).toEqual({ ok: false, status: 403 });
+    }
+    // クエリは受け口の動きに関わらないので、付いていても受ける
+    const withQuery = new Request(`${SITE_ORIGIN}/api/metrics?x=1`, { method: 'POST', body, headers: { origin: SITE_ORIGIN } });
+    expect(await parseMetricsRequest(withQuery)).toMatchObject({ ok: true });
+  });
+
   it('壊れた JSON や一覧にない操作は断る', async () => {
     expect(await parseMetricsRequest(makeRequest('{'))).toEqual({ ok: false, status: 400 });
     expect(await parseMetricsRequest(makeRequest('null'))).toEqual({ ok: false, status: 400 });

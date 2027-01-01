@@ -230,10 +230,12 @@ async function readBodyWithin(request: Request, maxBytes: number): Promise<Uint8
 // 受け取った内容を確かめ、記録してよい形にする。
 // ほかのサイトからの送信と、一覧にない操作・場所は断る。
 export async function parseMetricsRequest(request: Request): Promise<MetricsRequestResult> {
-  // 本番のサイトの URL に届き、本番のサイトのページから送られたものだけを受ける。
-  // Pages は本番を *.pages.dev でも配信するが、そちらに届いたものは数えない
+  // 本番のサイトの METRICS_PATH ちょうどに届き、本番のサイトのページから送られたものだけを受ける。
+  // Pages は本番を *.pages.dev でも配信するが、そちらに届いたものは数えない。
+  // パスも書き方を変えたもの(末尾の /、% で書いた文字など)は受けず、ゾーンの設定と同じ1つの URL に限る
   const siteOrigin = new URL(SITE_URL).origin;
-  if (new URL(request.url).origin !== siteOrigin || request.headers.get('origin') !== siteOrigin) {
+  const url = new URL(request.url);
+  if (url.origin !== siteOrigin || url.pathname !== METRICS_PATH || request.headers.get('origin') !== siteOrigin) {
     return { ok: false, status: 403 };
   }
   // HTTP/2・3 では Content-Length がないこともあるので、ないときも受け、読みながら大きさを数える
