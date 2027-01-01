@@ -4,6 +4,7 @@ import { FiExternalLink } from 'react-icons/fi';
 import { fetchEventDescription } from '../utils/api';
 import { takeDescriptionExcerpt } from '../utils/descriptionExcerpt';
 import { subscribeTextLayoutChange } from '../utils/textLayoutChange';
+import { metricLinkProps } from '../utils/metrics';
 
 // およそ6行ぶん。全部は見せず、続きは主催者のページで読んでもらう。
 const EXCERPT_MAX_H = 160;
@@ -104,6 +105,7 @@ export function EventDescriptionExcerpt({ eventUid, eventUrl, descriptionYear, d
       {hasMore && eventUrl && (
         <Link href={eventUrl}
               isExternal
+              {...metricLinkProps('more')}
               display={'inline-flex'}
               alignItems={'center'}
               gap={'1.5'}

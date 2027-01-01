@@ -8,6 +8,7 @@ import { copyEventLink } from '../utils/copyEventLink';
 import { formatEventPeriod, getEventCtaLabel } from '../utils/eventDetail';
 import { buildEventShareUrl, buildXShareUrl, isNativeShareSupported, shareEventViaNativeShare, toEventShareContext } from '../utils/share';
 import { notifyEventMarked } from '../utils/markFeedback';
+import { sendOutboundMetric } from '../utils/metrics';
 import type { EventCardData } from './useEventBodyData';
 
 type EventQuickMenuProps = {
@@ -69,7 +70,10 @@ export function EventQuickMenu({ d, isOpen, onClose, triggerRef }: EventQuickMen
                 renderItem('X(Twitter)でシェア', <FaXTwitter />, () => window.open(buildXShareUrl(toEventShareContext(d.event)))),
                 renderItem('リンクをコピー', <FiLink />, () => copyEventLink(buildEventShareUrl(d.event.uid), toast)),
               ]}
-            {d.event_url && renderItem(getEventCtaLabel(d.is_closed), <FiExternalLink />, () => window.open(d.event_url, '_blank', 'noopener'))}
+            {d.event_url && renderItem(getEventCtaLabel(d.is_closed), <FiExternalLink />, () => {
+              sendOutboundMetric('menu', 'button', d.event);
+              window.open(d.event_url, '_blank', 'noopener');
+            })}
           </Stack>
         </DrawerBody>
       </DrawerContent>

@@ -18,6 +18,7 @@ import {
 import { LuSparkles } from 'react-icons/lu';
 import { getEventSummary, startEventSummary, subscribeEventSummaries, updateEventSummary } from '../utils/eventSummaryStore';
 import { getEventDescriptionSummarizerStatus } from '../utils/summarizer';
+import { metricLinkProps } from '../utils/metrics';
 
 export const SummaryIcon = LuSparkles;
 
@@ -300,7 +301,7 @@ export function EventDescriptionSummary({
         <Text mt={'3'} fontSize={'xs'} color={'fg.subtle'}>
           {'ブラウザ内蔵のAIによる要約で、誤りを含むことがあります。日時・会場・参加費などは'}
           {eventUrl ? (
-            <Link href={eventUrl} isExternal color={'fg.teal'} textDecoration={'underline'}>元のページ</Link>
+            <Link href={eventUrl} isExternal {...metricLinkProps('summary')} color={'fg.teal'} textDecoration={'underline'}>元のページ</Link>
           ) : '元のページ'}
           でご確認ください。
         </Text>

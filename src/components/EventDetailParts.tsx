@@ -41,6 +41,7 @@ import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary'
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import type { EventCardData } from './useEventBodyData';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { metricLinkProps } from '../utils/metrics';
 
 // 一覧から開く詳細パネルと、共有リンクで開くイベントのページで、共通して使う部品。
 
@@ -316,6 +317,7 @@ function ConnpassSource({ href, isOnTint }: { href: string; isOnTint: boolean })
       情報元:
       <Link href={href}
             isExternal
+            {...metricLinkProps('source')}
             display={'inline-flex'}
             borderRadius={'md'}
             bg={'bg.logoStage'}
@@ -340,6 +342,7 @@ export function EventDetailActions({ d, isOnTint = false }: { d: EventCardData; 
         {d.event_url && (
           <Button as={'a'}
                   href={d.event_url}
+                  {...metricLinkProps('button')}
                   target={'_blank'}
                   rel={'noopener'}
                   flex={'1'}

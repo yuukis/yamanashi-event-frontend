@@ -30,6 +30,7 @@ import NotFound from './routes/NotFound.jsx'
 import AppTheme from './theme.tsx'
 import { colorModeManager } from './utils/colorMode'
 import { reloadWhenClearedElsewhere } from './utils/clearDeviceData'
+import { installOutboundLinkMetrics } from './utils/metrics'
 import { ChakraProvider } from '@chakra-ui/react'
 
 
@@ -127,6 +128,11 @@ const router = createBrowserRouter([
 import { FIRST_EVENT_YEAR } from './utils/site';
 
 reloadWhenClearedElsewhere()
+
+// ブログパーツはほかのサイトに埋め込まれ、本サイトの使われ方と混ざるので数えない(#158)
+if (!location.pathname.startsWith('/widget/')) {
+  installOutboundLinkMetrics()
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

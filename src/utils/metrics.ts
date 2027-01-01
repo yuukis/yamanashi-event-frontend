@@ -1,0 +1,93 @@
+import { getMetricPage, METRIC_LINKS, METRIC_SURFACES, normalizeMetric, type MetricAction, type MetricLink, type MetricSurface } from './metricsCatalog';
+import { SITE_URL } from './site';
+
+// 使われ方の計測(#158)を送る。受け口は functions/api/metrics.ts。
+// 個人に関わる情報は送らない。送るのは操作・場所と、イベントに関わる操作ではイベントの uid だけ
+// (コミュニティは受け口が uid から引く)。
+// 計測の失敗や遅れで、リンクや操作を妨げない(応答は待たず、例外も外に出さない)。
+
+const METRICS_ENDPOINT = '/api/metrics';
+
+// 本番のサイトでだけ送る。開発サーバーやプレビューの操作を、本番の数字に混ぜない
+function isMetricsEnabled(): boolean {
+  return window.location.origin === new URL(SITE_URL).origin;
+}
+
+export function sendMetric(input: { action: MetricAction; place: string; eventUid?: string | null }): void {
+  try {
+    const metric = normalizeMetric(input);
+    if (!metric || !isMetricsEnabled()) {
+      return;
+    }
+    const body = JSON.stringify({ a: metric.action, p: metric.place, e: metric.eventUid ?? undefined });
+    // リンクを押すとページを離れることがあるので、離れても届く方法で送る。
+    // 文字列で送ると text/plain になり、どのブラウザでも送れる(受け口は JSON として読む)
+    if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(METRICS_ENDPOINT, body)) {
+      return;
+    }
+    void fetch(METRICS_ENDPOINT, { method: 'POST', body, keepalive: true }).catch(() => {});
+  } catch {
+    // 計測できなくても何もしない
+  }
+}
+
+// イベントに関わる操作を、いま開いているページを場所として送る(パネルや長押しメニューを開いたとき)
+export function sendEventPageMetric(action: Extract<MetricAction, 'panel-open' | 'menu-open'>, event: { uid: string }): void {
+  sendMetric({ action, place: getMetricPage(window.location.pathname), eventUid: event.uid });
+}
+
+export function sendOutboundMetric(surface: MetricSurface, link: MetricLink, event: { uid: string }): void {
+  sendMetric({ action: 'outbound', place: `${surface}-${link}`, eventUid: event.uid });
+}
+
+// 元ページへのリンクに付ける印。リンクに data-metric-link を、それを囲む面(カード、パネル、
+// イベントのページ)に data-metric-surface とイベントの uid を付けておくと、
+// installOutboundLinkMetrics が押されたときに数える。
+export function metricLinkProps(link: MetricLink): { 'data-metric-link': MetricLink } {
+  return { 'data-metric-link': link };
+}
+
+export function metricSurfaceProps(surface: MetricSurface, event: { uid: string }) {
+  return {
+    'data-metric-surface': surface,
+    'data-metric-event': event.uid,
+  };
+}
+
+function isOneOf<T extends string>(list: readonly T[], value: string | undefined): value is T {
+  return value !== undefined && (list as readonly string[]).includes(value);
+}
+
+function handleLinkActivation(e: MouseEvent): void {
+  // 左クリック(Ctrl・Shift 付き、キーボードの Enter も click になる)と、中クリック
+  // 中クリックは auxclick で数える。古いブラウザは中クリックでも document に click を送るので、
+  // click は左ボタン(キーボードの Enter も 0)だけにして、二重に数えない
+  if (e.type === 'auxclick' ? e.button !== 1 : e.button !== 0) {
+    return;
+  }
+  const target = e.target;
+  if (!(target instanceof Element)) {
+    return;
+  }
+  const link = target.closest<HTMLElement>('[data-metric-link]');
+  const surface = link?.closest<HTMLElement>('[data-metric-surface]');
+  const linkName = link?.dataset.metricLink;
+  const surfaceName = surface?.dataset.metricSurface;
+  const uid = surface?.dataset.metricEvent;
+  if (!isOneOf(METRIC_LINKS, linkName) || !isOneOf(METRIC_SURFACES, surfaceName) || !uid) {
+    return;
+  }
+  sendOutboundMetric(surfaceName, linkName, { uid });
+}
+
+// 元ページへのリンクを、ページ全体で1か所で数える。部品ごとに onClick を付けずに済み、
+// 中クリックやキーボードで開いた場合も同じように数えられる。
+// 部品が伝播を止めても数えられるよう、捕捉の段階で受ける。右クリックのメニューから開いた場合は数えられない。
+export function installOutboundLinkMetrics(root: Document = document): () => void {
+  root.addEventListener('click', handleLinkActivation, true);
+  root.addEventListener('auxclick', handleLinkActivation, true);
+  return () => {
+    root.removeEventListener('click', handleLinkActivation, true);
+    root.removeEventListener('auxclick', handleLinkActivation, true);
+  };
+}
