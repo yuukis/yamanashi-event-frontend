@@ -694,6 +694,24 @@ describe('詳細パネル', () => {
     });
   });
 
+  it('PC では、パネルの星にもカードと同じ説明(「星を付ける」)を出す', async () => {
+    mockMatchMedia(true);
+    renderWithChakra(<Component event={upcoming} />);
+    const panel = await openDetail(upcoming.title);
+    const star = within(panel).getByRole('button', { name: '星', pressed: false });
+
+    fireEvent.pointerEnter(star);
+
+    const tooltip = await screen.findByRole('tooltip', { name: '星を付ける' });
+    // ボタンを包む要素を挟まないので、Tab の止まり先は増えず、説明はボタン自身に付く
+    expect(star.parentElement).not.toHaveAttribute('tabindex');
+    expect(star).toHaveAttribute('aria-describedby', tooltip.id);
+
+    // Tooltip が渡す onClick があっても、星の切り替えは効く
+    fireEvent.click(star);
+    expect(within(panel).getByRole('button', { name: '星', pressed: true })).toBeInTheDocument();
+  });
+
   it.each([
     ['会場名がなければ、住所を一度だけ出す', '山梨県甲府市丸の内1-1-1', undefined, '山梨県甲府市丸の内1-1-1'],
     ['県外でも、住所にある都道府県名は添えない', '東京都墨田区錦糸4-17-1', 'SUMIDA INNOVATION CORE', 'SUMIDA INNOVATION CORE'],

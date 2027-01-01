@@ -242,7 +242,7 @@ function CardActions({ d, showSourceLink, ...rest }: { d: EventCardData; showSou
     // スマホでは両方とも 44px の押せる範囲があり、それだけで間が空くので詰める
     <HStack spacing={{ base: '0', md: '3' }} position={'relative'} zIndex={1} flexShrink={0} mr={{ base: '-1.5', md: '0' }} my={{ base: '-1.5', md: '0' }} {...rest}>
       {showSourceLink && <SourceLink d={d} />}
-      <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} shouldWrapChildren isDisabled={!d.isDesktopScreenSize}>
+      <Tooltip label={d.attendanceMarkLabel} hasArrow fontSize={'xs'} isDisabled={!d.isDesktopScreenSize}>
         <MarkButton isMarked={d.isMarked}
                     size={'sm'}
                     boxSize={{ base: '2.75rem', md: '8' }}
