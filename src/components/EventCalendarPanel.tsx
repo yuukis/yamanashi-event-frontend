@@ -85,6 +85,7 @@ export function EventCalendarPanel({
                            errorMessage={errorMessage}
                            onDayActivate={(_dayEvents, dayKey) => jumpToAnchor(getEventDateAnchorId(dayKey))}
                            plainEmptyDays
+                           showMarks
                            />
         {isAtEarliestMonth && !isLoading && !errorMessage && (
           <Link href={buildYearArchivePath(archiveYear, archiveFilter)}

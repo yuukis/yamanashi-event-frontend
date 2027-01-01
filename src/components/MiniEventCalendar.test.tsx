@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { renderWithChakra } from '../test/test-utils';
 import { MiniEventCalendar } from './MiniEventCalendar';
 import { buildCalendarDays, buildEventsByDate } from '../utils/calendar';
+import { updateMarkedEventsData } from '../utils/markedEventsStore';
+import { EMPTY_MARKED_EVENTS_DATA, markEvent } from '../utils/markedEvents';
 
 const MONTH_START = new Date(2026, 0, 1);
 const TODAY_KEY = '2026-01-10';
@@ -184,5 +186,50 @@ describe('MiniEventCalendar', () => {
     expect(screen.getByText('日')).toBeInTheDocument();
     expect(screen.getByLabelText('1月10日 今日')).toBeInTheDocument();
     expect(screen.getAllByText(/^\d{1,2}$/)).toHaveLength(42);
+  });
+
+  describe('星を付けたイベントのある日', () => {
+    const calendarDays = buildCalendarDays(MONTH_START);
+    const marked = { uid: 'marked', title: '夜の勉強会', started_at: '2026-01-15T19:00:00+09:00' };
+    const other = { uid: 'other', title: '朝のもくもく会', started_at: '2026-01-15T10:00:00+09:00' };
+    const eventsByDate = buildEventsByDate([marked, other], calendarDays);
+
+    afterEach(() => {
+      updateMarkedEventsData(() => EMPTY_MARKED_EVENTS_DATA);
+    });
+
+    function renderCalendar(showMarks: boolean) {
+      updateMarkedEventsData(() => markEvent(EMPTY_MARKED_EVENTS_DATA, 'marked', new Date()));
+      renderWithChakra(
+        <MiniEventCalendar calendarDays={calendarDays}
+                            todayKey={TODAY_KEY}
+                            eventsByDate={eventsByDate}
+                            isLoading={false}
+                            errorMessage={''}
+                            showMarks={showMarks}
+                            />,
+      );
+    }
+
+    it('showMarks のときは、その日に星があることを伝え、説明では星を付けたイベントにだけ星を添える', async () => {
+      renderCalendar(true);
+
+      const dayCell = screen.getByLabelText('1月15日 イベントあり 星を付けたイベントあり');
+      fireEvent.focus(dayCell);
+
+      const markedLine = (await screen.findByText('夜の勉強会')).closest('p')!;
+      expect(within(markedLine).getByRole('img', { name: '星' })).toBeInTheDocument();
+      const otherLine = screen.getByText('朝のもくもく会').closest('p')!;
+      expect(within(otherLine).queryByRole('img', { name: '星' })).not.toBeInTheDocument();
+    });
+
+    it('showMarks を渡さない使い方(ブログパーツ)では、星を出さない', async () => {
+      renderCalendar(false);
+
+      const dayCell = screen.getByLabelText('1月15日 イベントあり');
+      fireEvent.focus(dayCell);
+      await screen.findByText('夜の勉強会');
+      expect(screen.queryByRole('img', { name: '星' })).not.toBeInTheDocument();
+    });
   });
 });
