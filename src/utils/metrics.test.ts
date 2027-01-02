@@ -134,9 +134,18 @@ describe('sendSurfaceMetric・sendMenuMetric・sendFilterMetric', () => {
     ]);
   });
 
-  it('イベントのページの表示は、来かたを場所にして送る', () => {
+  it('イベントのページの表示は、来かたを場所にして送る。直前のページで分けるのは、画面を読み込んで最初の1回だけ', () => {
+    const referrer = vi.spyOn(document, 'referrer', 'get').mockReturnValue('https://x.com/');
+    sendEventViewMetric(EVENT, true);
+    // 「戻る」で最初の画面に戻ったとき(最初のページの印が付いたまま)は、サイトの中での移動として数える
+    sendEventViewMetric(EVENT, true);
     sendEventViewMetric(EVENT, false);
-    expect(sentBodies(beacon)).toEqual([{ a: 'event-view', p: 'site', e: EVENT.uid }]);
+    referrer.mockRestore();
+    expect(sentBodies(beacon)).toEqual([
+      { a: 'event-view', p: 'external', e: EVENT.uid },
+      { a: 'event-view', p: 'site', e: EVENT.uid },
+      { a: 'event-view', p: 'site', e: EVENT.uid },
+    ]);
   });
 });
 

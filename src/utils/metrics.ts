@@ -87,10 +87,17 @@ export function getEventViewSource(isFirstPage: boolean, referrer: string = docu
   }
 }
 
+// 画面を読み込んでから、イベントのページの表示をもう数えたか。
+// react-router は、「戻る」で最初の画面に戻ったときも location.key を 'default' にするので、
+// 直前のページで分けるのは、画面を読み込んで最初の1回だけにする(2回目からはサイトの中での移動)
+let hasCountedEventView = false;
+
 // イベントのページを表示したとき。isFirstPage は、画面を読み込んで最初に表示したページか
 export function sendEventViewMetric(event: { uid: string }, isFirstPage: boolean): void {
   try {
-    sendMetric({ action: 'event-view', place: getEventViewSource(isFirstPage), eventUid: event.uid });
+    const source = getEventViewSource(isFirstPage && !hasCountedEventView);
+    hasCountedEventView = true;
+    sendMetric({ action: 'event-view', place: source, eventUid: event.uid });
   } catch {
     // 計測できなくても何もしない
   }
