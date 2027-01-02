@@ -9,7 +9,7 @@ vi.mock('./site', async (importOriginal) => ({
   },
 }));
 
-import { installOutboundLinkMetrics, metricLinkProps, metricSurfaceProps, sendEventPageMetric, sendFilterMetric, sendMenuMetric, sendMetric, sendSurfaceMetric } from './metrics';
+import { installOutboundLinkMetrics, metricLinkProps, metricSurfaceProps, getEventViewSource, sendEventPageMetric, sendEventViewMetric, sendFilterMetric, sendMenuMetric, sendMetric, sendSurfaceMetric } from './metrics';
 
 const EVENT = { uid: 'event_1@connpass.com' };
 
@@ -132,6 +132,34 @@ describe('sendSurfaceMetric・sendMenuMetric・sendFilterMetric', () => {
       { a: 'share', p: 'menu-native', e: EVENT.uid },
       { a: 'filter', p: 'year-area' },
     ]);
+  });
+
+  it('イベントのページの表示は、来かたを場所にして送る', () => {
+    sendEventViewMetric(EVENT, false);
+    expect(sentBodies(beacon)).toEqual([{ a: 'event-view', p: 'site', e: EVENT.uid }]);
+  });
+});
+
+describe('getEventViewSource', () => {
+  const origin = window.location.origin;
+
+  it('直前のページが、このサイトのブログパーツなら widget、ほかのページなら site', () => {
+    expect(getEventViewSource(true, `${origin}/widget/calendar?embed=1`)).toBe('widget');
+    expect(getEventViewSource(true, `${origin}/card/view#abc`)).toBe('site');
+    expect(getEventViewSource(true, `${origin}/`)).toBe('site');
+  });
+
+  it('ほかのサイトから来たときや、直前のページが分からないときは external', () => {
+    expect(getEventViewSource(true, 'https://x.com/')).toBe('external');
+    expect(getEventViewSource(true, 'https://www.google.com/')).toBe('external');
+    expect(getEventViewSource(true, '')).toBe('external');
+    // 同じ名前のパスでも、ほかのサイトのものは widget にしない
+    expect(getEventViewSource(true, 'https://example.com/widget/calendar')).toBe('external');
+  });
+
+  it('画面を読み込み直さずに移ってきたときは、直前のページにかかわらず site', () => {
+    expect(getEventViewSource(false, 'https://x.com/')).toBe('site');
+    expect(getEventViewSource(false, '')).toBe('site');
   });
 });
 

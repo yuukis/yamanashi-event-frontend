@@ -65,6 +65,37 @@ export function sendMenuMetric(action: Extract<MetricAction, 'mark' | 'share'>, 
   sendMetric({ action, place: shareMethod ? `menu-${shareMethod}` : 'menu', eventUid: event.uid });
 }
 
+export type EventViewSource = 'external' | 'widget' | 'site';
+
+// イベントのページへの来かた。送るのは分類の名前だけで、直前のページの URL は送らない。
+// - site: このサイトのほかのページから来た(画面を読み込み直さずに移ってきた場合も)
+// - widget: ブログパーツ(/widget/…)から来た。ブログパーツはほかのサイトに埋め込まれていても、中身はこのサイトのページ
+// - external: ほかのサイト(X・検索など)から来た、またはブックマークなどで直接開いた。
+//   直前のページを送らない設定のブラウザも、ここに入る
+export function getEventViewSource(isFirstPage: boolean, referrer: string = document.referrer): EventViewSource {
+  if (!isFirstPage) {
+    return 'site';
+  }
+  try {
+    const url = new URL(referrer);
+    if (url.origin !== window.location.origin) {
+      return 'external';
+    }
+    return url.pathname.startsWith('/widget/') ? 'widget' : 'site';
+  } catch {
+    return 'external';
+  }
+}
+
+// イベントのページを表示したとき。isFirstPage は、画面を読み込んで最初に表示したページか
+export function sendEventViewMetric(event: { uid: string }, isFirstPage: boolean): void {
+  try {
+    sendMetric({ action: 'event-view', place: getEventViewSource(isFirstPage), eventUid: event.uid });
+  } catch {
+    // 計測できなくても何もしない
+  }
+}
+
 // 絞り込んだとき(外したときは送らない)
 export function sendFilterMetric(page: 'top' | 'year', kind: MetricFilterKind): void {
   sendMetric({ action: 'filter', place: `${page}-${kind}` });

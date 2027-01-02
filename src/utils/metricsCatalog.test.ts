@@ -34,6 +34,15 @@ describe('normalizeMetric', () => {
     expect(normalizeMetric({ action: 'mark', place: 'card' })).toBeNull();
   });
 
+  it('イベントのページの表示は、来かたを場所にし、イベントを付ける', () => {
+    const uid = 'event_1@connpass.com';
+    for (const place of ['external', 'widget', 'site']) {
+      expect(normalizeMetric({ action: 'event-view', place, eventUid: uid })).toEqual({ action: 'event-view', place, eventUid: uid });
+    }
+    expect(normalizeMetric({ action: 'event-view', place: 'landing', eventUid: uid })).toBeNull();
+    expect(normalizeMetric({ action: 'event-view', place: 'site' })).toBeNull();
+  });
+
   it('絞り込み・カレンダー・通知は、イベントを付けずに記録する', () => {
     expect(normalizeMetric({ action: 'filter', place: 'top-group' })).toEqual({ action: 'filter', place: 'top-group', eventUid: null });
     expect(normalizeMetric({ action: 'filter', place: 'year-marked', eventUid: 'event_1@connpass.com' }))

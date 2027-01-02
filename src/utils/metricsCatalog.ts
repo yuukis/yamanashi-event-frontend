@@ -89,6 +89,8 @@ export const METRIC_ACTIONS = {
   map: { places: DETAIL_PLACES, withEvent: true },
   // 「AIで要約」を押した。場所は押した面
   summary: { places: DETAIL_PLACES, withEvent: true },
+  // イベントのページ(/event/…)を表示した。場所は来かた(getEventViewSource)
+  'event-view': { places: ['external', 'widget', 'site'], withEvent: true },
   // 絞り込んだ(外したときは数えない)。場所は「ページ-種類」(例: top-group)
   filter: { places: FILTER_PLACES, withEvent: false },
   // カレンダー。ヘッダーのカレンダーを開いた・日付を押した・外部カレンダーへの登録を開いた、トップの横の欄の日付を押した
