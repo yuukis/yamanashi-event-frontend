@@ -21,7 +21,7 @@ import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
-import { metricSurfaceProps, sendEventViewMetric } from '../utils/metrics';
+import { endFirstPageForMetrics, metricSurfaceProps, sendEventViewMetric } from '../utils/metrics';
 
 const SHELF_FETCH_PER_PAGE = 50;
 const SHELF_FETCH_MAX_PAGES = 3;
@@ -296,6 +296,8 @@ function Event() {
       sendEventViewMetric({ uid: viewedUid }, isFirstPageRef.current);
     }
   }, [viewedUid]);
+  // ページを離れたら(別のイベントへ移ったときも)、読み込みが終わる前でも最初のページは終わりにする
+  useEffect(() => endFirstPageForMetrics, [uid]);
 
   const title = state.status === 'ready' ? state.event.title : null;
   useEffect(() => {

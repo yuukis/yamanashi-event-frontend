@@ -9,7 +9,7 @@ vi.mock('./site', async (importOriginal) => ({
   },
 }));
 
-import { installOutboundLinkMetrics, metricLinkProps, metricSurfaceProps, getEventViewSource, sendEventPageMetric, sendEventViewMetric, sendFilterMetric, sendMenuMetric, sendMetric, sendSurfaceMetric } from './metrics';
+import { installOutboundLinkMetrics, metricLinkProps, metricSurfaceProps, endFirstPageForMetrics, getEventViewSource, sendEventPageMetric, sendEventViewMetric, sendFilterMetric, sendMenuMetric, sendMetric, sendSurfaceMetric, withWidgetPreviewMark } from './metrics';
 
 const EVENT = { uid: 'event_1@connpass.com' };
 
@@ -48,6 +48,12 @@ describe('sendMetric', () => {
     sendMetric({ action: 'outbound', place: 'card-direct', eventUid: EVENT.uid });
     expect(beacon).toHaveBeenCalledWith('/api/metrics', expect.any(String));
     expect(sentBodies(beacon)).toEqual([{ a: 'outbound', p: 'card-direct', e: EVENT.uid }]);
+  });
+
+  it('自動で操作されているブラウザからは送らない', () => {
+    vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon, webdriver: true });
+    sendMetric({ action: 'panel-open', place: 'top', eventUid: EVENT.uid });
+    expect(beacon).not.toHaveBeenCalled();
   });
 
   it('本番のサイトでなければ送らない(開発サーバーやプレビューの操作を混ぜない)', () => {
@@ -134,15 +140,21 @@ describe('sendSurfaceMetric・sendMenuMetric・sendFilterMetric', () => {
     ]);
   });
 
-  it('イベントのページの表示は、来かたを場所にして送る。直前のページで分けるのは、画面を読み込んで最初の1回だけ', () => {
+  // 最初のページの扱いは、モジュールの中に1回だけ残る。そのため、ここでは順に確かめる
+  it('イベントのページの表示は、来かたを場所にして送る。直前のページで分けるのは、最初のページの最初の1回だけ', () => {
     const referrer = vi.spyOn(document, 'referrer', 'get').mockReturnValue('https://x.com/');
+    const navigation = vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ type: 'reload' } as PerformanceNavigationTiming]);
+    // 再読み込み・「戻る」で画面が開かれたときは、外から来たことにしない
     sendEventViewMetric(EVENT, true);
-    // 「戻る」で最初の画面に戻ったとき(最初のページの印が付いたまま)は、サイトの中での移動として数える
-    sendEventViewMetric(EVENT, true);
+    navigation.mockReturnValue([{ type: 'navigate' } as PerformanceNavigationTiming]);
     sendEventViewMetric(EVENT, false);
+    // 最初のページを離れたあとは、最初のページの印が付いていても(「戻る」で最初の画面に戻ったとき)サイトの中での移動
+    endFirstPageForMetrics();
+    sendEventViewMetric(EVENT, true);
     referrer.mockRestore();
+    navigation.mockRestore();
     expect(sentBodies(beacon)).toEqual([
-      { a: 'event-view', p: 'external', e: EVENT.uid },
+      { a: 'event-view', p: 'site', e: EVENT.uid },
       { a: 'event-view', p: 'site', e: EVENT.uid },
       { a: 'event-view', p: 'site', e: EVENT.uid },
     ]);
@@ -164,6 +176,12 @@ describe('getEventViewSource', () => {
     expect(getEventViewSource(true, '')).toBe('external');
     // 同じ名前のパスでも、ほかのサイトのものは widget にしない
     expect(getEventViewSource(true, 'https://example.com/widget/calendar')).toBe('external');
+  });
+
+  it('このサイトの中のブログパーツのプレビューから来たときは site', () => {
+    expect(getEventViewSource(true, `${origin}${withWidgetPreviewMark('/widget/calendar')}`)).toBe('site');
+    expect(getEventViewSource(true, `${origin}${withWidgetPreviewMark('/widget/events?limit=5')}`)).toBe('site');
+    expect(withWidgetPreviewMark('/widget/events?limit=5')).toBe('/widget/events?limit=5&preview=1');
   });
 
   it('画面を読み込み直さずに移ってきたときは、直前のページにかかわらず site', () => {

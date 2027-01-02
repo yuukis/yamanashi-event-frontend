@@ -8,9 +8,10 @@ import { SITE_URL } from './site';
 
 const METRICS_ENDPOINT = '/api/metrics';
 
-// 本番のサイトでだけ送る。開発サーバーやプレビューの操作を、本番の数字に混ぜない
+// 本番のサイトでだけ送る。開発サーバーやプレビューの操作を、本番の数字に混ぜない。
+// 自動で操作されているブラウザ(navigator.webdriver)からも送らない
 function isMetricsEnabled(): boolean {
-  return window.location.origin === new URL(SITE_URL).origin;
+  return window.location.origin === new URL(SITE_URL).origin && !navigator.webdriver;
 }
 
 export function sendMetric(input: { action: MetricAction; place: string; eventUid?: string | null }): void {
@@ -69,7 +70,8 @@ export type EventViewSource = 'external' | 'widget' | 'site';
 
 // イベントのページへの来かた。送るのは分類の名前だけで、直前のページの URL は送らない。
 // - site: このサイトのほかのページから来た(画面を読み込み直さずに移ってきた場合も)
-// - widget: ブログパーツ(/widget/…)から来た。ブログパーツはほかのサイトに埋め込まれていても、中身はこのサイトのページ
+// - widget: ブログパーツ(/widget/…)から来た。ブログパーツはほかのサイトに埋め込まれていても、中身はこのサイトのページ。
+//   このサイトの中で見せるプレビュー(withWidgetPreviewMark の印つき)から来たものは site にする
 // - external: ほかのサイト(X・検索など)から来た、またはブックマークなどで直接開いた。
 //   直前のページを送らない設定のブラウザも、ここに入る
 export function getEventViewSource(isFirstPage: boolean, referrer: string = document.referrer): EventViewSource {
@@ -81,22 +83,47 @@ export function getEventViewSource(isFirstPage: boolean, referrer: string = docu
     if (url.origin !== window.location.origin) {
       return 'external';
     }
-    return url.pathname.startsWith('/widget/') ? 'widget' : 'site';
+    return url.pathname.startsWith('/widget/') && !url.searchParams.has(WIDGET_PREVIEW_PARAM) ? 'widget' : 'site';
   } catch {
     return 'external';
   }
 }
 
-// 画面を読み込んでから、イベントのページの表示をもう数えたか。
+const WIDGET_PREVIEW_PARAM = 'preview';
+
+// このサイトの中で見せるブログパーツのプレビューの URL に付ける印。
+// プレビューから開いたイベントのページを、ほかのサイトに埋め込まれたブログパーツから来たものと分ける
+export function withWidgetPreviewMark(path: string): string {
+  const url = new URL(path, window.location.origin);
+  url.searchParams.set(WIDGET_PREVIEW_PARAM, '1');
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+// 画面が「戻る・進む」や再読み込みで開かれたか。そのときの直前のページは、最初に来たときのものなので使わない
+function isRevisitNavigation(): boolean {
+  try {
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    return entry?.type === 'back_forward' || entry?.type === 'reload';
+  } catch {
+    return false;
+  }
+}
+
+// 画面を読み込んで最初のページを、もう数えたか、離れたか。
 // react-router は、「戻る」で最初の画面に戻ったときも location.key を 'default' にするので、
-// 直前のページで分けるのは、画面を読み込んで最初の1回だけにする(2回目からはサイトの中での移動)
-let hasCountedEventView = false;
+// 直前のページで分けるのは、最初のページの最初の1回だけにする(そのあとはサイトの中での移動)
+let isFirstPageOver = false;
+
+// 最初のページを離れたときに呼ぶ(読み込み中に離れて数えなかった場合も、最初の1回は終わりにする)
+export function endFirstPageForMetrics(): void {
+  isFirstPageOver = true;
+}
 
 // イベントのページを表示したとき。isFirstPage は、画面を読み込んで最初に表示したページか
 export function sendEventViewMetric(event: { uid: string }, isFirstPage: boolean): void {
   try {
-    const source = getEventViewSource(isFirstPage && !hasCountedEventView);
-    hasCountedEventView = true;
+    const source = getEventViewSource(isFirstPage && !isFirstPageOver && !isRevisitNavigation());
+    isFirstPageOver = true;
     sendMetric({ action: 'event-view', place: source, eventUid: event.uid });
   } catch {
     // 計測できなくても何もしない

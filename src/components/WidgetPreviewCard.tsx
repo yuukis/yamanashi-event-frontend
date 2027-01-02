@@ -5,6 +5,7 @@ import { CopySnippetBlock } from './CopySnippetBlock';
 import { useWidgetIframeAutoHeight, WIDGET_RESIZE_MESSAGE_TYPE } from '../utils/widgetResize';
 import { SITE_URL as SITE_ORIGIN } from '../utils/site';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { withWidgetPreviewMark } from '../utils/metrics';
 
 function escapeHtmlAttribute(value: string): string {
   return value
@@ -115,7 +116,7 @@ export function WidgetPreviewCard({
              >
           <Box bg={'white'} borderRadius={'md'} overflow={'hidden'} shadow={'xs'}>
             <iframe ref={iframeRef}
-                    src={previewPath}
+                    src={withWidgetPreviewMark(previewPath)}
                     title={iframeTitle}
                     loading={'lazy'}
                     style={{ width: '100%', height: fixedHeight, border: 0, display: 'block' }}
