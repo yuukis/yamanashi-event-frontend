@@ -49,6 +49,7 @@ import { ICAL_URL, NOTIFY_ORIGIN, PREFECTURE_NAME, REGION_NAME, SITE_NAME, SITE_
 import { buildCurrentYearArchivePath, buildYearArchivePath, getYearBeforeLoadedEvents } from '../utils/yearArchive';
 import type { ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
+import { sendFilterMetric } from '../utils/metrics';
 
 const FUTURE_EVENTS_TITLE_ID = 'future-events-title';
 const PAST_EVENTS_TITLE_ID = 'past-events-title';
@@ -236,6 +237,9 @@ function Root() {
   }, [pendingJumpAnchorId, isPastExpanded]);
 
   const handleKeywordSelect = (keyword: string | null) => {
+    if (keyword) {
+      sendFilterMetric('top', 'keyword');
+    }
     updateFilterParams((current) => replacePickedFilter(current, keyword ? { keyword } : {}));
   };
   const handleKeywordClick = (keyword: string) => {
@@ -243,14 +247,23 @@ function Root() {
   };
 
   const handleGroupSelect = (group: string | null) => {
+    if (group) {
+      sendFilterMetric('top', 'group');
+    }
     updateFilterParams((current) => replacePickedFilter(current, group ? { group } : {}));
   };
 
   const handleAreaSelect = (area: string | null) => {
+    if (area) {
+      sendFilterMetric('top', 'area');
+    }
     updateFilterParams((current) => replacePickedFilter(current, area ? { area } : {}));
   };
 
   const handleMarkedOnlyToggle = () => {
+    if (!isMarkedOnly) {
+      sendFilterMetric('top', 'marked');
+    }
     updateFilterParams(toggleMarkedFilter);
   };
 

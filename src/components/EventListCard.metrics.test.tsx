@@ -5,7 +5,7 @@ import { makeEvent } from '../test/fixtures';
 import { EventListCard } from './EventListCard';
 import { closeEventDetail, getOpenEventDetailUid } from '../utils/eventDetailStore';
 import { fetchEventDescription } from '../utils/api';
-import { sendEventPageMetric, sendOutboundMetric } from '../utils/metrics';
+import { sendEventPageMetric, sendMenuMetric, sendOutboundMetric, sendSurfaceMetric } from '../utils/metrics';
 
 // 使われ方の計測(#158)が、カード・詳細パネル・長押しメニューのどこで送られるか
 
@@ -28,6 +28,8 @@ vi.mock('../utils/metrics', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/metrics')>()),
   sendEventPageMetric: vi.fn(),
   sendOutboundMetric: vi.fn(),
+  sendSurfaceMetric: vi.fn(),
+  sendMenuMetric: vi.fn(),
 }));
 
 const event = makeEvent({
@@ -40,6 +42,16 @@ const event = makeEvent({
 });
 
 const getCardButton = () => screen.getByRole('button', { name: `${event.title} の詳細を見る` });
+
+// sendSurfaceMetric が呼ばれた時点で、押した要素がどの面の中にあったか(メニューは押すとすぐ閉じて消えるので、呼ばれたときに調べる)
+let sentSurfaces: { action: string; surface: string | undefined; shareMethod?: string }[] = [];
+function recordSentSurfaces() {
+  sentSurfaces = [];
+  vi.mocked(sendSurfaceMetric).mockImplementation((action, target, shareMethod) => {
+    const surface = target instanceof Element ? target.closest<HTMLElement>('[data-metric-surface]')?.dataset.metricSurface : undefined;
+    sentSurfaces.push({ action, surface, ...(shareMethod ? { shareMethod } : {}) });
+  });
+}
 
 // 元ページへのリンクが、どの面のどのリンクとして数えられるか(数える処理は src/utils/metrics.ts)
 function metricOf(link: HTMLElement) {
@@ -98,6 +110,31 @@ describe('使われ方の計測', () => {
       .toEqual({ link: 'source', surface: 'panel', uid: event.uid });
   });
 
+  it('カードの星は、付けたときだけカードの星として数える', () => {
+    mockMatchMedia(true);
+    renderWithChakra(<EventListCard event={event} />);
+    recordSentSurfaces();
+    const star = screen.getByRole('button', { name: '星' });
+
+    fireEvent.click(star);
+    fireEvent.click(star);
+    expect(sentSurfaces).toEqual([{ action: 'mark', surface: 'card' }]);
+  });
+
+  it('詳細パネルのシェアは、パネルのシェアとして方法と一緒に数える', async () => {
+    mockMatchMedia(true);
+    const windowOpenSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    recordSentSurfaces();
+    renderWithChakra(<EventListCard event={event} />);
+    fireEvent.click(getCardButton());
+    const panel = await screen.findByRole('dialog', { name: 'イベントの詳細' });
+
+    fireEvent.click(within(panel).getByRole('button', { name: 'シェア' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'X(Twitter)でシェア' }));
+    expect(sentSurfaces).toEqual([{ action: 'share', surface: 'panel', shareMethod: 'x' }]);
+    expect(windowOpenSpy).toHaveBeenCalled();
+  });
+
   describe('長押しのメニュー', () => {
     const touch = { pointerType: 'touch', isPrimary: true, clientX: 10, clientY: 10 };
 
@@ -122,6 +159,20 @@ describe('使われ方の計測', () => {
       expect(windowOpenSpy).toHaveBeenCalledWith(event.event_url, '_blank', 'noopener');
       // 長押しはパネルを開いたことにしない
       expect(sendEventPageMetric).not.toHaveBeenCalledWith('panel-open', expect.anything());
+    });
+
+    it('星を付けたときと、シェアしたときに、長押しメニューのものとして数える', () => {
+      vi.spyOn(window, 'open').mockImplementation(() => null);
+      renderWithChakra(<EventListCard event={event} />);
+      fireEvent.pointerDown(getCardButton(), touch);
+      act(() => { vi.advanceTimersByTime(500); });
+      const menu = screen.getByRole('dialog');
+
+      fireEvent.click(within(menu).getByRole('button', { name: /星を付ける/ }));
+      expect(sendMenuMetric).toHaveBeenCalledWith('mark', event);
+
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'X(Twitter)でシェア' }));
+      expect(sendMenuMetric).toHaveBeenCalledWith('share', event, 'x');
     });
   });
 });

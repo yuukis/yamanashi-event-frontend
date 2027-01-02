@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import {
   Badge,
   Box,
@@ -41,7 +41,7 @@ import { EventDescriptionSummary, SummaryIcon } from './EventDescriptionSummary'
 import { useEventSummarizerSupport } from './useEventSummarizerSupport';
 import type { EventCardData } from './useEventBodyData';
 import { VOICE_HEADING_PROPS } from '../voiceText';
-import { metricLinkProps } from '../utils/metrics';
+import { metricLinkProps, sendSurfaceMetric } from '../utils/metrics';
 
 // 一覧から開く詳細パネルと、共有リンクで開くイベントのページで、共通して使う部品。
 
@@ -55,10 +55,11 @@ function InfoRow({ icon, children, action }: { icon: IconType; children: ReactNo
   );
 }
 
-function ActionLink({ href, isExternal = false, children }: { href: string; isExternal?: boolean; children: ReactNode }) {
+function ActionLink({ href, isExternal = false, onClick, children }: { href: string; isExternal?: boolean; onClick?: MouseEventHandler<HTMLAnchorElement>; children: ReactNode }) {
   return (
     <Link href={href}
           isExternal={isExternal}
+          onClick={onClick}
           flexShrink={0}
           fontSize={'sm'}
           lineHeight={'6'}
@@ -140,16 +141,16 @@ export function EventShareAction({ d }: { d: EventCardData }) {
 
   // スマホでは端末の共有画面を直接出す。そこから X もリンクのコピーも選べる。
   if (!d.isDesktopScreenSize && isNativeShareSupported()) {
-    return <IconButton {...buttonProps} onClick={() => shareEventViaNativeShare(d.event, toast)} />;
+    return <IconButton {...buttonProps} onClick={(e) => { sendSurfaceMetric('share', e.currentTarget, 'native'); void shareEventViaNativeShare(d.event, toast); }} />;
   }
   return (
     <Menu placement={'bottom-end'} isLazy>
       <MenuButton as={IconButton} {...buttonProps} />
       <MenuList fontSize={'sm'} zIndex={'popover'}>
-        <MenuItem icon={<FaXTwitter />} onClick={() => window.open(buildXShareUrl(toEventShareContext(d.event)))}>
+        <MenuItem icon={<FaXTwitter />} onClick={(e) => { sendSurfaceMetric('share', e.currentTarget, 'x'); window.open(buildXShareUrl(toEventShareContext(d.event))); }}>
           X(Twitter)でシェア
         </MenuItem>
-        <MenuItem icon={<FiLink />} onClick={() => copyEventLink(buildEventShareUrl(d.event.uid), toast)}>
+        <MenuItem icon={<FiLink />} onClick={(e) => { sendSurfaceMetric('share', e.currentTarget, 'copy'); void copyEventLink(buildEventShareUrl(d.event.uid), toast); }}>
           リンクをコピー
         </MenuItem>
       </MenuList>
@@ -240,7 +241,7 @@ export function EventDetailInfo({ d }: { d: EventCardData }) {
       </InfoRow>
       {d.venueText && (
         <InfoRow icon={d.isOnline ? FiGlobe : FiMapPin}
-                 action={!d.isOnline && <ActionLink href={d.event_map_url} isExternal>地図で見る</ActionLink>}
+                 action={!d.isOnline && <ActionLink href={d.event_map_url} isExternal onClick={(e) => sendSurfaceMetric('map', e.currentTarget)}>地図で見る</ActionLink>}
                  >
           {d.venueText}
           {d.venueAddress && <Text fontSize={'sm'} color={'fg.muted'}>{d.venueAddress}</Text>}
@@ -262,7 +263,7 @@ export function EventDetailAbout({ d, headingAs }: { d: EventCardData; headingAs
       <Flex align={'center'} justify={'space-between'} mb={'2'} minH={'8'}>
         <Heading as={headingAs} fontSize={'md'} {...VOICE_HEADING_PROPS} color={'fg.default'}>イベントについて</Heading>
         {canSummarize && !isSummaryOpen && (
-          <Button size={'sm'} variant={'outline'} fontWeight={'normal'} leftIcon={<SummaryIcon />} onClick={() => setIsSummaryOpen(true)}>
+          <Button size={'sm'} variant={'outline'} fontWeight={'normal'} leftIcon={<SummaryIcon />} onClick={(e) => { sendSurfaceMetric('summary', e.currentTarget); setIsSummaryOpen(true); }}>
             AIで要約
           </Button>
         )}

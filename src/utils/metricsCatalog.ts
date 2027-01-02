@@ -53,6 +53,25 @@ const OUTBOUND_PLACES = [
   'menu-button',
 ] as const satisfies readonly `${MetricSurface}-${MetricLink}`[];
 
+// 星・シェア・地図・AI 要約を押せる面。長押しメニューは星とシェアだけ
+const MARK_PLACES = ['card', 'panel', 'event', 'menu'] as const satisfies readonly MetricSurface[];
+const DETAIL_PLACES = ['panel', 'event'] as const satisfies readonly MetricSurface[];
+
+// シェアの方法
+export const METRIC_SHARE_METHODS = [
+  'native', // 端末の共有画面
+  'x', // X(Twitter)
+  'copy', // リンクをコピー
+] as const;
+export type MetricShareMethod = typeof METRIC_SHARE_METHODS[number];
+const SHARE_PLACES = (['panel', 'event', 'menu'] as const).flatMap((surface) => METRIC_SHARE_METHODS.map((method) => `${surface}-${method}` as const));
+
+// 絞り込み。ページ(トップ・年のページ)と、何で絞り込んだか
+export const METRIC_FILTER_KINDS = ['group', 'keyword', 'area', 'marked'] as const;
+export type MetricFilterKind = typeof METRIC_FILTER_KINDS[number];
+const FILTER_PAGES = ['top', 'year'] as const satisfies readonly MetricPage[];
+const FILTER_PLACES = FILTER_PAGES.flatMap((page) => METRIC_FILTER_KINDS.map((kind) => `${page}-${kind}` as const));
+
 // 操作ごとの、記録してよい場所。withEvent はイベントに関わる操作で、イベントの uid を必ず添える。
 // コミュニティの key は送らせず、受け口が実在するイベントの一覧から引く(shared/metrics.ts)。
 export const METRIC_ACTIONS = {
@@ -62,6 +81,20 @@ export const METRIC_ACTIONS = {
   'panel-open': { places: METRIC_PAGES, withEvent: true },
   // 長押しメニューを開いた。場所は開いていたページ
   'menu-open': { places: METRIC_PAGES, withEvent: true },
+  // 星を付けた(外したときは数えない)。場所は押した面
+  mark: { places: MARK_PLACES, withEvent: true },
+  // シェアした。場所は「面-方法」(例: panel-x)
+  share: { places: SHARE_PLACES, withEvent: true },
+  // 「地図で見る」を押した。場所は押した面
+  map: { places: DETAIL_PLACES, withEvent: true },
+  // 「AIで要約」を押した。場所は押した面
+  summary: { places: DETAIL_PLACES, withEvent: true },
+  // 絞り込んだ(外したときは数えない)。場所は「ページ-種類」(例: top-group)
+  filter: { places: FILTER_PLACES, withEvent: false },
+  // カレンダー。ヘッダーのカレンダーを開いた・日付を押した・外部カレンダーへの登録を開いた、トップの横の欄の日付を押した
+  calendar: { places: ['header-open', 'header-day', 'header-ical', 'sidebar-day'], withEvent: false },
+  // 新着のお知らせ(ベル)を開いた、通知をオンにした
+  notify: { places: ['open', 'enable'], withEvent: false },
 } as const satisfies Record<string, { places: readonly string[]; withEvent: boolean }>;
 
 export type MetricAction = keyof typeof METRIC_ACTIONS;

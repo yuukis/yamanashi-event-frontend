@@ -3,6 +3,7 @@ import { Box, IconButton, forwardRef, type IconButtonProps } from '@chakra-ui/re
 import { Star, StarFill } from '@chakra-icons/bootstrap';
 import { PRESS_TRANSITION, REDUCED_MOTION, markPop, markRing, markSpark } from '../utils/animations';
 import { notifyEventMarked } from '../utils/markFeedback';
+import { sendSurfaceMetric } from '../utils/metrics';
 
 type MarkButtonProps = Omit<IconButtonProps, 'aria-label' | 'icon'> & {
   isMarked: boolean;
@@ -84,6 +85,7 @@ export const MarkButton = forwardRef<MarkButtonProps, 'button'>(function MarkBut
                   if (!isMarked) {
                     setPopCount((count) => count + 1);
                     notifyEventMarked();
+                    sendSurfaceMetric('mark', event.currentTarget);
                   }
                   setIsPopping(!isMarked);
                   onToggle();

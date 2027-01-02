@@ -9,7 +9,7 @@ vi.mock('./site', async (importOriginal) => ({
   },
 }));
 
-import { installOutboundLinkMetrics, metricLinkProps, metricSurfaceProps, sendEventPageMetric, sendMetric } from './metrics';
+import { installOutboundLinkMetrics, metricLinkProps, metricSurfaceProps, sendEventPageMetric, sendFilterMetric, sendMenuMetric, sendMetric, sendSurfaceMetric } from './metrics';
 
 const EVENT = { uid: 'event_1@connpass.com' };
 
@@ -77,6 +77,61 @@ describe('sendMetric', () => {
     sendEventPageMetric('panel-open', EVENT);
     window.history.pushState({}, '', '/');
     expect(sentBodies(beacon)).toEqual([{ a: 'panel-open', p: 'group', e: EVENT.uid }]);
+  });
+});
+
+describe('sendSurfaceMetric・sendMenuMetric・sendFilterMetric', () => {
+  let beacon: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    site.isProduction = true;
+    beacon = vi.fn(() => true);
+    vi.stubGlobal('navigator', { ...navigator, sendBeacon: beacon });
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+  });
+
+  function renderButton(surface?: 'card' | 'panel' | 'event'): HTMLElement {
+    const root = document.createElement('div');
+    if (surface) {
+      Object.entries(metricSurfaceProps(surface, EVENT)).forEach(([name, value]) => root.setAttribute(name, value));
+    }
+    const button = document.createElement('button');
+    root.append(button);
+    document.body.append(root);
+    return button;
+  }
+
+  it('押した要素を囲む面を場所にし、シェアは「面-方法」にする', () => {
+    sendSurfaceMetric('mark', renderButton('card'));
+    sendSurfaceMetric('share', renderButton('panel'), 'x');
+    sendSurfaceMetric('map', renderButton('event'));
+    expect(sentBodies(beacon)).toEqual([
+      { a: 'mark', p: 'card', e: EVENT.uid },
+      { a: 'share', p: 'panel-x', e: EVENT.uid },
+      { a: 'map', p: 'event', e: EVENT.uid },
+    ]);
+  });
+
+  it('面の印がないところ(受け取った名刺など)や、押せない面では送らない', () => {
+    sendSurfaceMetric('mark', renderButton());
+    sendSurfaceMetric('summary', renderButton('card'));
+    sendSurfaceMetric('mark', null);
+    expect(beacon).not.toHaveBeenCalled();
+  });
+
+  it('長押しメニューと絞り込みは、渡した場所で送る(絞り込みにはイベントを付けない)', () => {
+    sendMenuMetric('mark', EVENT);
+    sendMenuMetric('share', EVENT, 'native');
+    sendFilterMetric('year', 'area');
+    expect(sentBodies(beacon)).toEqual([
+      { a: 'mark', p: 'menu', e: EVENT.uid },
+      { a: 'share', p: 'menu-native', e: EVENT.uid },
+      { a: 'filter', p: 'year-area' },
+    ]);
   });
 });
 

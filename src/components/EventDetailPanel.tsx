@@ -27,7 +27,8 @@ function PanelContent({ d, onClose }: { d: EventCardData; onClose: () => void })
 
   return (
     <>
-      <Box flexShrink={0}>
+      {/* 計測(#158)の面の印は、上の帯・本文・下の帯のそれぞれに付ける(帯のシェアも、パネルの操作として数える) */}
+      <Box flexShrink={0} {...metricSurfaceProps('panel', event)}>
         {!d.isSidePanel && <Box w={'10'} h={'1'} mt={'2'} mx={'auto'} borderRadius={'full'} bg={'bg.strong'} aria-hidden />}
         <Flex align={'center'}
               justify={'space-between'}

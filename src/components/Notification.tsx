@@ -46,6 +46,7 @@ import {
 import { NOTIFY_ORIGIN, X_ACCOUNT, X_ACCOUNT_URL } from '../utils/site';
 import type { ApiEvent } from '../types/events';
 import { DayOfWeek } from './DayOfWeek';
+import { sendMetric } from '../utils/metrics';
 
 const DAY_OF_WEEK = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -174,6 +175,7 @@ export function NotificationButton() {
     if (isLocalStorageOk && candidateEvents.length > 0) {
       updateTrackingData((previous) => addTrackingRecords(previous, candidateEvents, now));
     }
+    sendMetric({ action: 'notify', place: 'open' });
     openDisclosure();
   };
 
@@ -280,6 +282,9 @@ export function NotificationButton() {
     }
 
     setIsNotifyAvailable(true);
+    if (!hadSubscription) {
+      sendMetric({ action: 'notify', place: 'enable' });
+    }
   };
 
   // 通知を止める。サーバーにつながらない・応答しないときでも止められるよう、

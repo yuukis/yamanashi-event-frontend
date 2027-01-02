@@ -41,6 +41,7 @@ import type { ApiGroup, EventWithGroup } from '../types/events';
 import { RecapReturnBar } from '../components/RecapReturnBar';
 import { RECAP_RETURN_PARAM, RECAP_RETURN_VALUE, clearRecapReturnYear, getRecapReturnYear, setRecapReturnYear } from '../utils/recapReturn';
 import { isRecapYear } from '../utils/recap';
+import { sendFilterMetric } from '../utils/metrics';
 
 const YEAR_EVENTS_TITLE_ID = 'year-events-title';
 
@@ -120,6 +121,9 @@ function List({ startYear} : {startYear: number}) {
   }, [searchParams, setSearchParams]);
 
   const handleKeywordSelect = (keyword: string | null) => {
+    if (keyword) {
+      sendFilterMetric('year', 'keyword');
+    }
     updateFilterParams((current) => replacePickedFilter(current, keyword ? { keyword } : {}));
   };
   const handleKeywordClick = (keyword: string) => {
@@ -127,14 +131,23 @@ function List({ startYear} : {startYear: number}) {
   };
 
   const handleGroupSelect = (group: string | null) => {
+    if (group) {
+      sendFilterMetric('year', 'group');
+    }
     updateFilterParams((current) => replacePickedFilter(current, group ? { group } : {}));
   };
 
   const handleAreaSelect = (area: string | null) => {
+    if (area) {
+      sendFilterMetric('year', 'area');
+    }
     updateFilterParams((current) => replacePickedFilter(current, area ? { area } : {}));
   };
 
   const handleMarkedOnlyToggle = () => {
+    if (!isMarkedOnly) {
+      sendFilterMetric('year', 'marked');
+    }
     updateFilterParams(toggleMarkedFilter);
   };
 
