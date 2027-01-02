@@ -1,4 +1,4 @@
-import { getMetricPage, METRIC_LINKS, METRIC_SURFACES, normalizeMetric, type MetricAction, type MetricLink, type MetricSurface } from './metricsCatalog';
+import { getMetricPage, METRIC_LINKS, METRIC_SURFACES, normalizeMetric, type MetricAction, type MetricFilterKind, type MetricLink, type MetricShareMethod, type MetricSurface } from './metricsCatalog';
 import { SITE_URL } from './site';
 
 // 使われ方の計測(#158)を送る。受け口は functions/api/metrics.ts。
@@ -38,6 +38,36 @@ export function sendEventPageMetric(action: Extract<MetricAction, 'panel-open' |
 
 export function sendOutboundMetric(surface: MetricSurface, link: MetricLink, event: { uid: string }): void {
   sendMetric({ action: 'outbound', place: `${surface}-${link}`, eventUid: event.uid });
+}
+
+// 星・シェア・地図・AI 要約を押したときに、押した要素を囲む面(metricSurfaceProps の印)を場所として送る。
+// 面の印がないところ(受け取った名刺など)では送らない。シェアは「面-方法」を場所にする
+export function sendSurfaceMetric(
+  action: Extract<MetricAction, 'mark' | 'share' | 'map' | 'summary'>,
+  target: EventTarget | null,
+  shareMethod?: MetricShareMethod,
+): void {
+  try {
+    const surface = target instanceof Element ? target.closest<HTMLElement>('[data-metric-surface]') : null;
+    const surfaceName = surface?.dataset.metricSurface;
+    const uid = surface?.dataset.metricEvent;
+    if (!isOneOf(METRIC_SURFACES, surfaceName) || !uid) {
+      return;
+    }
+    sendMetric({ action, place: shareMethod ? `${surfaceName}-${shareMethod}` : surfaceName, eventUid: uid });
+  } catch {
+    // 計測できなくても何もしない
+  }
+}
+
+// 長押しメニューの星・シェア。メニューは画面の端に別に開くので、面を直接渡す
+export function sendMenuMetric(action: Extract<MetricAction, 'mark' | 'share'>, event: { uid: string }, shareMethod?: MetricShareMethod): void {
+  sendMetric({ action, place: shareMethod ? `menu-${shareMethod}` : 'menu', eventUid: event.uid });
+}
+
+// 絞り込んだとき(外したときは送らない)
+export function sendFilterMetric(page: 'top' | 'year', kind: MetricFilterKind): void {
+  sendMetric({ action: 'filter', place: `${page}-${kind}` });
 }
 
 // 元ページへのリンクに付ける印。リンクに data-metric-link を、それを囲む面(カード、パネル、

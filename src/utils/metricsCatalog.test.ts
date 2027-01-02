@@ -21,6 +21,29 @@ describe('normalizeMetric', () => {
     expect(normalizeMetric({ action: 'outbound', place: 'panel-direct', eventUid: 'event_1@connpass.com' })).toBeNull();
   });
 
+  it('星・シェア・地図・AI 要約は、その操作を押せる面だけを受ける', () => {
+    const uid = 'event_1@connpass.com';
+    expect(normalizeMetric({ action: 'mark', place: 'card', eventUid: uid })).toEqual({ action: 'mark', place: 'card', eventUid: uid });
+    expect(normalizeMetric({ action: 'share', place: 'menu-copy', eventUid: uid })).toEqual({ action: 'share', place: 'menu-copy', eventUid: uid });
+    expect(normalizeMetric({ action: 'map', place: 'event', eventUid: uid })).toEqual({ action: 'map', place: 'event', eventUid: uid });
+    // カードにはシェア・地図・AI 要約がなく、長押しメニューには地図・AI 要約がない
+    expect(normalizeMetric({ action: 'share', place: 'card-x', eventUid: uid })).toBeNull();
+    expect(normalizeMetric({ action: 'map', place: 'card', eventUid: uid })).toBeNull();
+    expect(normalizeMetric({ action: 'summary', place: 'menu', eventUid: uid })).toBeNull();
+    expect(normalizeMetric({ action: 'share', place: 'panel-line', eventUid: uid })).toBeNull();
+    expect(normalizeMetric({ action: 'mark', place: 'card' })).toBeNull();
+  });
+
+  it('絞り込み・カレンダー・通知は、イベントを付けずに記録する', () => {
+    expect(normalizeMetric({ action: 'filter', place: 'top-group' })).toEqual({ action: 'filter', place: 'top-group', eventUid: null });
+    expect(normalizeMetric({ action: 'filter', place: 'year-marked', eventUid: 'event_1@connpass.com' }))
+      .toEqual({ action: 'filter', place: 'year-marked', eventUid: null });
+    expect(normalizeMetric({ action: 'calendar', place: 'header-ical' })).toEqual({ action: 'calendar', place: 'header-ical', eventUid: null });
+    expect(normalizeMetric({ action: 'notify', place: 'enable' })).toEqual({ action: 'notify', place: 'enable', eventUid: null });
+    expect(normalizeMetric({ action: 'filter', place: 'group-keyword' })).toBeNull();
+    expect(normalizeMetric({ action: 'calendar', place: 'sidebar-open' })).toBeNull();
+  });
+
   it('イベントに関わる操作で、uid がないもの・形のおかしいものは断る', () => {
     expect(normalizeMetric({ action: 'panel-open', place: 'top' })).toBeNull();
     expect(normalizeMetric({ action: 'panel-open', place: 'top', eventUid: 'a b' })).toBeNull();

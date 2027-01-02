@@ -14,6 +14,7 @@ import { jumpToAnchor } from '../utils/hashScroll';
 import { buildYearArchivePath, type YearArchiveFilter } from '../utils/yearArchive';
 import type { ApiEvent } from '../types/events';
 import { FiArrowRight } from 'react-icons/fi';
+import { sendMetric } from '../utils/metrics';
 
 type EventCalendarPanelProps = {
   events: ApiEvent[];
@@ -83,7 +84,10 @@ export function EventCalendarPanel({
                            eventsByDate={eventsByDate}
                            isLoading={isLoading}
                            errorMessage={errorMessage}
-                           onDayActivate={(_dayEvents, dayKey) => jumpToAnchor(getEventDateAnchorId(dayKey))}
+                           onDayActivate={(_dayEvents, dayKey) => {
+                             sendMetric({ action: 'calendar', place: 'sidebar-day' });
+                             jumpToAnchor(getEventDateAnchorId(dayKey));
+                           }}
                            plainEmptyDays
                            showMarks
                            />

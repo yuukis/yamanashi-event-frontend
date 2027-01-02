@@ -63,6 +63,7 @@ import { ongoingDotPulse } from '../utils/animations';
 import type { ApiEvent } from '../types/events';
 import { formatLastModified } from '../utils/lastModified';
 import { subscribeMarkedEvents, getMarkedEventsSnapshot } from '../utils/markedEventsStore';
+import { sendMetric } from '../utils/metrics';
 
 // カレンダーの購読を使わない(ICAL_URL が null)ときは、これらを使う部分を描かない
 const ICAL_CALENDAR_URL = ICAL_URL ?? '';
@@ -427,6 +428,7 @@ export function ICalendarButton() {
     if (errorMessage) {
       loadEvents();
     }
+    sendMetric({ action: 'calendar', place: 'header-open' });
 
     onOpen();
   };
@@ -567,6 +569,7 @@ export function ICalendarButton() {
               isLoading={isLoading}
               errorMessage={errorMessage}
               onDayActivate={(_dayEvents, dayKey) => {
+                sendMetric({ action: 'calendar', place: 'header-day' });
                 if (canHover) {
                   jumpToAnchor(getEventDateAnchorId(dayKey));
                   closePopover();
@@ -589,7 +592,7 @@ export function ICalendarButton() {
                                  }}
                                  />
             )}
-            {ICAL_URL && <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => setIsIcalExpanded(true)} />}
+            {ICAL_URL && <ICalendarSubscribe isExpanded={isIcalExpanded} onExpand={() => { sendMetric({ action: 'calendar', place: 'header-ical' }); setIsIcalExpanded(true); }} />}
           </Stack>
         </PopoverBody>
       </PopoverContent>
