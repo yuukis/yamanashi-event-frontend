@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import { mockMatchMedia, renderWithChakra } from '../test/test-utils';
 import { makeEvent, makeGroup } from '../test/fixtures';
 import { fetchEvent, fetchEventDescription, fetchGroupEvents, fetchGroups } from '../utils/api';
@@ -34,12 +35,23 @@ const FIXED_NOW = new Date('2026-12-24T12:00:00+09:00');
 const first = makeEvent({ uid: 'event_415940@connpass.com', title: '忘年会2026', group_key: 'techmujin' });
 const second = makeEvent({ uid: 'event_415941@connpass.com', title: '新年会2027', group_key: 'techmujin' });
 
+// 表示してすぐ URL の引数を消す(引き継ぎの ?sync= を消すのと同じ、置き換えの移動)
+function DropSearchParams() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    if (searchParams.size > 0) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+  return null;
+}
+
 function renderAt(path: string) {
   renderWithChakra(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path={'/'} element={<Link to={'/event/415940'}>イベントへ</Link>} />
-        <Route path={'/event/:eventKey'} element={<><Event /><Link to={'/event/415941'}>次のイベントへ</Link></>} />
+        <Route path={'/event/:eventKey'} element={<><Event /><DropSearchParams /><Link to={'/event/415941'}>次のイベントへ</Link></>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -79,6 +91,17 @@ describe('イベントのページを表示したときの計測', () => {
     await screen.findByRole('heading', { level: 1, name: /新年会2027/ });
     expect(sendEventViewMetric).toHaveBeenLastCalledWith({ uid: second.uid }, false);
     expect(sendEventViewMetric).toHaveBeenCalledTimes(2);
+  });
+
+  it('読み込み中に URL の引数が消されても(置き換えの移動)、最初のページとして数える', async () => {
+    let resolveEvent: (value: { event: typeof first; lastModified: null }) => void = () => {};
+    vi.mocked(fetchEvent).mockReturnValue(new Promise((resolve) => { resolveEvent = resolve; }));
+    renderAt('/event/415940?sync=CODE');
+    await waitFor(() => expect(fetchEvent).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve));
+    resolveEvent({ event: first, lastModified: null });
+    await screen.findByRole('heading', { level: 1, name: /忘年会2026/ });
+    expect(sendEventViewMetric).toHaveBeenCalledWith({ uid: first.uid }, true);
   });
 
   it('見つからないイベントは数えない', async () => {

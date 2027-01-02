@@ -288,8 +288,9 @@ function Event() {
   // 来かたは直前のページで分ける(getEventViewSource)。直前のページが分かるのは、画面を読み込んで
   // 最初のページだけなので、それを見分ける。react-router は最初の画面の location.key を 'default' にする
   const location = useLocation();
+  // 表示したときの値で決め、あとから書き換えない(読み込み中に URL の引数を消すなどで key が変わっても、
+  // 最初のページのまま)。別のイベントへ移ったときは、下の endFirstPageForMetrics で最初のページを終える
   const isFirstPageRef = useRef(location.key === 'default');
-  isFirstPageRef.current = location.key === 'default';
   const viewedUid = state.status === 'ready' ? state.event.uid : null;
   useEffect(() => {
     if (viewedUid) {
