@@ -16,8 +16,10 @@ describe('WidgetPreviewCard', () => {
     );
 
     const iframe = screen.getByTitle('山梨イベント情報');
-    expect(iframe).toHaveAttribute('src', '/widget/events?limit=5');
+    // プレビューには計測のための印を付ける(埋め込み用のコードの URL には付けない)
+    expect(iframe).toHaveAttribute('src', '/widget/events?limit=5&preview=1');
     expect(iframe).toHaveAttribute('loading', 'lazy');
+    expect(screen.getByText(/\/widget\/events\?limit=5"/)).toBeInTheDocument();
   });
 
   it('gives the copyable snippet textarea an accessible name derived from the card title', () => {

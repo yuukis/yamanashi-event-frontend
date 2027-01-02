@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { useParams } from 'react-router-dom';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { Box, Button, Container, Flex, Grid, Heading, SkeletonText, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { SiteHeader, SiteFooter, FooterLastModified } from '../components/Site';
 import { PageBreadcrumb } from '../components/PageBreadcrumb';
@@ -21,7 +21,7 @@ import { splitTitlePhrases } from '../utils/titlePhrases';
 import type { ApiEvent, ApiGroup, EventWithGroup } from '../types/events';
 import { VOICE_HEADING_PROPS } from '../voiceText';
 import { REGION_NAME, SITE_NAME } from '../utils/site';
-import { metricSurfaceProps } from '../utils/metrics';
+import { endFirstPageForMetrics, metricSurfaceProps, sendEventViewMetric } from '../utils/metrics';
 
 const SHELF_FETCH_PER_PAGE = 50;
 const SHELF_FETCH_MAX_PAGES = 3;
@@ -283,6 +283,22 @@ function Event() {
     () => (state.status === 'ready' ? enrichEventsWithGroups([state.event], groups ?? [])[0] : null),
     [state, groups],
   );
+
+  // 表示したイベントごとに1回数える(説明やコミュニティの情報が後から届いても数え直さない)。
+  // 来かたは直前のページで分ける(getEventViewSource)。直前のページが分かるのは、画面を読み込んで
+  // 最初のページだけなので、それを見分ける。react-router は最初の画面の location.key を 'default' にする
+  const location = useLocation();
+  // 表示したときの値で決め、あとから書き換えない(読み込み中に URL の引数を消すなどで key が変わっても、
+  // 最初のページのまま)。別のイベントへ移ったときは、下の endFirstPageForMetrics で最初のページを終える
+  const isFirstPageRef = useRef(location.key === 'default');
+  const viewedUid = state.status === 'ready' ? state.event.uid : null;
+  useEffect(() => {
+    if (viewedUid) {
+      sendEventViewMetric({ uid: viewedUid }, isFirstPageRef.current);
+    }
+  }, [viewedUid]);
+  // ページを離れたら(別のイベントへ移ったときも)、読み込みが終わる前でも最初のページは終わりにする
+  useEffect(() => endFirstPageForMetrics, [uid]);
 
   const title = state.status === 'ready' ? state.event.title : null;
   useEffect(() => {
